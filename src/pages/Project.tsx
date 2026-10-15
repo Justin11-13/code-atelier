@@ -1,0 +1,207 @@
+import { lazy, Suspense, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, CheckCircle2, Download, FileCode2 } from "lucide-react";
+import { getTrack } from "../content/catalog";
+import {
+  CodeBlock,
+  CourseStatus,
+  download,
+  useCourse,
+} from "../components/common";
+import { useStore } from "../store/Store";
+import type { LearningTrack, Project } from "../content/types";
+import styles from "../styles/App.module.css";
+const Editor = lazy(() => import("../components/Editor"));
+export function ProjectPage({ theme }: { theme: string }) {
+  const { trackId = "", projectId = "" } = useParams();
+  const track = getTrack(trackId);
+  const { course, error } = useCourse(trackId);
+  if (!track) return <CourseStatus error="学习路线不存在。" />;
+  if (!course) return <CourseStatus error={error} />;
+  const project = course.projects.find((p) => p.id === projectId);
+  if (!project) return <CourseStatus error="项目不存在。" />;
+  return (
+    <ProjectWorkbench
+      key={project.id}
+      project={project}
+      track={track}
+      theme={theme}
+    />
+  );
+}
+function ProjectWorkbench({
+  project,
+  track,
+  theme,
+}: {
+  project: Project;
+  track: LearningTrack;
+  theme: string;
+}) {
+  const store = useStore();
+  const record = store.data.projects[project.id];
+  const [fileIndex, setFileIndex] = useState(0);
+  const [reference, setReference] = useState(false);
+  const [notice, setNotice] = useState("");
+  const file = project.files[fileIndex];
+  const code = reference
+    ? file.solution
+    : (record?.drafts[file.name] ?? file.starter);
+  const language = file.name.endsWith(".html")
+    ? "html"
+    : file.name.endsWith(".json")
+      ? "json"
+      : file.name.endsWith(".csv") || file.name.endsWith(".tsv")
+        ? "plaintext"
+        : track.editor;
+  return (
+    <>
+      <Link className={styles.backLink} to={`/tracks/${track.id}`}>
+        <ArrowLeft size={15} />
+        返回 {track.name}
+      </Link>
+      <div className={styles.pageHeading}>
+        <div className={styles.eyebrow}>
+          BUILD / {project.guided ? "GUIDED PROJECT" : "INDEPENDENT PROJECT"}
+        </div>
+        <h1>
+          {project.title}
+          <span className={styles.titleDot}>.</span>
+        </h1>
+        <p>{project.description}</p>
+      </div>
+      <div className={styles.projectLayout}>
+        <section>
+          <div className={styles.panel}>
+            <h2>任务拆解</h2>
+            <p>
+              在独立目录中运行项目。起始代码可运行；逐步加入功能，参考实现包含全部文件。
+            </p>
+            {project.steps.map((step, index) => (
+              <label className={styles.step} key={step}>
+                <input
+                  type="checkbox"
+                  checked={record?.steps.includes(index) ?? false}
+                  onChange={(e) =>
+                    store.project(project.id, {
+                      steps: e.target.checked
+                        ? [...(record?.steps ?? []), index]
+                        : (record?.steps ?? []).filter((n) => n !== index),
+                    })
+                  }
+                />
+                <span>
+                  <small>STEP {String(index + 1).padStart(2, "0")}</small>
+                  {step}
+                </span>
+              </label>
+            ))}
+          </div>
+          <div className={styles.panel}>
+            <h2>验收要求</h2>
+            <ul className={styles.acceptance}>
+              {project.acceptance.map((item) => (
+                <li key={item}>
+                  <CheckCircle2 size={16} />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <button
+              className="button"
+              onClick={() => {
+                store.project(project.id, { complete: true });
+                setNotice("已记录为项目自评完成。");
+              }}
+            >
+              <CheckCircle2 size={16} />
+              {record?.complete ? "项目已自评完成" : "已运行并核对全部要求"}
+            </button>
+            {notice && <p role="status">{notice}</p>}
+          </div>
+        </section>
+        <section className={styles.projectCode}>
+          <div className={styles.panel}>
+            <div className={styles.sectionTitle}>
+              <h2>项目文件</h2>
+              <button
+                className="button secondary small"
+                onClick={() => download(file.name, code)}
+              >
+                <Download size={15} />
+                下载当前文件
+              </button>
+            </div>
+            <div className={styles.fileTabs}>
+              {project.files.map((f, index) => (
+                <button
+                  className={index === fileIndex ? styles.selectedFile : ""}
+                  key={f.name}
+                  onClick={() => setFileIndex(index)}
+                >
+                  <FileCode2 size={14} />
+                  {f.name}
+                </button>
+              ))}
+            </div>
+            <div className={styles.referenceSwitch}>
+              <button
+                className={!reference ? styles.activeFilter : ""}
+                onClick={() => setReference(false)}
+              >
+                我的实现
+              </button>
+              <button
+                className={reference ? styles.activeFilter : ""}
+                onClick={() => setReference(true)}
+              >
+                完整参考实现
+              </button>
+            </div>
+            {reference ? (
+              <CodeBlock code={code} label={file.name} />
+            ) : (
+              <Suspense
+                fallback={
+                  <textarea
+                    className="plainEditor"
+                    aria-label="项目代码"
+                    value={code}
+                    onChange={(e) =>
+                      store.project(project.id, {
+                        drafts: {
+                          ...record?.drafts,
+                          [file.name]: e.target.value,
+                        },
+                      })
+                    }
+                  />
+                }
+              >
+                <Editor
+                  value={code}
+                  onChange={(value) =>
+                    store.project(project.id, {
+                      drafts: { ...record?.drafts, [file.name]: value },
+                    })
+                  }
+                  language={language}
+                  theme={theme}
+                  label="项目代码"
+                />
+              </Suspense>
+            )}
+            <p className={styles.muted}>
+              请分别下载全部文件，保持文件名；「我的实现」会自动保存，参考实现不会覆盖草稿。
+            </p>
+          </div>
+          <div className={styles.panel}>
+            <h2>在本地运行</h2>
+            <CodeBlock code={project.command} label="运行步骤" />
+            <p>{track.setup}</p>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}

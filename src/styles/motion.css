@@ -1,0 +1,136 @@
+:root {
+  --ease-standard: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.1);
+  --motion-fast: 160ms;
+  --motion-normal: 260ms;
+  --motion-slow: 380ms;
+}
+html {
+  scroll-behavior: smooth;
+}
+button,
+a,
+input,
+select,
+textarea,
+summary {
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    box-shadow var(--motion-normal) var(--ease-standard),
+    opacity var(--motion-fast) ease,
+    transform var(--motion-normal) var(--ease-spring);
+}
+button:not(:disabled):active,
+.button:active {
+  transform: scale(0.965) !important;
+  transition-duration: 80ms;
+}
+a:not(.button):active {
+  opacity: 0.76;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #87b8eb;
+  box-shadow: 0 0 0 3px #74b6ff15;
+}
+button:not(:disabled):hover > svg:last-child,
+.button:hover > svg:last-child {
+  translate: 2px 0;
+}
+button > svg,
+a > svg {
+  transition:
+    translate var(--motion-normal) var(--ease-standard),
+    transform var(--motion-normal) var(--ease-standard);
+}
+.iconButton:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+.iconButton:active > svg {
+  transform: scale(0.9);
+}
+input[type="checkbox"] {
+  transition:
+    filter var(--motion-fast),
+    transform var(--motion-fast);
+}
+input[type="checkbox"]:checked {
+  animation: check-pop 250ms var(--ease-spring);
+}
+input[type="range"] {
+  accent-color: #79abe0;
+}
+details {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  block-size: 0;
+  opacity: 0;
+  overflow: clip;
+  transition:
+    block-size var(--motion-normal) var(--ease-standard),
+    content-visibility var(--motion-normal) allow-discrete,
+    opacity var(--motion-normal);
+}
+details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+summary::marker {
+  color: #8faac7;
+}
+@keyframes check-pop {
+  0% {
+    transform: scale(0.9);
+  }
+  60% {
+    transform: scale(1.13);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes content-appear {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes feedback-appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  button:not(:disabled):active,
+  .button:active,
+  .iconButton:not(:disabled):hover {
+    transform: none !important;
+  }
+  button:hover > svg,
+  a:hover > svg {
+    translate: none !important;
+  }
+}

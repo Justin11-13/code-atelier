@@ -1,0 +1,355 @@
+:root {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
+    "Microsoft YaHei", sans-serif;
+  color: #253b55;
+  background: #f5f8fc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --bg: #f5f8fc;
+  --surface: #fff;
+  --surface-alt: #f0f6fd;
+  --text: #253b55;
+  --strong: #152c46;
+  --muted: #7b8da4;
+  --border: #e2eaf3;
+  --blue: #367bc6;
+  --blue-dark: #225b99;
+  --ice: #dff0ff;
+  --sidebar: #142c47;
+  --shadow: 0 4px 22px #1c497808;
+  --code: #f5f8fd;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101c2c;
+  --surface: #18283b;
+  --surface-alt: #1c3047;
+  --text: #bed0e4;
+  --strong: #edf6ff;
+  --muted: #8ca4bf;
+  --border: #2b4059;
+  --blue: #85bcf3;
+  --blue-dark: #9bceff;
+  --ice: #233f5d;
+  --sidebar: #0c1929;
+  --shadow: 0 4px 22px #0002;
+  --code: #122237;
+  background: var(--bg);
+  color: var(--text);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  color: inherit;
+}
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+h1,
+h2,
+h3 {
+  color: var(--strong);
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+h2 {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+p {
+  font-size: 14px;
+  line-height: 1.9;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #79bfff;
+  outline-offset: 3px;
+}
+button {
+  border: 0;
+  background: none;
+}
+input,
+textarea,
+select {
+  min-width: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+input[type="checkbox"] {
+  accent-color: #367bc6;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+textarea {
+  resize: vertical;
+}
+pre,
+code {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 13px;
+  line-height: 1.8;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+summary {
+  cursor: pointer;
+}
+::selection {
+  background: #b9ddff;
+  color: #102d4b;
+}
+.button {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  padding: 12px 20px;
+  background: #2f6dad;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 550;
+  border: 1px solid transparent;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition:
+    background 0.16s,
+    transform 0.16s;
+}
+.button:hover {
+  background: #245d98;
+  transform: translateY(-1px);
+}
+.button.secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+.button.secondary:hover {
+  background: var(--surface-alt);
+}
+.button.small {
+  font-size: 12px;
+  padding: 8px 13px;
+}
+.button.lime {
+  background: #c5e6ff;
+  color: #193e64;
+}
+.button.lime:hover {
+  background: #dff1ff;
+}
+.button input[type="file"] {
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  position: absolute;
+}
+.button:has(input[type="file"]:focus-visible) {
+  outline: 3px solid #79bfff;
+  outline-offset: 3px;
+}
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 8px;
+  color: var(--muted);
+  background: transparent;
+}
+.iconButton:hover {
+  color: var(--blue);
+  background: var(--surface-alt);
+}
+.textButton {
+  font-size: 11px;
+  color: var(--blue);
+}
+.plainEditor {
+  width: 100%;
+  height: 340px;
+  min-height: 250px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  font:
+    13px/1.8 "Cascadia Code",
+    Consolas,
+    monospace;
+  padding: 16px;
+  tab-size: 2;
+  resize: vertical;
+}
+.editorMode {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface);
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--border);
+  font:
+    10px "DM Sans",
+    sans-serif;
+  color: var(--muted);
+}
+.skipLink {
+  position: fixed;
+  top: -60px;
+  left: 20px;
+  z-index: 200;
+  background: var(--blue);
+  color: white;
+  padding: 12px;
+}
+.skipLink:focus {
+  top: 10px;
+}
+a[href^="https:"]:hover {
+  color: var(--blue);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root {
+  --bg: #f7f9fc;
+  --surface: #fff;
+  --surface-alt: #f1f6fc;
+  --text: #3e4b5e;
+  --strong: #192a40;
+  --muted: #738398;
+  --border: #e6ecf3;
+  --blue: #1672d4;
+  --blue-dark: #0957ab;
+  --ice: #e5f2ff;
+  --sidebar: #edf3fa;
+  --shadow: 0 3px 15px #203c6004;
+  --code: #f5f8fc;
+  color: var(--text);
+  background: var(--bg);
+}
+:root[data-theme="dark"] {
+  --bg: #10151e;
+  --surface: #191f2b;
+  --surface-alt: #1d2837;
+  --text: #c5cfdc;
+  --strong: #edf5ff;
+  --muted: #97a9be;
+  --border: #2b3546;
+  --blue: #78b8ff;
+  --blue-dark: #a3d0ff;
+  --ice: #233a57;
+  --sidebar: #141c28;
+  --shadow: 0 4px 20px #0001;
+  --code: #131d2c;
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+.button {
+  border-radius: 999px;
+  background: #1672d4;
+  font-size: 13px;
+  padding: 12px 22px;
+  font-weight: 500;
+}
+.button:hover {
+  background: #095db7;
+  transform: none;
+}
+.button.secondary {
+  border-color: var(--border);
+  background: var(--surface);
+}
+.button.primaryHero {
+  background: #1477df;
+  color: #fff;
+  padding: 13px 24px;
+  font-size: 14px;
+}
+.button.primaryHero:hover {
+  background: #0062c7;
+}
+.button.small {
+  border-radius: 8px;
+}
+.iconButton {
+  border-radius: 50%;
+  padding: 9px;
+}
+.plainEditor {
+  font-size: 14px;
+}
+.editorMode {
+  font-size: 11px;
+  padding: 7px 14px;
+}
+.textButton {
+  font-size: 12px;
+}

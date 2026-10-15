@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { allCourses } from "./courses";
+import { tracks } from "../src/content/catalog";
+import { comparisons } from "../src/content/comparisons";
+export function checkContent(courses: Awaited<ReturnType<typeof allCourses>>) {
+  assert.equal(tracks.length, 12);
+  assert.equal(courses.length, 12);
+  const ids = new Set<string>();
+  for (const [index, course] of courses.entries()) {
+    const track = tracks[index];
+    assert.equal(course.lessons.length, 24, `${track.id}: lessons`);
+    assert.equal(course.projects.length, 2, `${track.id}: projects`);
+    assert.deepEqual(
+      course.projects.map((p) => p.guided),
+      [true, false],
+    );
+    assert.equal(Object.keys(comparisons[track.id]).length, 6);
+    for (const [i, l] of course.lessons.entries()) {
+      assert.equal(l.trackId, track.id);
+      assert.equal(l.number, i + 1);
+      assert(!ids.has(l.id), l.id);
+      ids.add(l.id);
+      assert.equal(l.level, i < 12 ? "基础" : "进阶");
+      assert(l.code.trim());
+      assert(l.title.trim());
+      assert.equal(new URL(l.source).protocol, "https:");
+      assert(l.objectives.length >= 2);
+      assert(l.explanation[0].length > 20);
+      assert(l.mistake.length > 8);
+      assert(l.terms.length > 0);
+      assert(l.exercise.prompt.trim().length >= 6, `${l.id}: exercise prompt`);
+      assert(l.exercise.solution.trim());
+      assert(l.exercise.hints.length >= 3);
+      assert(l.exercise.explanation.length > 20);
+      assert.equal(l.quizzes.length, 2);
+      for (const q of l.quizzes) {
+        assert(!ids.has(q.id));
+        ids.add(q.id);
+        assert(q.correct >= 0 && q.correct < q.choices.length);
+        assert(new Set(q.choices.map((c) => c.text)).size === q.choices.length);
+        assert(q.choices.every((c) => c.text && c.explanation.length > 10));
+      }
+      assert(!/TODO|待补充|placeholder/i.test(l.code + l.exercise.solution));
+    }
+    for (const project of course.projects) {
+      assert.equal(project.trackId, track.id);
+      assert(!ids.has(project.id));
+      ids.add(project.id);
+      assert(project.steps.length >= 3);
+      assert(project.acceptance.length >= 3);
+      assert(project.command.trim());
+      assert(project.description.length > 10);
+      assert(project.files.length > 0);
+      assert.equal(
+        new Set(project.files.map((f) => f.name)).size,
+        project.files.length,
+      );
+      for (const file of project.files) {
+        assert(/^[\w. -]+$/.test(file.name));
+        assert(file.starter.trim());
+        assert(file.solution.trim());
+        assert(!/TODO|placeholder|待补充/i.test(file.solution));
+      }
+    }
+    console.log(`${track.name}: 24 lessons, 48 quizzes, 2 complete projects`);
+  }
+  console.log(
+    "Content validated: 12 tracks, 288 lessons, 576 quizzes, 24 projects, 72 comparisons.",
+  );
+}
+checkContent(await allCourses());
