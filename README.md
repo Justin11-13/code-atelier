@@ -46,7 +46,7 @@ pnpm preview --port 5174
 
 `LearningTrack`、`Lesson`、`Exercise`、`Project` 的契约位于 `src/content/types.ts`。新增内容应保留稳定 ID，并包含原理、误区、可运行代码、期望输出、练习、答案和解释；不要仅替换语言名称复用教材。项目必须包含全部参考文件、运行步骤和验收要求。
 
-`src/runners/` 定义 `RunnerAdapter` 与 Worker 消息协议；`src/store/` 管理数据校验和持久化；`src/pages/` 组织页面，`src/components/` 提供编辑器、运行区等复用模块。交互动效集中于 `motion.css` 和 CSS Modules，遵循 `prefers-reduced-motion`。
+`src/runners/` 定义 `RunnerAdapter` 与 Worker 消息协议；`src/store/` 管理数据校验和持久化；`src/pages/` 组织页面，`src/components/` 提供编辑器、运行区等复用模块。课程阅读、运行面板、编辑器分别使用 `Lesson.module.css`、`Playground.module.css`、`Editor.module.css`；Monaco 使用配套的冰蓝明暗语法主题。窄屏「讲解 / 代码 / 结果」保留已挂载的编辑器和草稿，支持方向键切换；课程目录支持 Escape 关闭并恢复焦点。交互动效集中于 `motion.css` 和 CSS Modules，遵循 `prefers-reduced-motion`。
 
 ## 验证
 

@@ -7,6 +7,9 @@ import {
   CheckCircle2,
   AlertCircle,
   Copy,
+  FileCode2,
+  Terminal,
+  LoaderCircle,
 } from "lucide-react";
 import type { LearningTrack, Lesson } from "../content/types";
 import { WorkerRunner } from "../runners/adapter";
@@ -14,16 +17,18 @@ import type { RunResult } from "../runners/protocol";
 import { matchesOutput } from "../store/data";
 import { useStore } from "../store/Store";
 import { download } from "./common";
-import styles from "../styles/App.module.css";
+import styles from "../styles/Playground.module.css";
 const Editor = lazy(() => import("./Editor"));
 export function Playground({
   lesson,
   track,
   theme,
+  view = "code",
 }: {
   lesson: Lesson;
   track: LearningTrack;
   theme: string;
+  view?: "code" | "result";
 }) {
   const store = useStore();
   const record = store.data.lessons[lesson.id];
@@ -50,6 +55,8 @@ export function Playground({
     stop();
     setExercise(next);
     setResult(null);
+    setOutput("");
+    setNotice("");
     store.lesson(lesson.id, {
       mode: next ? "exercise" : "example",
       [exercise ? "exerciseDraft" : "exampleDraft"]: code,
@@ -227,49 +234,65 @@ export function Playground({
     result?.status === "success" &&
     ["python", "javascript"].includes(lesson.runtime);
   return (
-    <section className={styles.playground} aria-label="代码工作区">
-      <div className={styles.editorHeader}>
-        <span>
-          <span className={styles.fileDot} />
-          {exercise ? "practice" : "lesson"}.{track.extension}
-        </span>
-        <span>草稿自动保存</span>
-      </div>
-      <div className={styles.editorTabs}>
-        <button
-          className={!exercise ? styles.selectedTab : ""}
-          onClick={() => switchMode(false)}
+    <section
+      className={styles.playground}
+      aria-label="代码工作区"
+      data-view={view}
+      data-running={running}
+    >
+      <div className={styles.editorPane}>
+        <div className={styles.editorHeader}>
+          <span className={styles.fileName}>
+            <span className={styles.fileIcon}>
+              <FileCode2 size={18} />
+            </span>
+            <span>
+              <strong>代码实验室</strong>
+              <small>
+                {exercise ? "practice" : "lesson"}.{track.extension}
+              </small>
+            </span>
+          </span>
+          <span className={styles.saved}>
+            <CheckCircle2 size={12} />
+            草稿自动保存
+          </span>
+        </div>
+        <div
+          className={styles.editorTabs}
+          role="group"
+          aria-label="代码模式"
+          data-exercise={exercise}
         >
-          示例
-        </button>
-        <button
-          className={exercise ? styles.selectedTab : ""}
-          onClick={() => switchMode(true)}
+          <button aria-pressed={!exercise} onClick={() => switchMode(false)}>
+            示例
+          </button>
+          <button aria-pressed={exercise} onClick={() => switchMode(true)}>
+            动手练习
+          </button>
+        </div>
+        {exercise && (
+          <p className={styles.exercisePrompt}>{lesson.exercise.prompt}</p>
+        )}
+        <Suspense
+          fallback={
+            <textarea
+              aria-label="代码编辑器"
+              className="plainEditor"
+              value={code}
+              onChange={(e) => saveDraft(e.target.value)}
+            />
+          }
         >
-          动手练习
-        </button>
-      </div>
-      {exercise && (
-        <p className={styles.exercisePrompt}>{lesson.exercise.prompt}</p>
-      )}
-      <Suspense
-        fallback={
-          <textarea
-            aria-label="代码编辑器"
-            className="plainEditor"
+          <Editor
             value={code}
-            onChange={(e) => saveDraft(e.target.value)}
+            language={track.editor}
+            theme={theme}
+            label="代码编辑器"
+            onChange={saveDraft}
           />
-        }
-      >
-        <Editor
-          value={code}
-          language={track.editor}
-          theme={theme}
-          label="代码编辑器"
-          onChange={saveDraft}
-        />
-      </Suspense>
+        </Suspense>
+      </div>
       <div className={styles.editorActions}>
         <button
           className="iconButton"
@@ -280,6 +303,8 @@ export function Playground({
               stop();
               saveDraft(exercise ? lesson.exercise.starter : lesson.code);
               setResult(null);
+              setOutput("");
+              setNotice("已恢复起始代码。");
             }
           }}
         >
@@ -316,8 +341,12 @@ export function Playground({
               停止
             </button>
             <button className="button small" onClick={run} disabled={running}>
-              <Play size={14} fill="currentColor" />
-              {exercise ? "运行并检查" : "运行代码"}
+              {running ? (
+                <LoaderCircle size={14} className={styles.spinner} />
+              ) : (
+                <Play size={14} fill="currentColor" />
+              )}
+              <span>{exercise ? "运行并检查" : "运行代码"}</span>
             </button>
           </>
         )}
@@ -336,8 +365,15 @@ export function Playground({
         </label>
       )}
       <div className={styles.outputHeader}>
-        <TerminalLabel />{" "}
         <span>
+          <Terminal size={14} />
+          终端 <small>OUTPUT</small>
+        </span>
+        <span
+          className={styles.runState}
+          data-state={running ? "running" : (result?.status ?? "ready")}
+        >
+          <i />
           {result
             ? `${Math.round(result.durationMs)} ms`
             : running
@@ -352,7 +388,8 @@ export function Playground({
         aria-busy={initializing}
       >
         {initializing && (
-          <p>
+          <p className={styles.initializing}>
+            <LoaderCircle size={14} className={styles.spinner} />
             正在初始化本地运行环境
             {lesson.runtime === "python"
               ? "（首次加载 Python 需要一些时间）"
@@ -360,14 +397,22 @@ export function Playground({
             …
           </p>
         )}
-        {output && <pre>{output}</pre>}
+        {output && <pre className={styles.resultText}>{output}</pre>}
         {result?.stderr && <p className={styles.errorText}>{result.stderr}</p>}
         {!output && !result && !running && (
-          <p className={styles.outputHint}>
-            {local
-              ? "参考本地运行步骤执行，再核对下方预期结果。"
-              : "点击运行，观察代码如何变成结果。"}
-          </p>
+          <div className={styles.outputHint}>
+            <span>
+              <Terminal size={20} />
+            </span>
+            <p>
+              <strong>
+                {local ? "在本地，验证你的想法" : "准备好，运行你的想法"}
+              </strong>
+              {local
+                ? "参考本地运行步骤执行，再核对下方预期结果。"
+                : "修改一行代码，看看会发生什么。"}
+            </p>
+          </div>
         )}
         {judged && (
           <p
@@ -387,7 +432,11 @@ export function Playground({
               : "结果不匹配 · 请核对题目和预期输出"}
           </p>
         )}
-        {notice && <p>{notice}</p>}
+        {notice && (
+          <p className={styles.notice} role="status">
+            {notice}
+          </p>
+        )}
       </div>
       {lesson.runtime === "three" && (
         <div className={styles.canvasHost} ref={canvasHost} />
@@ -414,7 +463,4 @@ export function Playground({
       )}
     </section>
   );
-}
-function TerminalLabel() {
-  return <span>终端 / OUTPUT</span>;
 }

@@ -1,0 +1,78 @@
+.editorSurface {
+  --editor-bg: #f6faff;
+  --editor-line: #e5eef8;
+  --editor-ink: #294465;
+  background: var(--editor-bg);
+  min-width: 0;
+  border-top: 1px solid var(--editor-line);
+}
+:global([data-theme="dark"]) .editorSurface {
+  --editor-bg: #111f31;
+  --editor-line: #22354b;
+  --editor-ink: #d2e4f9;
+}
+.editorSurface :global(.editorMode) {
+  min-height: 35px;
+  padding: 8px 18px;
+  color: var(--muted);
+  background: var(--editor-bg);
+  border: 0;
+  font-family: inherit;
+  font-size: 10px;
+}
+.editorSurface :global(.editorMode) > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.editorDot {
+  width: 4px;
+  height: 4px;
+  background: #8bb9e4;
+  border-radius: 50%;
+}
+.editorSurface :global(.textButton) {
+  font-size: 10px;
+  padding: 4px 7px;
+  border-radius: 5px;
+}
+.editorSurface :global(.textButton):hover {
+  background: var(--ice);
+}
+.editorSurface :global(.plainEditor) {
+  display: block;
+  color: var(--editor-ink);
+  background: var(--editor-bg);
+  padding: 20px 23px;
+  line-height: 26px;
+  font-size: 14px;
+  min-height: 340px;
+  animation: feedback-appear 180ms var(--ease-standard);
+}
+.editorSurface :global(.plainEditor):focus {
+  outline: 0;
+  box-shadow: inset 3px 0 0 #87bdf1;
+}
+.editorFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 18px;
+  color: var(--muted);
+  font-size: 9px;
+  background: var(--editor-bg);
+  border-top: 1px solid var(--editor-line);
+}
+.editorFoot > span:first-child {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.loading {
+  display: grid;
+  place-items: center;
+  height: 340px;
+  color: var(--muted);
+  font-size: 12px;
+  background: var(--editor-bg);
+  animation: feedback-appear 250ms ease;
+}

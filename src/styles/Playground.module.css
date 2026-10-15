@@ -1,0 +1,407 @@
+.playground {
+  --editor-bg: #f6faff;
+  --editor-line: #e5eef8;
+  --editor-ink: #294465;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--blue) 13%, var(--border));
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow:
+    0 8px 36px #22538207,
+    0 2px 5px #22538203;
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #9ebbd855 transparent;
+}
+:global([data-theme="dark"]) .playground {
+  --editor-bg: #111f31;
+  --editor-line: #22354b;
+  --editor-ink: #d2e4f9;
+}
+.editorHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  gap: 10px;
+  background: linear-gradient(
+    130deg,
+    color-mix(in srgb, var(--ice) 65%, var(--surface)),
+    var(--surface)
+  );
+}
+.fileName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.fileName > span:last-child {
+  display: grid;
+  gap: 4px;
+}
+.fileName strong {
+  font-size: 13px;
+  color: var(--strong);
+  font-weight: 600;
+}
+.fileName small {
+  font:
+    10px/1.4 "Cascadia Code",
+    Consolas,
+    monospace;
+  color: var(--muted);
+}
+.fileIcon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--blue) 16%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--blue);
+}
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.saved svg {
+  color: var(--blue);
+}
+.editorTabs {
+  position: relative;
+  display: flex;
+  margin: 0 18px 16px;
+  padding: 4px;
+  border: 1px solid var(--editor-line);
+  border-radius: 12px;
+  background: var(--editor-bg);
+}
+.editorTabs::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 2);
+  border: 1px solid color-mix(in srgb, var(--blue) 13%, var(--border));
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 2px 6px #193a6308;
+  transition: transform 300ms var(--ease-spring);
+}
+.editorTabs[data-exercise="true"]::before {
+  transform: translateX(100%);
+}
+.editorTabs button {
+  flex: 1;
+  position: relative;
+  border-radius: 8px;
+  padding: 9px 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.editorTabs button[aria-pressed="true"] {
+  color: var(--blue-dark);
+  font-weight: 600;
+}
+.exercisePrompt {
+  background: var(--ice);
+  color: var(--blue-dark);
+  font-size: 12px;
+  line-height: 1.9;
+  padding: 14px 18px;
+  margin: 0;
+  animation: content-appear 220ms var(--ease-standard);
+}
+.editorActions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--editor-line);
+  background: var(--surface);
+}
+.editorActions > span:not(.localLabel) {
+  flex: 1;
+}
+.editorActions :global(.iconButton) {
+  padding: 8px;
+  border-radius: 10px;
+}
+.editorActions :global(.button) {
+  border-radius: 10px;
+  padding: 9px 12px;
+  gap: 6px;
+  font-size: 11px;
+}
+.localLabel {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.stdinLabel {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 15px 18px;
+  border-top: 1px solid var(--border);
+}
+.stdinLabel textarea {
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+  padding: 9px 12px;
+  border: 1px solid var(--editor-line);
+  border-radius: 10px;
+  background: var(--editor-bg);
+  color: var(--editor-ink);
+  font:
+    12px/1.7 "Cascadia Code",
+    Consolas,
+    monospace;
+  resize: vertical;
+}
+.stdinLabel textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+.outputHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 18px;
+  border-block: 1px solid var(--editor-line);
+  background: var(--editor-bg);
+  font-size: 11px;
+  color: var(--editor-ink);
+}
+.outputHeader > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 550;
+}
+.outputHeader small {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  margin-left: 2px;
+}
+.runState {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font:
+    9px/1.5 "Cascadia Code",
+    Consolas,
+    monospace;
+}
+.runState i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #94aec9;
+}
+.runState[data-state="success"] i {
+  background: #579ee8;
+}
+.runState[data-state="error"] i,
+.runState[data-state="timeout"] i {
+  background: #be667b;
+}
+.runState[data-state="running"] i {
+  background: #61aff3;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.output {
+  min-height: 130px;
+  max-height: 300px;
+  overflow: auto;
+  padding: 20px 18px;
+  color: var(--editor-ink);
+  background: var(--surface);
+}
+.output p {
+  font-size: 12px;
+  line-height: 1.9;
+  margin: 0 0 8px;
+}
+.output pre {
+  font-size: 13px;
+}
+.outputHint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  color: var(--muted);
+}
+.outputHint > span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  color: #8eafd1;
+  border: 1px solid var(--editor-line);
+  border-radius: 12px;
+  background: var(--editor-bg);
+}
+.outputHint p {
+  font-size: 11px;
+  margin: 0;
+}
+.outputHint strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.initializing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.initializing svg {
+  flex-shrink: 0;
+}
+.resultText,
+.successText,
+.errorText,
+.notice {
+  animation: feedback-appear 250ms var(--ease-standard);
+}
+.errorText {
+  color: #b25770;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.successText {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--blue-dark);
+  background: var(--ice);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 14px !important;
+}
+.successText svg,
+.errorText svg {
+  flex-shrink: 0;
+}
+.notice {
+  color: var(--muted);
+}
+.expected {
+  font-size: 11px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding: 15px 18px;
+}
+.expected summary {
+  padding: 1px 0;
+}
+.expected summary:hover {
+  color: var(--blue);
+}
+.expected pre {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--editor-bg);
+  color: var(--editor-ink);
+  font-size: 12px;
+}
+.canvasHost:not(:empty) {
+  height: 300px;
+  border-top: 1px solid var(--border);
+  background: #142c47;
+}
+.canvasHost canvas {
+  width: 100%;
+  height: 300px;
+  display: block;
+}
+.iframeHost:not(:empty) {
+  height: 190px;
+  border-top: 1px solid var(--border);
+  background: var(--editor-bg);
+}
+.iframeHost iframe {
+  width: 100%;
+  height: 190px;
+  border: 0;
+}
+.localSetup {
+  padding: 20px;
+  border-top: 1px solid var(--border);
+}
+.localSetup strong {
+  font-size: 13px;
+  color: var(--strong);
+}
+.localSetup p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.spinner {
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+    box-shadow: 0 0 0 4px #61aff314;
+  }
+}
+@media (max-width: 1000px) {
+  .playground {
+    max-height: none;
+    overflow: hidden;
+  }
+  .playground[data-view="result"] .editorPane {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .playground {
+    border-radius: 20px;
+  }
+  .editorHeader {
+    padding: 17px;
+  }
+  .saved {
+    font-size: 9px;
+  }
+  .editorActions {
+    padding: 11px 10px;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  .editorActions :global(.button) {
+    padding: 9px 10px;
+    font-size: 11px;
+  }
+  .editorActions :global(.iconButton) {
+    padding: 7px;
+  }
+  .output {
+    min-height: 145px;
+  }
+}

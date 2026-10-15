@@ -7,12 +7,12 @@ async function codeTab(page: Page) {
   const tab = page.getByRole("tab", { name: "代码", exact: true });
   if (await tab.isVisible()) await tab.click();
 }
-async function edit(page: Page, text: string) {
+async function edit(page: Page, text: string, label = "代码编辑器") {
   await expect(page.locator(".editorMode")).toBeVisible();
   const plain = page.getByRole("button", { name: "纯文本模式", exact: true });
   if (await plain.isVisible()) await plain.click();
   await page
-    .getByRole("textbox", { name: "代码编辑器", exact: true })
+    .getByRole("textbox", { name: label, exact: true })
     .fill(text);
 }
 test("home, search, route and theme are connected", async ({ page }) => {
@@ -393,16 +393,13 @@ test("project steps, drafts and reference files persist independently", async ({
 }) => {
   await page.goto("/projects/python/python-guided");
   await page.getByRole("checkbox").first().check();
-  const plain = page.getByRole("button", { name: "纯文本模式" });
-  if (await plain.isVisible()) await plain.click();
-  await page
-    .getByRole("textbox", { name: "项目代码", exact: true })
-    .fill('print("my project")');
+  await edit(page, 'print("my project")', "项目代码");
   await page.getByRole("button", { name: "完整参考实现" }).click();
   await expect(page.locator("pre")).toContainText(["argparse"]);
   await page.getByRole("button", { name: "我的实现", exact: true }).click();
   await page.reload();
   await expect(page.getByRole("checkbox").first()).toBeChecked();
+  await expect(page.locator(".editorMode")).toBeVisible();
   if (await page.getByRole("button", { name: "纯文本模式" }).isVisible())
     await page.getByRole("button", { name: "纯文本模式" }).click();
   await expect(
