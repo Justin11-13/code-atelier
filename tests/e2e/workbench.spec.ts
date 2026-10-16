@@ -28,7 +28,9 @@ test("ice-blue Monaco keeps edits through theme changes and runs real Python", a
   await expect(background).toHaveCSS("background-color", "rgb(246, 250, 255)");
   const reading = page.locator("#lesson-reading");
   const initialWidth = (await reading.boundingBox())!.width;
-  await page.getByLabel("调整阅读区宽度").fill("45");
+  await page
+    .getByRole("separator", { name: "调整阅读区宽度" })
+    .press("Shift+ArrowLeft");
   await expect
     .poll(async () => (await reading.boundingBox())!.width)
     .toBeLessThan(initialWidth);

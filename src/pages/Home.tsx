@@ -24,7 +24,22 @@ export function HomePage() {
   const track = getTrack(activeId.slice(0, lastDash))!;
   const number = Number(activeId.slice(lastDash + 1));
   const { course } = useCourse(track.id);
-  const next = active?.[1].completion && number < 24 ? number + 1 : number;
+  const unfinished = course?.lessons.filter(
+    (lesson) => !data.lessons[lesson.id]?.completion,
+  );
+  const next = active?.[1].completion
+    ? (unfinished?.find((lesson) => lesson.number > number)?.number ??
+      unfinished?.[0]?.number ??
+      number)
+    : number;
+  const project =
+    course && unfinished?.length === 0
+      ? (course.projects.find((item) => !data.projects[item.id]?.complete) ??
+        course.projects[0])
+      : undefined;
+  const continueURL = project
+    ? `/projects/${track.id}/${project.id}`
+    : `/learn/${track.id}/${next}`;
   const [tab, setTab] = useState<"priority" | "all">("priority");
   const completed = records.filter(([, r]) => r.completion).length;
   return (
@@ -54,10 +69,7 @@ export function HomePage() {
             <br />
             用自己的节奏，把想法一步步变成作品。
           </p>
-          <Link
-            className="button primaryHero"
-            to={`/learn/${track.id}/${next}`}
-          >
+          <Link className="button primaryHero" to={continueURL}>
             {active ? "继续我的学习" : "开始我的学习"}
             <ArrowRight size={17} />
           </Link>
@@ -157,15 +169,34 @@ export function HomePage() {
             {active ? "接着上次的灵感" : "为你推荐的第一步"}
           </span>
           <h3>
-            {active ? `继续学习 ${track.name}` : "从 Python 开始，轻松一点。"}
+            {project
+              ? `用 ${track.name}，做一个作品。`
+              : active
+                ? `继续学习 ${track.name}`
+                : "从 Python 开始，轻松一点。"}
           </h3>
           <p>
-            {course?.lessons[next - 1]?.title ?? "第一行代码与标准输出"}
-            <span>·</span>第 {next} 课，共 24 课
+            {project?.title ??
+              course?.lessons[next - 1]?.title ??
+              "第一行代码与标准输出"}
+            <span>·</span>
+            {project
+              ? project.guided
+                ? "引导项目"
+                : "独立项目"
+              : `第 ${next} 课，共 24 课`}
           </p>
         </div>
-        <Link className={styles.continueLink} to={`/learn/${track.id}/${next}`}>
-          <span>{active ? "继续学习" : "打开第一课"}</span>
+        <Link className={styles.continueLink} to={continueURL}>
+          <span>
+            {project
+              ? data.projects[project.id]?.complete
+                ? "回顾项目"
+                : "开始项目"
+              : active
+                ? "继续学习"
+                : "打开第一课"}
+          </span>
           <ArrowRight size={20} />
         </Link>
       </section>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import MonacoEditor, { loader } from "@monaco-editor/react";
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
@@ -86,17 +86,30 @@ export default function Editor({
   language,
   theme,
   label,
+  focusRequest = 0,
 }: {
   value: string;
   onChange: (value: string) => void;
   language: string;
   theme: string;
   label: string;
+  focusRequest?: number;
 }) {
   const [small, setSmall] = useState(
     () => matchMedia("(max-width: 600px)").matches,
   );
   const [plain, setPlain] = useState(false);
+  const plainInput = useRef<HTMLTextAreaElement>(null);
+  const monacoInput = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
+  const appliedFocus = useRef(0);
+  useEffect(() => {
+    if (focusRequest <= appliedFocus.current) return;
+    const input = small || plain ? plainInput.current : monacoInput.current;
+    if (input) {
+      input.focus();
+      appliedFocus.current = focusRequest;
+    }
+  }, [focusRequest, small, plain]);
   useEffect(() => {
     const query = matchMedia("(max-width: 600px)");
     const update = () => setSmall(query.matches);
@@ -118,6 +131,7 @@ export default function Editor({
       </div>
       {small || plain ? (
         <textarea
+          ref={plainInput}
           aria-label={label}
           className="plainEditor"
           value={value}
@@ -128,6 +142,13 @@ export default function Editor({
         />
       ) : (
         <MonacoEditor
+          onMount={(editor) => {
+            monacoInput.current = editor;
+            if (focusRequest > appliedFocus.current) {
+              editor.focus();
+              appliedFocus.current = focusRequest;
+            }
+          }}
           height="clamp(220px, 28vh, 340px)"
           language={language}
           value={value}

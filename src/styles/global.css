@@ -280,9 +280,9 @@ a[href^="https:"]:hover {
   --surface-alt: #f1f6fc;
   --text: #3e4b5e;
   --strong: #192a40;
-  --muted: #738398;
+  --muted: #566b84;
   --border: #e6ecf3;
-  --blue: #1672d4;
+  --blue: #126ac5;
   --blue-dark: #0957ab;
   --ice: #e5f2ff;
   --sidebar: #edf3fa;
@@ -352,4 +352,28 @@ h3 {
 }
 .textButton {
   font-size: 12px;
+}
+
+/* Frequently used touch controls remain easy to acquire without disabling zoom. */
+button,
+a,
+summary {
+  touch-action: manipulation;
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .button,
+  .iconButton {
+    min-height: 44px;
+  }
+  .iconButton {
+    min-width: 44px;
+  }
+  select,
+  input:not([type="checkbox"]):not([type="range"]):not([type="file"]) {
+    min-height: 44px;
+  }
+  .textButton {
+    min-height: 32px;
+    padding: 6px 9px;
+  }
 }

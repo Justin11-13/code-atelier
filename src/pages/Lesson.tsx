@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useRef, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -6,6 +6,7 @@ import {
   Bookmark,
   BookOpen,
   CheckCircle2,
+  Code2,
   ChevronDown,
   ExternalLink,
   List,
@@ -15,7 +16,8 @@ import {
 } from "lucide-react";
 import { getTrack } from "../content/catalog";
 import { CodeBlock, CourseStatus, useCourse } from "../components/common";
-import { Playground } from "../components/Playground";
+import { Playground, type PlaygroundHandle } from "../components/Playground";
+import { useDialogFocus } from "../components/useDialogFocus";
 import { useStore } from "../store/Store";
 import type { LearningTrack, Lesson, Course } from "../content/types";
 import { usePresence } from "../components/motion";
@@ -59,36 +61,20 @@ function LessonWorkbench({
   const [notice, setNotice] = useState("");
   const directoryButton = useRef<HTMLButtonElement>(null);
   const directory = useRef<HTMLElement>(null);
+  const playground = useRef<PlaygroundHandle>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const drag = useRef<{
+    pointer: number;
+    x: number;
+    ratio: number;
+    width: number;
+  } | null>(null);
   const drawerVisible = usePresence(drawer);
   const completed = course.lessons.filter(
     (item) => store.data.lessons[item.id]?.completion,
   ).length;
-  useEffect(() => {
-    if (!drawer) return;
-    const trigger = directoryButton.current;
-    directory.current?.querySelector<HTMLButtonElement>("button")?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDrawer(false);
-      if (event.key !== "Tab") return;
-      const controls =
-        directory.current?.querySelectorAll<HTMLElement>("button, a[href]");
-      if (!controls?.length) return;
-      const first = controls[0],
-        last = controls[controls.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      trigger?.focus();
-    };
-  }, [drawer]);
+  const closeDirectory = useCallback(() => setDrawer(false), []);
+  useDialogFocus(drawer, directory, directoryButton, closeDirectory);
   return (
     <div className={styles.lessonShell}>
       <header className={styles.lessonToolbar}>
@@ -153,6 +139,7 @@ function LessonWorkbench({
             <div>
               <h2 id="directory-title">{track.name} 课程目录</h2>
               <button
+                data-dialog-close
                 className="iconButton"
                 aria-label="关闭课程目录"
                 onClick={() => setDrawer(false)}
@@ -189,6 +176,7 @@ function LessonWorkbench({
       >
         {["讲解", "代码", "结果"].map((name) => (
           <button
+            id={`lesson-tab-${name}`}
             role="tab"
             aria-selected={tab === name}
             aria-controls={name === "讲解" ? "lesson-reading" : "lesson-code"}
@@ -224,11 +212,15 @@ function LessonWorkbench({
         ))}
       </div>
       <div
+        ref={grid}
         className={styles.workbenchGrid}
         style={{ "--read-ratio": `${ratio}%` } as CSSProperties}
       >
         <article
           id="lesson-reading"
+          role="tabpanel"
+          aria-labelledby="lesson-tab-讲解"
+          tabIndex={0}
           className={`${styles.lessonArticle} ${tab !== "讲解" ? styles.hideMobile : ""}`}
         >
           <div className={styles.lessonHero}>
@@ -280,20 +272,33 @@ function LessonWorkbench({
             <h2>动手练习</h2>
             <p>{lesson.exercise.prompt}</p>
             <p className={styles.muted}>
-              在代码区选择「动手练习」，写下你的实现。
+              修改代码，写下你的实现。
               {["python", "javascript"].includes(lesson.runtime)
                 ? "运行结果与预期输出一致时记录为自动通过。"
                 : "完成运行后按验收要求自评。"}
             </p>
             <button
-              className="button secondary small"
-              disabled={hint >= lesson.exercise.hints.length}
-              onClick={() =>
-                setHint(Math.min(hint + 1, lesson.exercise.hints.length))
-              }
+              className="button small"
+              onClick={() => {
+                setTab("代码");
+                playground.current?.startExercise();
+              }}
             >
-              查看提示 {hint}/{lesson.exercise.hints.length}
+              <Code2 size={15} />
+              开始这道练习
+              <ArrowRight size={14} />
             </button>
+            <div className={styles.exerciseHelp}>
+              <button
+                className="button secondary small"
+                disabled={hint >= lesson.exercise.hints.length}
+                onClick={() =>
+                  setHint(Math.min(hint + 1, lesson.exercise.hints.length))
+                }
+              >
+                查看提示 {hint}/{lesson.exercise.hints.length}
+              </button>
+            </div>
             {lesson.exercise.hints.slice(0, hint).map((x, i) => (
               <p className={styles.hint} key={i}>
                 <strong>提示 {i + 1}</strong> {x}
@@ -363,21 +368,37 @@ function LessonWorkbench({
                 store.lesson(lesson.id, { notes: e.target.value })
               }
             />
-            <small>自动保存在此浏览器 · 可在「我的收藏与笔记」查看</small>
+            <small>
+              {store.saveStatus === "error"
+                ? "暂未保存，请先导出学习数据备份。"
+                : store.saveStatus === "saving"
+                  ? "正在保存笔记…"
+                  : "已保存在本机 · 可在「我的收藏与笔记」查看"}
+            </small>
           </section>
           <div className={styles.lessonEnd}>
             <button
               className="button secondary"
+              aria-pressed={!!record?.completion}
+              disabled={record?.completion === "passed"}
               onClick={() => {
                 store.lesson(lesson.id, {
                   completion:
-                    record?.completion === "passed" ? "passed" : "self",
+                    record?.completion === "self" ? undefined : "self",
                 });
-                setNotice("已记录课程完成状态。");
+                setNotice(
+                  record?.completion === "self"
+                    ? "已撤销自评完成，草稿和笔记会保留。"
+                    : "已记录为自评完成，可再次点击撤销。",
+                );
               }}
             >
               <CheckCircle2 size={16} />
-              {record?.completion ? "已完成此课" : "标记为自评完成"}
+              {record?.completion === "passed"
+                ? "练习已自动通过"
+                : record?.completion === "self"
+                  ? "已自评完成 · 撤销"
+                  : "标记为自评完成"}
             </button>
             <a href={lesson.source} target="_blank" rel="noreferrer">
               官方文档
@@ -408,21 +429,83 @@ function LessonWorkbench({
           </nav>
         </article>
         <div className={styles.columnResize}>
-          <input
+          <button
+            type="button"
+            role="separator"
+            className={styles.resizeHandle}
             aria-label="调整阅读区宽度"
-            title="调整阅读区宽度"
-            type="range"
-            min="35"
-            max="65"
-            value={ratio}
-            onChange={(e) => setRatio(Number(e.target.value))}
+            title="左右拖动调整宽度；也可用方向键，Home / End"
+            aria-orientation="vertical"
+            aria-valuemin={35}
+            aria-valuemax={65}
+            aria-valuenow={ratio}
+            aria-valuetext={`阅读区 ${ratio}%，代码区 ${100 - ratio}%`}
+            onPointerDown={(event) => {
+              if (event.button !== 0 || !grid.current) return;
+              event.preventDefault();
+              event.currentTarget.focus();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              const style = getComputedStyle(grid.current);
+              drag.current = {
+                pointer: event.pointerId,
+                x: event.clientX,
+                ratio,
+                width:
+                  grid.current.clientWidth -
+                  parseFloat(style.paddingLeft) -
+                  parseFloat(style.paddingRight),
+              };
+            }}
+            onPointerMove={(event) => {
+              const start = drag.current;
+              if (!start || start.pointer !== event.pointerId) return;
+              setRatio(
+                Math.max(
+                  35,
+                  Math.min(
+                    65,
+                    Math.round(
+                      start.ratio +
+                        ((event.clientX - start.x) / start.width) * 100,
+                    ),
+                  ),
+                ),
+              );
+            }}
+            onPointerUp={(event) => {
+              drag.current = null;
+              if (event.currentTarget.hasPointerCapture(event.pointerId))
+                event.currentTarget.releasePointerCapture(event.pointerId);
+            }}
+            onLostPointerCapture={() => {
+              drag.current = null;
+            }}
+            onKeyDown={(event) => {
+              const step = event.shiftKey ? 5 : 1;
+              const next =
+                event.key === "ArrowLeft"
+                  ? ratio - step
+                  : event.key === "ArrowRight"
+                    ? ratio + step
+                    : event.key === "Home"
+                      ? 35
+                      : event.key === "End"
+                        ? 65
+                        : null;
+              if (next === null) return;
+              event.preventDefault();
+              setRatio(Math.max(35, Math.min(65, next)));
+            }}
           />
         </div>
         <div
           id="lesson-code"
+          role="tabpanel"
+          aria-labelledby={`lesson-tab-${tab === "结果" ? "结果" : "代码"}`}
           className={`${styles.codeColumn} ${tab === "讲解" ? styles.hideMobile : ""}`}
         >
           <Playground
+            ref={playground}
             lesson={lesson}
             track={track}
             theme={theme}

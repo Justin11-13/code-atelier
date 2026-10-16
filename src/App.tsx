@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -11,6 +11,8 @@ import {
   Home,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings2,
   Sun,
   X,
@@ -27,7 +29,10 @@ import {
 import { LessonPage } from "./pages/Lesson";
 import { ProjectPage } from "./pages/Project";
 import { usePresence } from "./components/motion";
+import { useDialogFocus } from "./components/useDialogFocus";
+import { getTrack } from "./content/catalog";
 import styles from "./styles/App.module.css";
+import workspace from "./styles/Workspace.module.css";
 const nav = [
   { path: "/", label: "学习概览", en: "Overview", icon: Home },
   { path: "/courses", label: "探索课程", en: "Courses", icon: Compass },
@@ -43,6 +48,19 @@ export function App() {
   const location = useLocation();
   const store = useStore();
   const [drawer, setDrawer] = useState(false);
+  const navigation = useRef<HTMLElement>(null);
+  const navigationButton = useRef<HTMLButtonElement>(null);
+  const main = useRef<HTMLElement>(null);
+  const previousPath = useRef(location.pathname);
+  const closeNavigation = useCallback(() => setDrawer(false), []);
+  useDialogFocus(drawer, navigation, navigationButton, closeNavigation);
+  const [focusMode, setFocusMode] = useState(() => {
+    try {
+      return localStorage.getItem("atelier-focus") === "true";
+    } catch {
+      return false;
+    }
+  });
   const backdropVisible = usePresence(drawer);
   const [theme, setTheme] = useState(() => {
     try {
@@ -61,15 +79,48 @@ export function App() {
   }, [theme]);
   useEffect(() => {
     setDrawer(false);
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (previousPath.current !== location.pathname)
+      main.current?.focus({ preventScroll: true });
+    previousPath.current = location.pathname;
   }, [location.pathname]);
   const workbench = location.pathname.startsWith("/learn/");
+  const focused = workbench && focusMode;
+  const path = location.pathname.split("/");
+  const routeTrack = getTrack(path[2] ?? "");
+  const pageTitle = workbench
+    ? `${routeTrack?.name ?? "课程"} · 第 ${path[3]} 课`
+    : path[1] === "tracks"
+      ? `${routeTrack?.name ?? "学习"} 路线`
+      : path[1] === "projects"
+        ? `${routeTrack?.name ?? "编程"} 项目实战`
+        : (nav.find((item) => item.path === location.pathname)?.label ??
+          "设置与数据");
+  useEffect(() => {
+    document.title = `${pageTitle} · Code Atelier 码间`;
+  }, [pageTitle]);
+  useEffect(() => {
+    const query = matchMedia("(max-width: 760px)");
+    const update = () => {
+      if (!query.matches) setDrawer(false);
+    };
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem("atelier-focus", String(focusMode));
+    } catch {
+      /* View preferences are optional when storage is unavailable. */
+    }
+  }, [focusMode]);
   const finished = Object.values(store.data.lessons).filter(
     (r) => r.completion,
   ).length;
   return (
     <div
-      className={`${styles.shell} ${workbench ? styles.workbenchShell : ""}`}
+      className={`${styles.shell} ${workspace.workspace} ${workbench ? styles.workbenchShell : ""} ${focused ? workspace.focusMode : ""}`}
+      data-focus-mode={focused}
     >
       <a className="skipLink" href="#main">
         跳到主要内容
@@ -83,6 +134,14 @@ export function App() {
         />
       )}
       <aside
+        ref={navigation}
+        id="workspace-navigation"
+        role={drawer ? "dialog" : undefined}
+        aria-modal={drawer || undefined}
+        aria-label={drawer ? "学习导航" : undefined}
+        data-workspace-sidebar
+        aria-hidden={focused || undefined}
+        inert={focused || undefined}
         className={`${styles.sidebar} ${drawer ? styles.openSidebar : ""}`}
       >
         <Link className={styles.brand} to="/">
@@ -94,6 +153,7 @@ export function App() {
           </span>
         </Link>
         <button
+          data-dialog-close
           className={`${styles.closeMenu} iconButton`}
           aria-label="关闭导航"
           onClick={() => setDrawer(false)}
@@ -155,17 +215,26 @@ export function App() {
           </div>
         </div>
       </aside>
-      <div className={styles.mainWrap}>
+      <div
+        className={styles.mainWrap}
+        data-workspace-main
+        inert={drawer || undefined}
+      >
         <header className={styles.topbar}>
-          <button
-            className={`${styles.menuButton} iconButton`}
-            aria-label="打开导航"
-            onClick={() => setDrawer(true)}
-          >
-            <Menu size={21} />
-          </button>
+          {!focused && (
+            <button
+              ref={navigationButton}
+              aria-controls="workspace-navigation"
+              aria-expanded={drawer}
+              className={`${styles.menuButton} iconButton`}
+              aria-label="打开导航"
+              onClick={() => setDrawer(true)}
+            >
+              <Menu size={21} />
+            </button>
+          )}
           <div className={styles.breadcrumb}>
-            <span>学习空间</span>
+            <Link to="/">学习空间</Link>
             <ChevronRight size={14} />
             <strong>
               {workbench
@@ -179,6 +248,27 @@ export function App() {
             </strong>
           </div>
           <div className={styles.topbarRight}>
+            {workbench && (
+              <button
+                className={workspace.focusButton}
+                aria-pressed={focusMode}
+                aria-label="专注模式"
+                title={
+                  focused ? "退出专注模式，显示导航" : "专注模式，收起导航"
+                }
+                onClick={() => {
+                  setDrawer(false);
+                  setFocusMode(!focusMode);
+                }}
+              >
+                {focused ? (
+                  <PanelLeftOpen size={16} />
+                ) : (
+                  <PanelLeftClose size={16} />
+                )}
+                <span>专注模式</span>
+              </button>
+            )}
             <span className={styles.localPill}>
               <span /> LOCAL WORKSPACE
             </span>
@@ -198,6 +288,8 @@ export function App() {
           </div>
         )}
         <main
+          ref={main}
+          tabIndex={-1}
           id="main"
           className={workbench ? styles.workbenchMain : styles.main}
         >

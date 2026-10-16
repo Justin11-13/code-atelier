@@ -1,0 +1,46 @@
+.workspace > [data-workspace-main] {
+  transition: margin-left 300ms var(--ease-standard);
+}
+@media (min-width: 761px) {
+  .workspace > [data-workspace-sidebar] {
+    transition:
+      transform 300ms var(--ease-standard),
+      visibility 0s;
+  }
+}
+.workspace.focusMode > [data-workspace-sidebar] {
+  visibility: hidden;
+  transform: translateX(-100%);
+  transition:
+    transform 300ms var(--ease-standard),
+    visibility 0s linear 300ms;
+}
+.workspace.focusMode > [data-workspace-main] {
+  margin-left: 0;
+}
+.focusButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.focusButton:hover,
+.focusButton[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--ice);
+  border-color: color-mix(in srgb, var(--blue) 20%, var(--border));
+}
+@media (max-width: 1000px) {
+  .focusButton {
+    padding: 9px;
+  }
+  .focusButton > span {
+    display: none;
+  }
+}

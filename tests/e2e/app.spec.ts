@@ -11,9 +11,7 @@ async function edit(page: Page, text: string, label = "代码编辑器") {
   await expect(page.locator(".editorMode")).toBeVisible();
   const plain = page.getByRole("button", { name: "纯文本模式", exact: true });
   if (await plain.isVisible()) await plain.click();
-  await page
-    .getByRole("textbox", { name: label, exact: true })
-    .fill(text);
+  await page.getByRole("textbox", { name: label, exact: true }).fill(text);
 }
 test("home, search, route and theme are connected", async ({ page }) => {
   const errors: string[] = [];
@@ -104,6 +102,11 @@ test("JavaScript errors, timeout, output cap, stop and rerun", async ({
   await page.getByRole("button", { name: "运行代码", exact: true }).click();
   await page.getByRole("button", { name: "停止", exact: true }).click();
   await edit(page, 'console.log(readline());console.log("fresh")');
+  await page
+    .locator("details")
+    .filter({ has: page.getByLabel("标准输入", { exact: true }) })
+    .locator("summary")
+    .click();
   await page.getByLabel("标准输入").fill("Ada");
   await page.getByRole("button", { name: "运行代码", exact: true }).click();
   await expect(page.getByTestId("run-output")).toContainText("Ada\nfresh");
@@ -305,13 +308,11 @@ test("JavaScript and Three.js project reference files work as independent apps",
           "book: 10",
           "pen: 2",
         ]);
-        await page
-          .locator("#file")
-          .setInputFiles({
-            name: "bad.json",
-            mimeType: "application/json",
-            buffer: Buffer.from('[{"name":"bad","value":-1}]'),
-          });
+        await page.locator("#file").setInputFiles({
+          name: "bad.json",
+          mimeType: "application/json",
+          buffer: Buffer.from('[{"name":"bad","value":-1}]'),
+        });
         await expect(page.getByRole("alert")).toContainText("必须非负");
       } else {
         await expect(page.locator("canvas")).toBeVisible();

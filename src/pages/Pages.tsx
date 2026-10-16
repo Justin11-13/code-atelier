@@ -1,41 +1,48 @@
-import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
-  CheckCircle2,
-  ChevronRight,
-  Code2,
   Download,
-  Filter,
   FolderHeart,
   Layers3,
   Search,
   ShieldCheck,
   Upload,
+  X,
 } from "lucide-react";
 import { tracks, getTrack } from "../content/catalog";
 import { loadCourse } from "../content/loader";
 import type { Course, Lesson } from "../content/types";
 import {
-  CourseStatus,
   CodeBlock,
   download,
   TrackCard,
   TrackMark,
-  useCourse,
 } from "../components/common";
 import { useStore } from "../store/Store";
 import { validateData, type LearningData } from "../store/data";
 import { comparisons } from "../content/comparisons";
 import styles from "../styles/App.module.css";
+import discovery from "../styles/Discovery.module.css";
 export { HomePage } from "./Home";
 export function CoursesPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
-  const [level, setLevel] = useState("全部难度");
-  const [language, setLanguage] = useState("all");
+  const normalizedQuery = query.trim().toLowerCase();
+  const level = ["基础", "进阶"].includes(params.get("level") ?? "")
+    ? params.get("level")!
+    : "全部难度";
+  const language = tracks.some((track) => track.id === params.get("language"))
+    ? params.get("language")!
+    : "all";
+  const searchInput = useRef<HTMLInputElement>(null);
+  const updateFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value && value !== "all" && value !== "全部难度") next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
   const [all, setAll] = useState<Record<string, Course>>({});
   const [error, setError] = useState("");
   useEffect(() => {
@@ -61,14 +68,14 @@ export function CoursesPage() {
       .filter(
         (l) =>
           (level === "全部难度" || l.level === level) &&
-          (!query ||
+          (!normalizedQuery ||
             `${t.name} ${l.title} ${l.terms.join(" ")} ${l.explanation[0]}`
               .toLowerCase()
-              .includes(query.toLowerCase())),
+              .includes(normalizedQuery)),
       )
       .map((l) => ({ track: t, lesson: l })),
   );
-  const searching = Boolean(query) || level !== "全部难度";
+  const searching = Boolean(normalizedQuery) || level !== "全部难度";
   return (
     <>
       <div className={styles.pageHeading}>
@@ -78,21 +85,33 @@ export function CoursesPage() {
         </h1>
         <p>系统学习一个语言，也可以从一个具体问题开始。</p>
       </div>
-      <div className={styles.searchBar}>
-        <Search size={19} />
-        <input
-          aria-label="搜索课程"
-          placeholder="搜索语言、知识点或课程…"
-          value={query}
-          onChange={(e) =>
-            setParams(e.target.value ? { q: e.target.value } : {})
-          }
-        />
-        <Filter size={17} />
+      <div className={discovery.searchBar}>
+        <div className={discovery.searchField}>
+          <Search size={19} />
+          <input
+            ref={searchInput}
+            aria-label="搜索课程"
+            placeholder="搜索语言、知识点或课程…"
+            value={query}
+            onChange={(e) => updateFilter("q", e.target.value)}
+          />
+          {query && (
+            <button
+              className="iconButton"
+              aria-label="清除搜索"
+              onClick={() => {
+                updateFilter("q", "");
+                searchInput.current?.focus();
+              }}
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
         <select
           aria-label="筛选语言"
           value={language}
-          onChange={(e) => setLanguage(e.target.value)}
+          onChange={(e) => updateFilter("language", e.target.value)}
         >
           <option value="all">全部语言</option>
           {tracks.map((t) => (
@@ -104,7 +123,7 @@ export function CoursesPage() {
         <select
           aria-label="筛选难度"
           value={level}
-          onChange={(e) => setLevel(e.target.value)}
+          onChange={(e) => updateFilter("level", e.target.value)}
         >
           {["全部难度", "基础", "进阶"].map((l) => (
             <option key={l}>{l}</option>
@@ -118,7 +137,11 @@ export function CoursesPage() {
       )}
       {searching ? (
         <>
-          <p className={styles.resultCount}>
+          <p
+            className={styles.resultCount}
+            aria-live="polite"
+            aria-atomic="true"
+          >
             {Object.keys(all).length === 0
               ? "正在载入搜索索引…"
               : `${results.length} 节匹配课程`}
@@ -140,7 +163,18 @@ export function CoursesPage() {
           </div>
           {Object.keys(all).length > 0 && results.length === 0 && (
             <div className={styles.empty}>
-              没有找到匹配课程，试试“函数”“异步”或一个语言名称。
+              <Search size={28} />
+              <h2>换个关键词，再试一次。</h2>
+              <p>没有找到匹配课程，试试“函数”“异步”或一个语言名称。</p>
+              <button
+                className="button secondary"
+                onClick={() => {
+                  setParams({}, { replace: true });
+                  searchInput.current?.focus();
+                }}
+              >
+                清除全部筛选
+              </button>
             </div>
           )}
         </>
@@ -165,147 +199,7 @@ export function CoursesPage() {
     </>
   );
 }
-export function TrackPage() {
-  const { trackId = "" } = useParams();
-  const track = getTrack(trackId);
-  const { course, error } = useCourse(trackId);
-  const { data } = useStore();
-  if (!track) return <CourseStatus error="这条学习路线不存在。" />;
-  if (!course) return <CourseStatus error={error} />;
-  const completed = course.lessons.filter(
-    (l) => data.lessons[l.id]?.completion,
-  ).length;
-  const next =
-    course.lessons.find((l) => !data.lessons[l.id]?.completion) ??
-    course.lessons[0];
-  return (
-    <>
-      <Link to="/courses" className={styles.backLink}>
-        ← 全部学习路线
-      </Link>
-      <div className={styles.trackHeader}>
-        <TrackMark track={track} large />
-        <div>
-          <div className={styles.eyebrow}>
-            LEARNING PATH{" "}
-            {track.rank ? `/ TIOBE #${track.rank}` : "/ 3D SPECIALIZATION"}
-          </div>
-          <h1>{track.name}</h1>
-          <p>{track.description}</p>
-        </div>
-        <Link className="button" to={`/learn/${track.id}/${next.number}`}>
-          开始学习
-          <ArrowRight size={17} />
-        </Link>
-      </div>
-      <div className={styles.pathSummary}>
-        <span>
-          <BookOpen size={17} />
-          24 节课程
-        </span>
-        <span>
-          <Code2 size={17} />2 个完整项目
-        </span>
-        <span>
-          <CheckCircle2 size={17} />
-          {completed} / 24 已完成
-        </span>
-        <span>
-          {track.runtime === "local" ? "本地运行 · 自评" : "支持在线运行"}
-        </span>
-      </div>
-      <details className={styles.setupBox}>
-        <summary>运行环境与前置知识</summary>
-        <p>{track.setup}</p>
-        {track.prerequisites.length > 0 ? (
-          <p>
-            建议先学习：
-            {track.prerequisites.map((id) => (
-              <Link key={id} to={`/tracks/${id}`}>
-                {getTrack(id)?.name}{" "}
-              </Link>
-            ))}
-            ；所有课程仍可直接打开。
-          </p>
-        ) : (
-          <p>从零开始，不需要其他语言基础。</p>
-        )}
-        <a href={track.source} target="_blank" rel="noreferrer">
-          官方文档 <ArrowUpRight size={13} />
-        </a>
-      </details>
-      <div className={styles.pathColumns}>
-        <section>
-          {["基础", "进阶"].map((level, index) => (
-            <div className={styles.module} key={level}>
-              <div className={styles.moduleTitle}>
-                <span>0{index + 1}</span>
-                <div>
-                  <h2>
-                    {level === "基础" ? "建立扎实的基础" : "连接概念，走向进阶"}
-                  </h2>
-                  <p>{level} · 12 节课程</p>
-                </div>
-              </div>
-              <div className={styles.pathLessons}>
-                {course.lessons
-                  .filter((l) => l.level === level)
-                  .map((l) => (
-                    <Link to={`/learn/${trackId}/${l.number}`} key={l.id}>
-                      <span
-                        className={
-                          data.lessons[l.id]?.completion
-                            ? styles.completedNumber
-                            : styles.lessonNumber
-                        }
-                      >
-                        {data.lessons[l.id]?.completion ? (
-                          <CheckCircle2 size={16} />
-                        ) : (
-                          String(l.number).padStart(2, "0")
-                        )}
-                      </span>
-                      <div>
-                        <strong>{l.title}</strong>
-                        <small>{l.terms.join(" / ")}</small>
-                      </div>
-                      {data.lessons[l.id]?.completion && (
-                        <small>
-                          {data.lessons[l.id]?.completion === "passed"
-                            ? "自动通过"
-                            : "自评完成"}
-                        </small>
-                      )}
-                      <ChevronRight size={16} />
-                    </Link>
-                  ))}
-              </div>
-            </div>
-          ))}
-        </section>
-        <aside>
-          <div className={styles.projectAside}>
-            <span className={styles.eyebrow}>BUILD SOMETHING REAL</span>
-            <h2>把知识变成作品</h2>
-            <p>先跟随引导，再独立完成。每个项目都附完整参考实现。</p>
-            {course.projects.map((p, i) => (
-              <Link key={p.id} to={`/projects/${trackId}/${p.id}`}>
-                <span>
-                  PROJECT 0{i + 1} · {p.guided ? "引导项目" : "独立项目"}
-                </span>
-                <h3>{p.title}</h3>
-                <p>{p.description}</p>
-                <span className={styles.inlineLink}>
-                  打开项目 <ArrowUpRight size={16} />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </aside>
-      </div>
-    </>
-  );
-}
+export { TrackPage } from "./Track";
 export function ComparePage() {
   const [concept, setConcept] = useState("类型");
   const [a, setA] = useState("python");
@@ -378,10 +272,25 @@ export function LibraryPage() {
   const { data } = useStore();
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
+    let alive = true;
     Promise.all(tracks.map((t) => loadCourse(t.id)))
-      .then((c) => setLessons(c.flatMap((x) => x.lessons)))
-      .catch((e) => setError(String(e)));
+      .then((c) => {
+        if (alive) {
+          setLessons(c.flatMap((x) => x.lessons));
+          setLoaded(true);
+        }
+      })
+      .catch((e) => {
+        if (alive) {
+          setError(String(e));
+          setLoaded(true);
+        }
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
   const selected = lessons.filter(
     (l) => data.lessons[l.id]?.bookmarked || data.lessons[l.id]?.notes,
@@ -396,7 +305,22 @@ export function LibraryPage() {
         <p>收藏知识点，记录自己的解释。它们都保存在这个浏览器里。</p>
       </div>
       {error && <p role="alert">{error}</p>}
-      {selected.length ? (
+      {!loaded ? (
+        <div className={styles.empty} role="status">
+          正在整理你的收藏与笔记…
+        </div>
+      ) : error ? (
+        <div className={styles.empty}>
+          <h2>暂时无法打开收藏</h2>
+          <p>学习记录仍保存在本机，可以重新载入课程后再试。</p>
+          <button
+            className="button secondary"
+            onClick={() => location.reload()}
+          >
+            重新加载
+          </button>
+        </div>
+      ) : selected.length ? (
         <div className={styles.libraryGrid}>
           {selected.map((l) => (
             <Link
@@ -436,15 +360,20 @@ export function SettingsPage() {
   const { data, importData } = useStore();
   const [incoming, setIncoming] = useState<LearningData | null>(null);
   const [notice, setNotice] = useState("");
+  const readGeneration = useRef(0);
   async function read(file: File | undefined) {
+    const generation = ++readGeneration.current;
     setIncoming(null);
     if (!file) return;
+    setNotice("正在校验备份文件…");
     try {
       if (file.size > 10_000_000) throw new Error("导入文件不能超过 10 MB");
       const parsed = validateData(JSON.parse(await file.text()));
+      if (generation !== readGeneration.current) return;
       setIncoming(parsed);
       setNotice("文件验证成功。确认后合并；冲突保留本机完整记录。");
     } catch (error) {
+      if (generation !== readGeneration.current) return;
       setNotice(String(error));
     }
   }
@@ -497,7 +426,10 @@ export function SettingsPage() {
               aria-label="导入学习数据"
               type="file"
               accept="application/json,.json"
-              onChange={(e) => read(e.target.files?.[0])}
+              onChange={(e) => {
+                void read(e.target.files?.[0]);
+                e.target.value = "";
+              }}
             />
           </label>
           {incoming && (

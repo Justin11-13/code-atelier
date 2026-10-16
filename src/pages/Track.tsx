@@ -1,0 +1,326 @@
+import { Link, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Code2,
+  ExternalLink,
+  Play,
+  Terminal,
+} from "lucide-react";
+import { getTrack } from "../content/catalog";
+import { CourseStatus, TrackMark, useCourse } from "../components/common";
+import { useStore } from "../store/Store";
+import styles from "../styles/Track.module.css";
+
+export function TrackPage() {
+  const { trackId = "" } = useParams();
+  const track = getTrack(trackId);
+  const { course, error } = useCourse(trackId);
+  const { data } = useStore();
+  if (!track) return <CourseStatus error="这条学习路线不存在。" />;
+  if (!course) return <CourseStatus error={error} />;
+  const passed = course.lessons.filter(
+    (lesson) => data.lessons[lesson.id]?.completion === "passed",
+  ).length;
+  const self = course.lessons.filter(
+    (lesson) => data.lessons[lesson.id]?.completion === "self",
+  ).length;
+  const completed = passed + self;
+  const next = course.lessons.find(
+    (lesson) => !data.lessons[lesson.id]?.completion,
+  );
+  const percent = Math.round((completed / course.lessons.length) * 100);
+  return (
+    <div className={styles.page}>
+      <Link to="/courses" className={styles.backLink}>
+        <ArrowLeft size={14} />
+        全部学习路线
+      </Link>
+      <section className={styles.hero} aria-label={`${track.name} 学习路线`}>
+        <div className={styles.heroCopy}>
+          <span className={styles.eyebrow}>
+            YOUR LEARNING PATH{" "}
+            {track.rank ? ` / TIOBE #${track.rank}` : "/ 3D SPECIALIZATION"}
+          </span>
+          <div className={styles.title}>
+            <TrackMark track={track} large />
+            <h1>{track.name}</h1>
+          </div>
+          <p>{track.description}</p>
+          <div className={styles.heroActions}>
+            <Link
+              className="button"
+              to={`/learn/${track.id}/${next?.number ?? 1}`}
+            >
+              {next ? (completed ? "继续学习" : "开始学习") : "回顾课程"}
+              <ArrowRight size={16} />
+            </Link>
+            <a href={track.source} target="_blank" rel="noreferrer">
+              官方文档
+              <ArrowUpRight size={14} />
+            </a>
+          </div>
+          <div className={styles.heroMeta}>
+            <span>
+              <BookOpen size={13} />
+              24 节课程
+            </span>
+            <span>
+              <Code2 size={13} />2 个完整项目
+            </span>
+            <span>
+              {track.runtime === "local" ? (
+                <Terminal size={13} />
+              ) : (
+                <Play size={12} />
+              )}
+              {track.runtime === "local" ? "本地运行 · 自评" : "支持在线运行"}
+            </span>
+          </div>
+        </div>
+        <div className={styles.progressCard}>
+          <div
+            className={styles.ring}
+            role="progressbar"
+            aria-label="路线完成进度"
+            aria-valuemin={0}
+            aria-valuemax={24}
+            aria-valuenow={completed}
+            aria-valuetext={`${completed} / 24 已完成，${passed} 自动通过，${self} 自评完成`}
+          >
+            <svg viewBox="0 0 112 112" aria-hidden="true">
+              <circle cx="56" cy="56" r="49" />
+              <circle
+                className={styles.ringFill}
+                cx="56"
+                cy="56"
+                r="49"
+                pathLength="100"
+                strokeDasharray="100"
+                strokeDashoffset={100 - (completed / 24) * 100}
+              />
+            </svg>
+            <span>
+              <strong>
+                {percent}
+                <small>%</small>
+              </strong>
+              <small>学习进度</small>
+            </span>
+          </div>
+          <div className={styles.progressCopy}>
+            <strong>
+              {completed}
+              <small> / 24 节已完成</small>
+            </strong>
+            <p>
+              {completed === 24
+                ? "基础与进阶已完成，去创造自己的作品。"
+                : "每一小步，都在靠近更好的自己。"}
+            </p>
+            <div className={styles.legend}>
+              <span>
+                <i />
+                自动通过 {passed}
+              </span>
+              <span>
+                <i />
+                自评完成 {self}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <details className={styles.setup}>
+        <summary>
+          <span>
+            <Terminal size={15} />
+            运行环境与前置知识
+          </span>
+          <ChevronDown size={15} />
+        </summary>
+        <div>
+          <p>{track.setup}</p>
+          {track.prerequisites.length ? (
+            <p>
+              建议先学习：
+              {track.prerequisites.map((id) => (
+                <Link key={id} to={`/tracks/${id}`}>
+                  {getTrack(id)?.name}{" "}
+                </Link>
+              ))}
+              ；所有课程仍可直接打开。
+            </p>
+          ) : (
+            <p>从零开始，不需要其他语言基础。</p>
+          )}
+        </div>
+      </details>
+      <nav className={styles.phases} aria-label="学习阶段">
+        <a href="#path-foundation">
+          <span>01</span>基础<small>12 课</small>
+        </a>
+        <ChevronRight size={14} />
+        <a href="#path-advanced">
+          <span>02</span>进阶<small>12 课</small>
+        </a>
+        <ChevronRight size={14} />
+        <a href="#path-projects">
+          <span>03</span>项目实战<small>2 项</small>
+        </a>
+      </nav>
+      <div className={styles.layout}>
+        <div className={styles.modules}>
+          {(["基础", "进阶"] as const).map((level, index) => {
+            const lessons = course.lessons.filter(
+              (lesson) => lesson.level === level,
+            );
+            const done = lessons.filter(
+              (lesson) => data.lessons[lesson.id]?.completion,
+            ).length;
+            return (
+              <section
+                key={level}
+                id={index === 0 ? "path-foundation" : "path-advanced"}
+                className={styles.module}
+              >
+                <header className={styles.moduleHeading}>
+                  <span className={styles.moduleNumber}>0{index + 1}</span>
+                  <div>
+                    <h2>
+                      {level === "基础"
+                        ? "建立扎实的基础"
+                        : "连接概念，走向进阶"}
+                    </h2>
+                    <p>{level} · 12 节课程</p>
+                  </div>
+                  <small>{done} / 12</small>
+                </header>
+                <div className={styles.lessons}>
+                  {lessons.map((lesson) => {
+                    const completion = data.lessons[lesson.id]?.completion;
+                    const recommended = next?.id === lesson.id;
+                    return (
+                      <Link
+                        key={lesson.id}
+                        to={`/learn/${trackId}/${lesson.number}`}
+                        className={recommended ? styles.nextLesson : ""}
+                      >
+                        <span
+                          className={styles.lessonNumber}
+                          data-completion={completion}
+                        >
+                          {completion ? (
+                            <Check size={14} />
+                          ) : (
+                            String(lesson.number).padStart(2, "0")
+                          )}
+                        </span>
+                        <span className={styles.lessonTitle}>
+                          <strong>{lesson.title}</strong>
+                          <small>{lesson.terms.join(" / ")}</small>
+                        </span>
+                        <span
+                          className={styles.lessonState}
+                          data-completion={completion}
+                        >
+                          {completion === "passed"
+                            ? "自动通过"
+                            : completion === "self"
+                              ? "自评完成"
+                              : recommended
+                                ? "下一课"
+                                : ""}
+                        </span>
+                        {recommended ? (
+                          <span className={styles.nextPlay}>
+                            <Play size={12} fill="currentColor" />
+                          </span>
+                        ) : (
+                          <ChevronRight className={styles.rowArrow} size={15} />
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+        <aside id="path-projects" className={styles.projects}>
+          <div className={styles.projectHeading}>
+            <span className={styles.eyebrow}>BUILD SOMETHING REAL</span>
+            <h2>让知识，变成作品。</h2>
+            <p>先跟随引导，再独立完成。把学到的每个概念，连接起来。</p>
+          </div>
+          <div className={styles.projectList}>
+            {course.projects.map((project, index) => {
+              const record = data.projects[project.id];
+              const done = record?.steps.length ?? 0;
+              return (
+                <Link
+                  key={project.id}
+                  className={styles.projectCard}
+                  to={`/projects/${trackId}/${project.id}`}
+                >
+                  <div className={styles.projectTop}>
+                    <span>
+                      <Code2 size={17} />
+                    </span>
+                    <small>PROJECT 0{index + 1}</small>
+                    <ArrowUpRight size={16} />
+                  </div>
+                  <span className={styles.projectType}>
+                    {project.guided ? "跟着做 · 引导项目" : "自己来 · 独立项目"}
+                  </span>
+                  <h3>{project.title}</h3>
+                  <p>{project.description}</p>
+                  <div className={styles.projectProgress}>
+                    <span
+                      style={{
+                        width: `${record?.complete ? 100 : (done / project.steps.length) * 100}%`,
+                      }}
+                    />
+                  </div>
+                  <div className={styles.projectFoot}>
+                    <span>
+                      {record?.complete ? (
+                        <>
+                          <CheckCircle2 size={13} />
+                          已自评完成
+                        </>
+                      ) : done ? (
+                        `${done} / ${project.steps.length} 步已完成`
+                      ) : (
+                        `${project.steps.length} 个步骤 · 完整参考实现`
+                      )}
+                    </span>
+                    <ArrowRight size={14} />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+          <div className={styles.studyNote}>
+            <BookOpen size={16} />
+            <p>
+              不用等到全部学完。
+              <br />
+              随时打开一课，继续你的探索。
+            </p>
+            <Link to={`/learn/${track.id}/${next?.number ?? 1}`}>
+              去动手试试
+              <ExternalLink size={12} />
+            </Link>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

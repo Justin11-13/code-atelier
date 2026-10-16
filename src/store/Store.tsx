@@ -18,6 +18,7 @@ interface Store {
   data: LearningData;
   ready: boolean;
   error: string;
+  saveStatus: "loading" | "saving" | "saved" | "error";
   lesson: (id: string, patch: Partial<LessonRecord>) => void;
   project: (id: string, patch: Partial<ProjectRecord>) => void;
   importData: (data: LearningData) => void;
@@ -38,6 +39,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<LearningData>(emptyData);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
+  const [saveStatus, setSaveStatus] = useState<Store["saveStatus"]>("loading");
+  const writeGeneration = useRef(0);
   const db = useRef<IDBDatabase | null>(null);
   useEffect(() => {
     let alive = true;
@@ -50,6 +53,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         db.current = database;
         database.onversionchange = () => {
           database.close();
+          db.current = null;
+          setSaveStatus("error");
           setError("学习数据库版本已变化，请导出当前记录并刷新。");
         };
         const read = database
@@ -61,6 +66,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           try {
             if (read.result !== undefined) setData(validateData(read.result));
           } catch (e) {
+            setSaveStatus("error");
             setError(
               `原记录读取失败，当前只在内存中工作；不会覆盖原记录。${String(e)}`,
             );
@@ -70,6 +76,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         };
         read.onerror = () => {
           if (alive) {
+            setSaveStatus("error");
             setError(
               "无法读取学习记录，当前更改仅保存在内存，请使用导出备份。",
             );
@@ -80,6 +87,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       })
       .catch((e) => {
         if (alive) {
+          setSaveStatus("error");
           setError(`本地存储不可用，请导出备份。${String(e)}`);
           setReady(true);
         }
@@ -93,11 +101,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!ready || !db.current) return;
     try {
       const tx = db.current.transaction("learning", "readwrite");
+      const generation = writeGeneration.current;
       tx.objectStore("learning").put(data, "state");
-      tx.onerror = () =>
+      tx.oncomplete = () => {
+        if (generation === writeGeneration.current) setSaveStatus("saved");
+      };
+      tx.onerror = () => {
+        setSaveStatus("error");
         setError("保存失败，可能是浏览器存储空间不足。请导出当前记录。");
-      tx.onabort = () => setError("保存事务中断，请导出当前记录。");
+      };
+      tx.onabort = () => {
+        setSaveStatus("error");
+        setError("保存事务中断，请导出当前记录。");
+      };
     } catch (e) {
+      setSaveStatus("error");
       setError(`保存失败，请导出当前记录。${String(e)}`);
     }
   }, [data, ready]);
@@ -105,15 +123,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     data,
     ready,
     error,
-    lesson: (id, patch) =>
+    saveStatus,
+    lesson: (id, patch) => {
+      writeGeneration.current++;
+      setSaveStatus(db.current ? "saving" : "error");
       setData((old) => ({
         ...old,
         lessons: {
           ...old.lessons,
           [id]: { ...old.lessons[id], ...patch, updatedAt: Date.now() },
         },
-      })),
-    project: (id, patch) =>
+      }));
+    },
+    project: (id, patch) => {
+      writeGeneration.current++;
+      setSaveStatus(db.current ? "saving" : "error");
       setData((old) => ({
         ...old,
         projects: {
@@ -124,9 +148,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             updatedAt: Date.now(),
           },
         },
-      })),
-    importData: (incoming) =>
-      setData((old) => mergeData(old, validateData(incoming))),
+      }));
+    },
+    importData: (incoming) => {
+      const validated = validateData(incoming);
+      writeGeneration.current++;
+      setSaveStatus(db.current ? "saving" : "error");
+      setData((old) => mergeData(old, validated));
+    },
   };
   return <Context.Provider value={store}>{children}</Context.Provider>;
 }

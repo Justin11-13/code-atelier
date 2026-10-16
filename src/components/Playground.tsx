@@ -1,4 +1,13 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
+import { Link } from "react-router-dom";
 import {
   Play,
   Square,
@@ -10,6 +19,10 @@ import {
   FileCode2,
   Terminal,
   LoaderCircle,
+  ChevronDown,
+  CornerDownLeft,
+  Undo2,
+  ArrowRight,
 } from "lucide-react";
 import type { LearningTrack, Lesson } from "../content/types";
 import { WorkerRunner } from "../runners/adapter";
@@ -19,26 +32,37 @@ import { useStore } from "../store/Store";
 import { download } from "./common";
 import styles from "../styles/Playground.module.css";
 const Editor = lazy(() => import("./Editor"));
+export interface PlaygroundHandle {
+  startExercise: () => void;
+}
 export function Playground({
   lesson,
   track,
   theme,
   view = "code",
+  ref,
 }: {
   lesson: Lesson;
   track: LearningTrack;
   theme: string;
   view?: "code" | "result";
+  ref?: Ref<PlaygroundHandle>;
 }) {
   const store = useStore();
   const record = store.data.lessons[lesson.id];
   const [exercise, setExercise] = useState(record?.mode === "exercise");
-  const [stdin, setStdin] = useState(lesson.stdin);
+  const [stdin, setStdin] = useState(
+    record?.mode === "exercise" ? lesson.exercise.stdin : lesson.stdin,
+  );
+  const [inputOpen, setInputOpen] = useState(Boolean(stdin.trim()));
   const [running, setRunning] = useState(false);
   const [initializing, setInitializing] = useState(false);
   const [output, setOutput] = useState("");
   const [result, setResult] = useState<RunResult | null>(null);
   const [notice, setNotice] = useState("");
+  const [restoreBackup, setRestoreBackup] = useState<string | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
+  const host = useRef<HTMLElement>(null);
   const runner = useRef<WorkerRunner | null>(null);
   const canvasHost = useRef<HTMLDivElement>(null);
   const iframeHost = useRef<HTMLDivElement>(null);
@@ -50,6 +74,20 @@ export function Playground({
       draft,
       [exercise ? "exerciseDraft" : "exampleDraft"]: draft,
     });
+  useImperativeHandle(ref, () => ({
+    startExercise: () => {
+      switchMode(true);
+      setFocusRequest((value) => value + 1);
+      requestAnimationFrame(() => {
+        host.current?.scrollIntoView({
+          block: "start",
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+        });
+      });
+    },
+  }));
   function switchMode(next: boolean) {
     if (next === exercise) return;
     stop();
@@ -57,6 +95,7 @@ export function Playground({
     setResult(null);
     setOutput("");
     setNotice("");
+    setRestoreBackup(null);
     store.lesson(lesson.id, {
       mode: next ? "exercise" : "example",
       [exercise ? "exerciseDraft" : "exampleDraft"]: code,
@@ -65,6 +104,7 @@ export function Playground({
         (next ? lesson.exercise.starter : lesson.code),
     });
     setStdin(next ? lesson.exercise.stdin : lesson.stdin);
+    setInputOpen(Boolean((next ? lesson.exercise.stdin : lesson.stdin).trim()));
   }
   useEffect(
     () => () => {
@@ -235,10 +275,25 @@ export function Playground({
     ["python", "javascript"].includes(lesson.runtime);
   return (
     <section
+      ref={host}
       className={styles.playground}
       aria-label="代码工作区"
       data-view={view}
       data-running={running}
+      onKeyDownCapture={(event) => {
+        if (
+          event.key === "Enter" &&
+          (event.ctrlKey || event.metaKey) &&
+          !event.altKey &&
+          !event.shiftKey &&
+          !event.nativeEvent.isComposing &&
+          !local
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!running) void run();
+        }
+      }}
     >
       <div className={styles.editorPane}>
         <div className={styles.editorHeader}>
@@ -253,9 +308,23 @@ export function Playground({
               </small>
             </span>
           </span>
-          <span className={styles.saved}>
-            <CheckCircle2 size={12} />
-            草稿自动保存
+          <span
+            className={styles.saved}
+            data-save-state={store.saveStatus}
+            title="草稿自动保存；保存成功后才会显示已保存"
+          >
+            {store.saveStatus === "error" ? (
+              <AlertCircle size={12} />
+            ) : store.saveStatus === "saved" ? (
+              <CheckCircle2 size={12} />
+            ) : (
+              <LoaderCircle size={12} className={styles.spinner} />
+            )}
+            {store.saveStatus === "error"
+              ? "暂未保存"
+              : store.saveStatus === "saved"
+                ? "已保存到本机"
+                : "保存中…"}
           </span>
         </div>
         <div
@@ -285,26 +354,34 @@ export function Playground({
           }
         >
           <Editor
+            focusRequest={focusRequest}
             value={code}
             language={track.editor}
             theme={theme}
             label="代码编辑器"
-            onChange={saveDraft}
+            onChange={(value) => {
+              setRestoreBackup(null);
+              saveDraft(value);
+            }}
           />
         </Suspense>
       </div>
       <div className={styles.editorActions}>
         <button
           className="iconButton"
-          aria-label="恢复示例"
-          title="恢复示例"
+          aria-label={exercise ? "恢复练习起始代码" : "恢复示例"}
+          title={exercise ? "恢复练习起始代码，可撤销" : "恢复示例，可撤销"}
           onClick={() => {
-            if (confirm("用示例替换当前草稿？")) {
+            const starter = exercise ? lesson.exercise.starter : lesson.code;
+            if (code !== starter) {
               stop();
-              saveDraft(exercise ? lesson.exercise.starter : lesson.code);
+              setRestoreBackup(code);
+              saveDraft(starter);
               setResult(null);
               setOutput("");
-              setNotice("已恢复起始代码。");
+              setNotice("");
+            } else {
+              setNotice("当前已经是起始代码。");
             }
           }}
         >
@@ -340,50 +417,112 @@ export function Playground({
               <Square size={13} />
               停止
             </button>
-            <button className="button small" onClick={run} disabled={running}>
+            <button
+              className="button small"
+              onClick={run}
+              disabled={running}
+              title="运行代码（Ctrl+Enter / ⌘+Enter）"
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+            >
               {running ? (
                 <LoaderCircle size={14} className={styles.spinner} />
               ) : (
                 <Play size={14} fill="currentColor" />
               )}
               <span>{exercise ? "运行并检查" : "运行代码"}</span>
+              <kbd className={styles.runShortcut} aria-hidden="true">
+                ⌘ / Ctrl <CornerDownLeft size={10} />
+              </kbd>
             </button>
           </>
         )}
         {local && <span className={styles.localLabel}>本地运行 · 自评</span>}
       </div>
+      {restoreBackup !== null && (
+        <div className={styles.undoRestore} role="status">
+          <span>已恢复起始代码，继续编辑前可撤销。</span>
+          <button
+            onClick={() => {
+              stop();
+              saveDraft(restoreBackup);
+              setRestoreBackup(null);
+              setResult(null);
+              setOutput("");
+              setNotice("已撤销恢复，原草稿已还原。");
+            }}
+          >
+            <Undo2 size={13} />
+            撤销恢复
+          </button>
+        </div>
+      )}
       {["python", "javascript"].includes(lesson.runtime) && (
-        <label className={styles.stdinLabel}>
-          标准输入 stdin
-          <textarea
-            aria-label="标准输入"
-            value={stdin}
-            onChange={(e) => setStdin(e.target.value)}
-            placeholder="按行输入数据；没有输入时留空"
-            rows={2}
-          />
-        </label>
+        <details
+          className={styles.stdinLabel}
+          open={inputOpen}
+          onToggle={(event) => setInputOpen(event.currentTarget.open)}
+        >
+          <summary>
+            <span>
+              标准输入 <small>STDIN</small>
+            </span>
+            <span>
+              {stdin.trim()
+                ? `${stdin.trimEnd().split("\n").length} 行输入`
+                : "可选"}
+              <ChevronDown size={13} />
+            </span>
+          </summary>
+          <div>
+            <textarea
+              aria-label="标准输入"
+              value={stdin}
+              onChange={(e) => setStdin(e.target.value)}
+              placeholder="按行输入数据；没有输入时留空"
+              rows={2}
+            />
+            <p>按行预先填写，代码中的 input() / readline() 会依次读取。</p>
+          </div>
+        </details>
       )}
       <div className={styles.outputHeader}>
         <span>
           <Terminal size={14} />
           终端 <small>OUTPUT</small>
         </span>
-        <span
-          className={styles.runState}
-          data-state={running ? "running" : (result?.status ?? "ready")}
-        >
-          <i />
-          {result
-            ? `${Math.round(result.durationMs)} ms`
-            : running
-              ? "RUNNING"
-              : "READY"}
-        </span>
+        <div className={styles.outputTools}>
+          <button
+            className="iconButton"
+            aria-label="复制输出"
+            title="复制输出"
+            disabled={!output && !result?.stderr}
+            onClick={() =>
+              navigator.clipboard
+                .writeText([output, result?.stderr].filter(Boolean).join("\n"))
+                .then(() => setNotice("输出已复制"))
+                .catch(() => setNotice("复制失败，请选取输出文本"))
+            }
+          >
+            <Copy size={13} />
+          </button>
+          <span
+            className={styles.runState}
+            data-state={running ? "running" : (result?.status ?? "ready")}
+          >
+            <i />
+            {result
+              ? `${Math.round(result.durationMs)} ms`
+              : running
+                ? "RUNNING"
+                : "READY"}
+          </span>
+        </div>
       </div>
       <div
         className={styles.output}
         data-testid="run-output"
+        role="log"
+        aria-label="运行结果"
         aria-live="polite"
         aria-busy={initializing}
       >
@@ -431,6 +570,26 @@ export function Playground({
               ? "测试通过 · 已记录为自动通过"
               : "结果不匹配 · 请核对题目和预期输出"}
           </p>
+        )}
+        {judged && matchesOutput(result.stdout, expected) && (
+          <Link
+            className={styles.nextLessonLink}
+            to={
+              lesson.number < 24
+                ? `/learn/${track.id}/${lesson.number + 1}`
+                : `/tracks/${track.id}`
+            }
+          >
+            <span>
+              {lesson.number < 24 ? "继续下一课" : "查看路线与项目"}
+              <small>
+                {lesson.number < 24
+                  ? `第 ${lesson.number + 1} 课 · ${track.name}`
+                  : "把学到的知识连接起来"}
+              </small>
+            </span>
+            <ArrowRight size={17} />
+          </Link>
         )}
         {notice && (
           <p className={styles.notice} role="status">

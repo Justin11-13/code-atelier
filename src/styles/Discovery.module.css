@@ -1,0 +1,60 @@
+.searchBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.searchField {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 150px;
+  gap: 10px;
+  padding: 0 4px;
+}
+.searchField > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.searchField > input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  font-size: 13px;
+  border-radius: 6px;
+  min-height: 40px;
+}
+.searchField > input::placeholder {
+  color: var(--muted);
+}
+.searchField > button {
+  flex-shrink: 0;
+}
+.searchBar > select {
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text);
+  max-width: 180px;
+}
+@media (max-width: 700px) {
+  .searchField {
+    flex-basis: 100%;
+  }
+  .searchBar > select {
+    flex: 1;
+    max-width: none;
+    width: 0;
+    min-height: 44px;
+  }
+}

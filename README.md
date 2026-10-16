@@ -36,6 +36,9 @@ pnpm preview --port 5174
 - Three.js 使用 WebGL 2、OffscreenCanvas 与独立 Worker。工作台代码获得 `THREE`、`canvas`、`width`、`height`、`pointer`、`onFrame(callback)`、`report(value)`；`time` 单位为秒。尺寸和指针通过消息传递，预览可停止、重跑，并检测失去响应。原生项目使用普通浏览器 Three.js API，不依赖工作台辅助函数。
 - PHP、C# 等本地练习提供工具链说明、完整代码、预期结果和自评。SQL 以 SQLite 为方言；R 使用 base R。练习中的写文件、建表、更新及删除语句仅应在独立教学目录或内存数据库执行。
 - 示例与练习分别保存草稿，项目文件有独立草稿。笔记、收藏、选择题、自动通过、自评完成和项目状态保存在 IndexedDB，主题偏好保存在 localStorage。
+- 路线页按基础、进阶和项目展示学习地图，区分自动通过与自评完成；课程全部完成后，首页会推荐项目。工作台支持记忆专注模式、从讲解直接进入练习，以及练习通过后继续下一课。
+- `Ctrl+Enter` / `⌘+Enter` 在代码工作区内运行代码。标准输入可折叠，有预置输入的课程会默认展开；折叠不会清空输入。恢复起始代码后，可在继续编辑前撤销；自评完成也可撤销，自动判题通过记录保留。
+- 保存提示以 IndexedDB 事务完成为依据，存储失败时显示未保存与导出入口。课程筛选保存在 URL 中，返回和刷新后可恢复；逐字输入搜索使用替换历史，避免返回键逐字回退。
 - 设置页可导入、导出 JSON。导入前检查版本与字段、显示预览；冲突保留本机整条记录。清除站点数据、隐私窗口或更换设备前需要自行备份。读取损坏记录时会提示，避免用空记录覆盖原数据。
 
 代码执行为个人教学用途。Worker 和 iframe 用于隔离界面生命周期，不能作为运行来自陌生人的恶意程序的完整安全边界。首版没有服务器执行服务、云端同步、账户、支付或课程管理后台。
@@ -46,7 +49,7 @@ pnpm preview --port 5174
 
 `LearningTrack`、`Lesson`、`Exercise`、`Project` 的契约位于 `src/content/types.ts`。新增内容应保留稳定 ID，并包含原理、误区、可运行代码、期望输出、练习、答案和解释；不要仅替换语言名称复用教材。项目必须包含全部参考文件、运行步骤和验收要求。
 
-`src/runners/` 定义 `RunnerAdapter` 与 Worker 消息协议；`src/store/` 管理数据校验和持久化；`src/pages/` 组织页面，`src/components/` 提供编辑器、运行区等复用模块。课程阅读、运行面板、编辑器分别使用 `Lesson.module.css`、`Playground.module.css`、`Editor.module.css`；Monaco 使用配套的冰蓝明暗语法主题。窄屏「讲解 / 代码 / 结果」保留已挂载的编辑器和草稿，支持方向键切换；课程目录支持 Escape 关闭并恢复焦点。交互动效集中于 `motion.css` 和 CSS Modules，遵循 `prefers-reduced-motion`。
+`src/runners/` 定义 `RunnerAdapter` 与 Worker 消息协议；`src/store/` 管理数据校验和持久化；`src/pages/` 组织页面，`src/components/` 提供编辑器、运行区等复用模块。路线、课程阅读、运行面板、编辑器分别使用 `Track.module.css`、`Lesson.module.css`、`Playground.module.css`、`Editor.module.css`；Monaco 使用配套的冰蓝明暗语法主题。窄屏「讲解 / 代码 / 结果」保留已挂载的编辑器和草稿，支持方向键切换。`useDialogFocus.ts` 统一处理导航与目录的键盘循环、Escape、背景滚动锁和焦点恢复。交互动效集中于 `motion.css` 和 CSS Modules，遵循 `prefers-reduced-motion`。
 
 ## 验证
 
@@ -66,6 +69,6 @@ pnpm exec playwright test
 - 内容校验检查 12 条路线、288 课、576 道理解题、24 个项目及 72 个对照条目，以及稳定 ID、关联、答案和链接格式。外部资料链接不进行持续监控。
 - 样例检查检测本机工具链，执行可用语言的示例及参考答案。完全相同的代码与输入复用已验证结果，缺少工具链明确输出 `UNVERIFIED`。可用 `pnpm check:samples --track sql` 复测单条路线。SQLite 夹具使用与命令行相同的自动提交模式。
 - 项目检查在 `.cache/project-checks/` 下的独立目录执行 Python、PHP、C#、VB、SQL 参考实现，包含非法输入；不会触碰真实数据库。
-- Playwright 使用已安装的 Chrome，覆盖导航、草稿、答题、错误、超时、停止、stdin、DOM、Three.js、备份、项目、PHP HTTP 表单、动效偏好与键盘，以及 1440×900、768×1024、390×844 的溢出与卡片对齐。结果截图位于忽略的 `test-results/`。受限沙箱可能阻止 Chrome 将下载写入磁盘，应在有正常文件权限的本机终端运行下载测试。
+- Playwright 使用已安装的 Chrome，覆盖导航、草稿、答题、错误、超时、停止、stdin、DOM、Three.js、备份、项目、PHP HTTP 表单、动效偏好与键盘，以及 1440×900、768×1024、390×844 和 320px 窄屏的溢出与卡片对齐。额外检查专注模式、快捷运行、复制输出、恢复撤销、真实保存失败反馈、搜索返回状态、导入文件竞争、触控尺寸及主要文字对比度。结果截图位于忽略的 `test-results/`。受限沙箱可能阻止 Chrome 将下载写入磁盘，应在有正常文件权限的本机终端运行下载测试。
 - `check:build` 临时在本机 5185 端口打开生产预览，验证首页、Monaco、Python WASM 与 Three.js Worker，并检查没有外部资源请求；检查结束会关闭服务。
 - C、C++、Java、R、Rust 的本地执行需要对应 GCC/Clang、JDK、R、Rust 工具链；未安装时不能声称已验证。
