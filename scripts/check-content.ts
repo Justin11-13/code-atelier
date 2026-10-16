@@ -32,7 +32,12 @@ export function checkContent(courses: Awaited<ReturnType<typeof allCourses>>) {
       assert(l.exercise.solution.trim());
       assert(l.exercise.hints.length >= 3);
       assert(l.exercise.explanation.length > 20);
-      assert.equal(l.quizzes.length, 2);
+      assert.equal(l.quizzes.length, 5);
+      assert.equal(new Set(l.quizzes.map((q) => q.prompt)).size, 5);
+      assert.deepEqual(
+        l.quizzes.map((q) => q.id),
+        [1, 2, 3, 4, 5].map((q) => `${l.id}-q${q}`),
+      );
       for (const q of l.quizzes) {
         assert(!ids.has(q.id));
         ids.add(q.id);
@@ -62,10 +67,10 @@ export function checkContent(courses: Awaited<ReturnType<typeof allCourses>>) {
         assert(!/TODO|placeholder|待补充/i.test(file.solution));
       }
     }
-    console.log(`${track.name}: 24 lessons, 48 quizzes, 2 complete projects`);
+    console.log(`${track.name}: 24 lessons, 120 quizzes, 2 complete projects`);
   }
   console.log(
-    "Content validated: 12 tracks, 288 lessons, 576 quizzes, 24 projects, 72 comparisons.",
+    "Content validated: 12 tracks, 288 lessons, 1440 quizzes, 24 projects, 72 comparisons.",
   );
 }
 checkContent(await allCourses());

@@ -1,5 +1,6 @@
 import { getTrack } from "./catalog";
 import type { Course, Project, Topic } from "./types";
+import { extraQuizzes } from "./quizzes";
 export function makeCourse(
   trackId: string,
   topics: Topic[],
@@ -89,6 +90,7 @@ export function makeCourse(
             correct: reverse ? 0 : 1,
             choices: reverse ? [good, bad] : [bad, good],
           },
+          ...extraQuizzes(id, trackId, index, topics),
         ],
         source: track.source,
       };

@@ -6,6 +6,21 @@ import {
   matchesOutput,
 } from "../src/store/data";
 describe("learning backup integrity", () => {
+  it("accepts all five stable quiz IDs while retaining old two-question backups", () => {
+    const data = emptyData();
+    data.lessons["python-01"] = {
+      updatedAt: 1,
+      quiz: { "python-01-q1": 0, "python-01-q2": 1, "python-01-q5": 0 },
+    };
+    expect(validateData(data).lessons["python-01"].quiz).toEqual(
+      data.lessons["python-01"].quiz,
+    );
+    data.lessons["python-01"].quiz!["python-01-q6"] = 0;
+    expect(() => validateData(data)).toThrow("无效答题记录");
+    delete data.lessons["python-01"].quiz!["python-01-q6"];
+    data.lessons["python-01"].quiz!["python-01-q5"] = 2;
+    expect(() => validateData(data)).toThrow("无效答题记录");
+  });
   it("round trips user drafts and preserves zero quiz answers", () => {
     const data = emptyData();
     data.lessons["python-01"] = {

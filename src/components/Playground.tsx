@@ -34,6 +34,14 @@ import styles from "../styles/Playground.module.css";
 const Editor = lazy(() => import("./Editor"));
 export interface PlaygroundHandle {
   startExercise: () => void;
+  getContext: () => {
+    code: string;
+    stdin: string;
+    output: string;
+    error: string;
+    mode: string;
+    execution: string;
+  };
 }
 export function Playground({
   lesson,
@@ -41,12 +49,14 @@ export function Playground({
   theme,
   view = "code",
   ref,
+  onAsk,
 }: {
   lesson: Lesson;
   track: LearningTrack;
   theme: string;
   view?: "code" | "result";
   ref?: Ref<PlaygroundHandle>;
+  onAsk?: () => void;
 }) {
   const store = useStore();
   const record = store.data.lessons[lesson.id];
@@ -67,6 +77,7 @@ export function Playground({
   const canvasHost = useRef<HTMLDivElement>(null);
   const iframeHost = useRef<HTMLDivElement>(null);
   const generation = useRef(0);
+  const lastRun = useRef<{ code: string; stdin: string } | null>(null);
   const disposeDOM = useRef<(() => void) | null>(null);
   const code = record?.draft ?? lesson.code;
   const saveDraft = (draft: string) =>
@@ -75,6 +86,20 @@ export function Playground({
       [exercise ? "exerciseDraft" : "exampleDraft"]: draft,
     });
   useImperativeHandle(ref, () => ({
+    getContext: () => ({
+      code,
+      stdin,
+      output,
+      error: result?.stderr ?? "",
+      mode: exercise ? "exercise" : "example",
+      execution: running
+        ? "代码仍在执行，输出可能不完整。"
+        : !result
+          ? "尚无完整运行结果，可能尚未运行或已停止。"
+          : lastRun.current?.code !== code || lastRun.current?.stdin !== stdin
+            ? "当前代码或输入已修改，输出与报错来自上一次运行，请勿直接视为当前代码的结果。"
+            : "输出与报错来自当前代码和输入的上一次运行。",
+    }),
     startExercise: () => {
       switchMode(true);
       setFocusRequest((value) => value + 1);
@@ -131,6 +156,7 @@ export function Playground({
     setOutput("");
     setResult(null);
     if (lesson.runtime === "local") return;
+    lastRun.current = { code, stdin };
     setRunning(true);
     setInitializing(true);
     if (lesson.runtime === "dom") {
@@ -491,6 +517,11 @@ export function Playground({
           终端 <small>OUTPUT</small>
         </span>
         <div className={styles.outputTools}>
+          {onAsk && (
+            <button className="button secondary small" onClick={onAsk}>
+              问 AI 看代码
+            </button>
+          )}
           <button
             className="iconButton"
             aria-label="复制输出"

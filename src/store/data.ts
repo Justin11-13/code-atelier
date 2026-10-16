@@ -76,7 +76,7 @@ export function validateData(value: unknown): LearningData {
       (!object(raw.quiz) ||
         Object.entries(raw.quiz).some(
           ([key, n]) =>
-            ![`${id}-q1`, `${id}-q2`].includes(key) ||
+            ![1, 2, 3, 4, 5].map((q) => `${id}-q${q}`).includes(key) ||
             !Number.isInteger(n) ||
             (n as number) < 0 ||
             (n as number) > 1,

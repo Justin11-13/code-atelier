@@ -14,7 +14,8 @@
     "check:content": "tsx scripts/check-content.ts",
     "check:samples": "tsx scripts/check-samples.ts",
     "check:projects": "tsx scripts/check-projects.ts",
-    "check:build": "node scripts/check-build.mjs"
+    "check:build": "node scripts/check-build.mjs",
+    "check:assistant": "tsx scripts/check-assistant.ts"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

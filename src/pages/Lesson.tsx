@@ -18,6 +18,10 @@ import { getTrack } from "../content/catalog";
 import { CodeBlock, CourseStatus, useCourse } from "../components/common";
 import { Playground, type PlaygroundHandle } from "../components/Playground";
 import { useDialogFocus } from "../components/useDialogFocus";
+import {
+  LessonAssistant,
+  type AssistantHandle,
+} from "../components/LessonAssistant";
 import { useStore } from "../store/Store";
 import type { LearningTrack, Lesson, Course } from "../content/types";
 import { usePresence } from "../components/motion";
@@ -62,6 +66,7 @@ function LessonWorkbench({
   const directoryButton = useRef<HTMLButtonElement>(null);
   const directory = useRef<HTMLElement>(null);
   const playground = useRef<PlaygroundHandle>(null);
+  const assistant = useRef<AssistantHandle>(null);
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<{
     pointer: number;
@@ -316,7 +321,17 @@ function LessonWorkbench({
           </section>
           <section className={styles.quiz}>
             <span className={styles.eyebrow}>CHECK YOUR UNDERSTANDING</span>
-            <h2>理解检查</h2>
+            <h2>
+              理解检查{" "}
+              <small className={styles.quizProgress}>
+                {Object.keys(record?.quiz ?? {}).length} /{" "}
+                {lesson.quizzes.length} 已答
+              </small>
+            </h2>
+            <p className={styles.muted}>
+              从结果、原理到应用，完成 5
+              题检查理解。答错可以重选，也可以直接问助教。
+            </p>
             {lesson.quizzes.map((quiz, i) => (
               <div key={quiz.id} className={styles.quizQuestion}>
                 <h3>
@@ -352,6 +367,17 @@ function LessonWorkbench({
                     </div>
                   );
                 })}
+                <button
+                  className={`button secondary small ${styles.askQuiz}`}
+                  onClick={() =>
+                    assistant.current?.ask(
+                      `${quiz.prompt}\n${quiz.choices.map((choice, index) => `${String.fromCharCode(65 + index)}. ${choice.text}`).join("\n")}\n我的选择：${record?.quiz?.[quiz.id] === undefined ? "还没选择" : String.fromCharCode(65 + record.quiz[quiz.id])}`,
+                    )
+                  }
+                >
+                  <Sparkles size={13} />
+                  这题问 AI
+                </button>
               </div>
             ))}
           </section>
@@ -506,6 +532,11 @@ function LessonWorkbench({
         >
           <Playground
             ref={playground}
+            onAsk={() =>
+              assistant.current?.ask(
+                "请帮我检查当前代码和运行结果，先定位问题并给出修改提示。",
+              )
+            }
             lesson={lesson}
             track={track}
             theme={theme}
@@ -513,6 +544,12 @@ function LessonWorkbench({
           />
         </div>
       </div>
+      <LessonAssistant
+        ref={assistant}
+        lesson={lesson}
+        track={track}
+        playground={playground}
+      />
     </div>
   );
 }

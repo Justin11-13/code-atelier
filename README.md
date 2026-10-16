@@ -1,6 +1,6 @@
 # Code Atelier · 码间
 
-个人编程学习工作台。使用 React、TypeScript、Vite 与 CSS Modules；冰蓝色界面支持明暗主题、键盘操作和减少动态效果偏好。所有学习记录存于当前浏览器，无需账号或业务后端。
+个人编程学习工作台。使用 React、TypeScript、Vite 与 CSS Modules；冰蓝色界面支持明暗主题、键盘操作和减少动态效果偏好。学习记录存于当前浏览器。可选的课内 AI 助教通过本机 Node 服务连接 Codex CLI / Claude Code CLI，沿用 CLI 登录，无需网站账号或数据库服务。
 
 ## 启动
 
@@ -28,7 +28,7 @@ pnpm preview --port 5174
 
 ## 学习与运行
 
-- 12 条路线，每条 24 节课程、48 道理解题、两个完整参考项目。Python、PHP、JavaScript、C#、Three.js 为推荐入口；其余路线为 C、C++、Java、Visual Basic .NET、R、SQL、Rust。
+- 12 条路线，每条 24 节课程、120 道理解题、两个完整参考项目。Python、PHP、JavaScript、C#、Three.js 为推荐入口；其余路线为 C、C++、Java、Visual Basic .NET、R、SQL、Rust。
 - 语言热度固定采用 [TIOBE 2026-10 前十](https://www.tiobe.com/tiobe-index/)，另加入 PHP 与 Three.js 专题；Three.js 是 JavaScript 3D 库。每条路线链接到相应官方资料。
 - Python 使用 Pyodide 的标准库环境。执行位于 module Worker，支持预置 stdin。浏览器可使用顶层 `await`，本地异步示例按课程说明改用 `asyncio.run`。本机文件系统与 Pyodide 的内存文件系统独立。
 - JavaScript 控制台练习在 Worker 中执行，支持 `stdin` 和逐行 `readline()`；DOM 练习在不允许同源权限的 sandbox iframe 中预览，禁止网络请求。代码题只对实际标准输出判题；不会把自评标记显示为自动通过。
@@ -43,9 +43,24 @@ pnpm preview --port 5174
 
 代码执行为个人教学用途。Worker 和 iframe 用于隔离界面生命周期，不能作为运行来自陌生人的恶意程序的完整安全边界。首版没有服务器执行服务、云端同步、账户、支付或课程管理后台。
 
+## 课内 AI 助教
+
+使用 `pnpm dev` 或 `pnpm preview` 启动后，在课程页点击「问 AI」、题目旁的「这题问 AI」或运行区的「问 AI 看代码」。助教抽屉采用冰蓝明暗主题，支持手机、键盘焦点循环、Escape、取消与失败重试。
+
+1. 本机需安装并登录 Codex CLI 或 Claude Code CLI，服务会从 `PATH` 检测。已验证 Codex `0.153.2` 和 Claude Code `2.1.296`。首次登录由你在终端执行 `codex login` 或 `claude auth login`；网页不读取或保存 token，也不修改 CLI 的认证和全局配置。
+2. 在助教右上角连接设置选择 CLI；模型 ID 可留空。默认选择已安装的 Codex，否则选择 Claude。安装检测不代表登录与额度有效；请求失败会显示登录、额度或连接提示。选择仅保存在服务进程内，重启后恢复默认。
+3. 发送时会附带本课讲解、练习要求与选中的理解题。代码、stdin、运行输出和错误可分别勾选，发送前可展开上下文查看。如果运行后又修改代码或输入，会标明结果来自上次运行；执行中或尚无完整结果也会注明。不会自动附带笔记、其他课程、截图或个人文件；附带内容会交给所选 CLI 的模型服务，使用其账号额度。
+4. 网页对话仅保存在当前课程内存中，刷新或换课后清空。每次提供最近最多 12 条、合计 24,000 字符的对话；代码最多 16,000 字符，输入、输出、错误和题目各最多 6,000 字符。回答最多展示 16,000 字符，超出时提示继续提问。
+
+本机接口由 `server/assistant.ts` 通过 Vite dev / preview 中间件提供，限制 loopback Host 与同源 JSON 请求，不提供任意命令接口。`server/cli.ts` 使用 `spawn` 的独立参数数组和 stdin，不经过 shell；Windows 优先定位 native CLI，npm wrapper 回退至 Node 入口，进程窗口保持隐藏。每次只运行一个回答，超时 120 秒，输出有上限，取消会终止该次子进程树。AI 返回的代码仅展示与复制，不自动运行或写入编辑器。
+
+Codex 使用临时、只读、无用户配置的 exec 会话，禁用 shell、浏览器、插件、hooks 等功能；复用其登录，模型 ID 留空时采用 CLI 内置默认模型。Claude 使用 print、safe mode、空工具集、空 MCP 配置和不持久化会话模式。两者工作目录为忽略的 `.cache/assistant-workspace/`，不复用或干预已有 CLI 会话。仅将 `dist/` 放到普通静态服务器时，课程仍可使用，CLI 助教需要上述本机 Node 服务。
+
+官方接口依据：[Codex non-interactive mode](https://developers.openai.com/codex/noninteractive)、[Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference)。每种 CLI 使用自身的登录、模型可用性和用量规则。
+
 ## 内容维护
 
-`src/content/catalog.ts` 定义路线信息；`src/content/tracks/` 各文件独立编写 24 个知识点。`builder.ts` 只补齐一致的元数据、练习呈现与理解题结构。完整项目在 `projects.ts` 和 `native-projects.ts`，跨语言对照在 `comparisons.ts`。内容通过动态 import 按路线加载。
+`src/content/catalog.ts` 定义路线信息；`src/content/tracks/` 各文件独立编写 24 个知识点。`builder.ts` 补齐一致的元数据、练习呈现与理解题结构。每课固定 5 题，保留原 q1/q2 ID 以兼容旧备份；`quizzes.ts` 根据本课术语、代码与任务生成补充题，Python 的三道补充应用题独立编写在 `python-checks.ts`。全部选项含解释，答题可重选。完整项目在 `projects.ts` 和 `native-projects.ts`，跨语言对照在 `comparisons.ts`。内容通过动态 import 按路线加载。
 
 `LearningTrack`、`Lesson`、`Exercise`、`Project` 的契约位于 `src/content/types.ts`。新增内容应保留稳定 ID，并包含原理、误区、可运行代码、期望输出、练习、答案和解释；不要仅替换语言名称复用教材。项目必须包含全部参考文件、运行步骤和验收要求。
 
@@ -65,10 +80,12 @@ pnpm check:build
 pnpm exec playwright test
 ```
 
-- Vitest 检查备份结构、冲突处理和输出比较。测试变换缓存位于项目 `.cache/`。
-- 内容校验检查 12 条路线、288 课、576 道理解题、24 个项目及 72 个对照条目，以及稳定 ID、关联、答案和链接格式。外部资料链接不进行持续监控。
+- Vitest 检查备份结构、冲突处理、输出比较、5 题完整性、CLI 结果解析、进程取消、同源限制、上下文边界和超时恢复。网关异常测试使用受控 CLI 夹具，不消耗真实模型额度。测试变换缓存位于项目 `.cache/`。
+- 内容校验检查 12 条路线、288 课、1440 道理解题、24 个项目及 72 个对照条目，以及稳定 ID、关联、答案和链接格式。外部资料链接不进行持续监控。
 - 样例检查检测本机工具链，执行可用语言的示例及参考答案。完全相同的代码与输入复用已验证结果，缺少工具链明确输出 `UNVERIFIED`。可用 `pnpm check:samples --track sql` 复测单条路线。SQLite 夹具使用与命令行相同的自动提交模式。
 - 项目检查在 `.cache/project-checks/` 下的独立目录执行 Python、PHP、C#、VB、SQL 参考实现，包含非法输入；不会触碰真实数据库。
 - Playwright 使用已安装的 Chrome，覆盖导航、草稿、答题、错误、超时、停止、stdin、DOM、Three.js、备份、项目、PHP HTTP 表单、动效偏好与键盘，以及 1440×900、768×1024、390×844 和 320px 窄屏的溢出与卡片对齐。额外检查专注模式、快捷运行、复制输出、恢复撤销、真实保存失败反馈、搜索返回状态、导入文件竞争、触控尺寸及主要文字对比度。结果截图位于忽略的 `test-results/`。受限沙箱可能阻止 Chrome 将下载写入磁盘，应在有正常文件权限的本机终端运行下载测试。
 - `check:build` 临时在本机 5185 端口打开生产预览，验证首页、Monaco、Python WASM 与 Three.js Worker，并检查没有外部资源请求；检查结束会关闭服务。
 - C、C++、Java、R、Rust 的本地执行需要对应 GCC/Clang、JDK、R、Rust 工具链；未安装时不能声称已验证。
+
+按需运行 `pnpm check:assistant`（两种 CLI）或 `pnpm check:assistant codex` / `pnpm check:assistant claude`，用实际已登录的 CLI 回答一个无个人数据的 Python 问题。该命令会调用真实模型并使用对应账号额度；未登录、无额度或未安装时明确报告失败或未验证，不作为普通单元测试执行。
