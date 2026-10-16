@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { allCourses } from "./courses";
 import { tracks } from "../src/content/catalog";
 import { comparisons } from "../src/content/comparisons";
+import { practiceTracks, practiceQuestions } from "../src/content/practice";
 export function checkContent(courses: Awaited<ReturnType<typeof allCourses>>) {
   assert.equal(tracks.length, 12);
   assert.equal(courses.length, 12);
@@ -71,6 +72,50 @@ export function checkContent(courses: Awaited<ReturnType<typeof allCourses>>) {
   }
   console.log(
     "Content validated: 12 tracks, 288 lessons, 1440 quizzes, 24 projects, 72 comparisons.",
+  );
+  assert.equal(practiceTracks.length, 12);
+  assert.equal(practiceQuestions.length, 36);
+  for (const track of practiceTracks) {
+    assert(tracks.some((item) => item.id === track.trackId));
+    assert.equal(track.theory.length, 4);
+    assert(
+      track.theory.every(
+        (item) => item.term.length > 5 && item.explanation.length > 35,
+      ),
+    );
+    assert.deepEqual(
+      track.questions.map((item) => item.kind),
+      ["theory", "debug", "intern"],
+    );
+    for (const question of track.questions) {
+      assert(!ids.has(question.id), question.id);
+      ids.add(question.id);
+      assert.equal(question.trackId, track.trackId);
+      assert(question.prompt.length > 60 && question.title.length > 5);
+      assert(
+        question.prerequisites.length >= 3 &&
+          question.prerequisites.every((number) => number >= 1 && number <= 24),
+      );
+      assert(
+        question.answer.length >= 3 &&
+          question.answer.every((text) => text.length > 25),
+      );
+      assert(
+        question.checks.length >= 3 &&
+          question.checks.every((text) => text.length > 9),
+      );
+      assert.equal(question.rubric.length, 4);
+      assert.equal(
+        question.rubric.reduce((sum, item) => sum + item.points, 0),
+        10,
+      );
+      assert.equal(new URL(question.source).protocol, "https:");
+      if (question.kind !== "theory")
+        assert(question.starter && question.solution && question.expected);
+    }
+  }
+  console.log(
+    "Practice validated: 36 degree/intern questions, 48 theory points, explicit 10-point rubrics.",
   );
 }
 checkContent(await allCourses());

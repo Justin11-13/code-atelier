@@ -7,9 +7,9 @@
   border-top: 1px solid var(--editor-line);
 }
 :global([data-theme="dark"]) .editorSurface {
-  --editor-bg: #111f31;
-  --editor-line: #22354b;
-  --editor-ink: #d2e4f9;
+  --editor-bg: #141414;
+  --editor-line: #303030;
+  --editor-ink: #e0e0e0;
 }
 .editorSurface :global(.editorMode) {
   min-height: 35px;
@@ -75,4 +75,10 @@
   font-size: 12px;
   background: var(--editor-bg);
   animation: feedback-appear 250ms ease;
+}
+@media (max-width: 600px) {
+  .editorSurface :global(.plainEditor) {
+    font-size: 16px;
+    line-height: 28px;
+  }
 }

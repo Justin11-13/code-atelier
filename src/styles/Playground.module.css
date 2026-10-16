@@ -16,9 +16,9 @@
   scrollbar-color: #9ebbd855 transparent;
 }
 :global([data-theme="dark"]) .playground {
-  --editor-bg: #111f31;
-  --editor-line: #22354b;
-  --editor-ink: #d2e4f9;
+  --editor-bg: #141414;
+  --editor-line: #303030;
+  --editor-ink: #e0e0e0;
 }
 .editorHeader {
   display: flex;
@@ -432,6 +432,16 @@
 .notice {
   color: var(--muted);
 }
+.output .staleOutput {
+  border-left: 3px solid var(--blue);
+  background: var(--ice);
+  color: var(--blue-dark);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 11px;
+  line-height: 1.8;
+  margin-bottom: 14px;
+}
 .expected {
   font-size: 11px;
   color: var(--muted);
@@ -455,7 +465,7 @@
 .canvasHost:not(:empty) {
   height: 300px;
   border-top: 1px solid var(--border);
-  background: #142c47;
+  background: var(--code);
 }
 .canvasHost canvas {
   width: 100%;
@@ -515,7 +525,7 @@
     min-height: 44px;
   }
   .expected summary {
-    min-height: 32px;
+    min-height: 44px;
     display: flex;
     align-items: center;
   }

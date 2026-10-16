@@ -1,0 +1,414 @@
+.filterSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: -7px 0 26px;
+  min-height: 32px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.filterSummary > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-width: 100%;
+}
+.filterSummary button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--ice);
+  color: var(--blue-dark);
+  font-size: 11px;
+}
+.filterSummary button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+.filterSummary button > svg {
+  flex-shrink: 0;
+}
+.conceptBar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 5px;
+  gap: 4px;
+  background: color-mix(in srgb, var(--surface-alt) 65%, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  max-width: 100%;
+}
+.conceptBar button {
+  min-height: 42px;
+  padding: 9px 19px;
+  font-size: 13px;
+  border-radius: 10px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.conceptBar button[aria-pressed="true"] {
+  color: var(--blue-dark);
+  background: var(--surface);
+  box-shadow: 0 2px 7px #1c49780c;
+}
+.conceptBar button:hover {
+  color: var(--blue-dark);
+}
+.conceptBar button > span {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.comparisonToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 26px 0 17px;
+  font-size: 14px;
+  color: var(--strong);
+}
+.comparisonToolbar > span > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.comparisonToolbar > button {
+  flex-shrink: 0;
+  font-size: 12px;
+  min-height: 42px;
+}
+.compareGrid {
+  align-items: stretch;
+}
+.compareCard {
+  display: flex;
+  flex-direction: column;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+}
+.compareCard > div:first-child {
+  margin-bottom: 25px;
+  padding-bottom: 21px;
+}
+.compareCard select {
+  min-height: 44px;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.comparisonBody {
+  flex: 1;
+  min-width: 0;
+  animation: content-appear 200ms var(--ease-standard);
+}
+.smallLabel {
+  color: var(--blue);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.comparisonBody h2 {
+  margin: 12px 0 15px;
+  font-size: 25px;
+}
+.comparisonBody > p {
+  font-size: 15px;
+  line-height: 1.95;
+  min-height: 88px;
+}
+.comparisonBody pre {
+  min-height: 200px;
+  font-size: 13px;
+}
+.compareCard > a {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.libraryToolbar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.librarySearch {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 4px 12px;
+  min-width: 210px;
+}
+.librarySearch > input {
+  min-height: 40px;
+  font-size: 14px;
+}
+.collectionCount {
+  margin: 0 0 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.libraryGrid {
+  align-items: stretch;
+  gap: 20px;
+}
+.libraryCard {
+  display: flex;
+  flex-direction: column;
+  min-height: 300px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  transition:
+    transform 240ms var(--ease-standard),
+    box-shadow 240ms var(--ease-standard),
+    border-color 240ms;
+}
+.libraryCard:hover {
+  border-color: color-mix(in srgb, var(--blue) 35%, var(--border));
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px #2454860a;
+}
+.libraryCardTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+.libraryCardTop > span:nth-child(2) {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+}
+.libraryCardTop small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.libraryCardTop > svg {
+  color: var(--blue);
+}
+.libraryCard h2 {
+  font-size: 20px;
+  margin: 0 0 15px;
+}
+.libraryCard .notePreview {
+  font-size: 15px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 25px;
+}
+.libraryCardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 18px;
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+}
+.libraryCardFooter time {
+  font-size: 11px;
+  color: var(--muted);
+}
+.libraryCardFooter > span {
+  font-size: 12px;
+}
+.dataSnapshot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin: 0 0 28px;
+}
+.dataSnapshot > div {
+  padding: 21px 23px;
+  background: color-mix(in srgb, var(--surface-alt) 45%, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: 17px;
+}
+.dataSnapshot dt {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.dataSnapshot dt svg {
+  color: var(--blue);
+  flex-shrink: 0;
+}
+.dataSnapshot dd {
+  margin: 0;
+  font-size: 29px;
+  letter-spacing: -0.04em;
+  font-weight: 550;
+  color: var(--strong);
+  font-variant-numeric: tabular-nums;
+}
+.dataSnapshot dd > span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.settingsGrid {
+  align-items: start;
+}
+.settingsCard {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 28px;
+}
+.settingsCard > p {
+  font-size: 15px;
+  line-height: 1.9;
+}
+.settingsCard > label {
+  position: relative;
+  cursor: pointer;
+}
+.settingsCard > label:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+.importPreview {
+  border: 1px solid var(--border);
+  padding: 20px;
+  border-radius: 16px;
+  margin-top: 24px;
+}
+.importPreview h3 {
+  margin: 8px 0 7px;
+  font-size: 18px;
+}
+.importPreview p {
+  font-size: 12px;
+  line-height: 1.8;
+}
+.importPreview .fileName {
+  color: var(--blue-dark);
+  overflow-wrap: anywhere;
+}
+.importPreview .dataSnapshot {
+  gap: 7px;
+  margin: 18px 0;
+}
+.importPreview .dataSnapshot > div {
+  padding: 12px 8px;
+  border-radius: 10px;
+}
+.importPreview .dataSnapshot dt {
+  font-size: 10px;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+.importPreview .dataSnapshot dt > svg {
+  display: none;
+}
+.importPreview .dataSnapshot dd {
+  font-size: 22px;
+}
+.importPreview .dataSnapshot dd > span {
+  display: none;
+}
+.importActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 17px;
+}
+.importActions > button {
+  font-size: 12px;
+}
+.storageAbout {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+}
+.storageAbout p {
+  font-size: 14px;
+  line-height: 1.9;
+}
+@media (max-width: 1100px) {
+  .conceptBar button {
+    padding-inline: 13px;
+  }
+  .compareCard {
+    padding: 22px;
+  }
+}
+@media (max-width: 700px) {
+  .filterSummary button {
+    min-height: 44px;
+  }
+  .conceptBar button {
+    min-height: 44px;
+  }
+  .comparisonToolbar {
+    flex-wrap: wrap;
+  }
+  .compareGrid,
+  .libraryGrid,
+  .settingsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .comparisonBody > p {
+    min-height: 0;
+  }
+  .comparisonBody pre {
+    min-height: 150px;
+  }
+  .librarySearch {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .libraryCard {
+    min-height: 280px;
+  }
+  .dataSnapshot {
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .dataSnapshot > div {
+    padding: 16px 10px;
+  }
+  .dataSnapshot dt {
+    font-size: 11px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .dataSnapshot dd {
+    font-size: 25px;
+  }
+  .dataSnapshot dd > span {
+    font-size: 10px;
+  }
+  .settingsCard {
+    padding: 22px;
+  }
+  .settingsCard .importPreview {
+    margin-inline: -7px;
+    padding: 14px;
+  }
+}

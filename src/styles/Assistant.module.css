@@ -34,6 +34,100 @@
   inset: 0;
   z-index: 120;
 }
+.launcher[data-open="true"] {
+  visibility: hidden;
+}
+.scrollArea {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.dockToggle {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 7px 9px;
+  min-height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.dockToggle:hover,
+.dockToggle[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--ice);
+}
+.messageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+  margin-bottom: 9px;
+}
+.messageHeader > small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.copyAnswer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 7px;
+  padding: 5px 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.copyAnswer:hover {
+  background: var(--ice);
+  color: var(--blue);
+}
+.latest {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 10px 15px;
+  background: var(--surface);
+  color: var(--blue);
+  white-space: nowrap;
+  box-shadow: 0 4px 18px #12335c16;
+  font-size: 11px;
+  z-index: 2;
+}
+.layer[data-docked="true"] {
+  left: auto;
+  width: 440px;
+  right: 18px;
+  top: 88px;
+  bottom: 18px;
+  pointer-events: none;
+  z-index: 40;
+}
+.layer[data-docked="true"] .panel {
+  inset: 0;
+  width: 100%;
+  pointer-events: auto;
+  border-radius: 22px;
+  box-shadow: 0 8px 36px #12335c10;
+}
+.layer[data-docked="true"] .header {
+  padding: 18px 16px 15px;
+  gap: 9px;
+}
+.layer[data-docked="true"] .emblem {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
 .backdrop {
   position: absolute;
   inset: 0;
@@ -42,6 +136,9 @@
   background: #132e4a33;
   backdrop-filter: blur(3px);
   animation: veilIn 0.22s both;
+}
+:global([data-theme="dark"]) .backdrop {
+  background: #0009;
 }
 .panel {
   position: absolute;
@@ -188,25 +285,6 @@
   min-width: 0;
   animation: messageIn 0.25s both;
 }
-.messages article > small {
-  color: var(--muted);
-  font-size: 10px;
-}
-.messages p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  line-height: 1.9;
-  margin: 7px 0;
-}
-.inlineCode {
-  font-size: 0.94em;
-  padding: 2px 5px;
-  border-radius: 5px;
-  background: var(--ice);
-  color: var(--blue);
-  overflow-wrap: anywhere;
-}
 .userMessage {
   background: var(--ice);
   padding: 12px 15px;
@@ -216,37 +294,13 @@
 .assistantMessage {
   padding: 0 2px;
 }
-.answerCode {
-  position: relative;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-  overflow: hidden;
-  margin: 12px 0;
-}
-.answerCode button {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  margin: 6px 6px 0 auto;
-  border: 0;
-  border-radius: 8px;
-  padding: 7px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 10px;
-}
-.answerCode pre {
-  overflow: auto;
-  padding: 5px 13px 13px;
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.7;
-}
 .composer {
   padding: 12px 20px 16px;
   border-top: 1px solid var(--border);
   background: var(--surface);
+  flex-shrink: 0;
+  max-height: 65%;
+  overflow-y: auto;
 }
 .inputBox {
   border: 1px solid var(--border);
@@ -306,6 +360,85 @@
 .context summary {
   cursor: pointer;
   padding: 5px 0;
+}
+.context summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+.context summary::-webkit-details-marker {
+  display: none;
+}
+.context summary > svg {
+  transition: transform 0.2s;
+}
+.context[open] summary > svg {
+  transform: rotate(180deg);
+}
+.contextContent {
+  max-height: min(270px, 32dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px 0 4px;
+  scrollbar-width: thin;
+}
+.contextContent > label {
+  min-height: 38px;
+  cursor: pointer;
+}
+.contextNote {
+  font-size: 10px;
+  line-height: 1.85;
+  margin: 8px 0 12px;
+  color: var(--muted);
+}
+.contextPreview {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+  margin: 10px 0;
+}
+.contextPreview > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--surface-alt);
+}
+.contextPreview strong {
+  font-size: 10px;
+  font-weight: 550;
+}
+.contextPreview header button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  font-size: 10px;
+  color: var(--blue);
+}
+.contextPreview > div {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+.contextPreview small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.contextPreview p {
+  white-space: pre-wrap;
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 5px 0 0;
+}
+.contextPreview pre {
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: 140px;
+  background: transparent;
+  font-size: 11px;
 }
 .context label {
   display: flex;
@@ -440,6 +573,12 @@
   color: var(--muted);
   padding: 18px 0;
 }
+.thinking small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
 .spinner {
   animation: spin 1s linear infinite;
 }
@@ -516,7 +655,19 @@
     height: 44px;
   }
   .context summary {
-    min-height: 34px;
+    min-height: 44px;
+  }
+  .copyAnswer,
+  .contextContent > label,
+  .contextPreview header button,
+  .backLink,
+  .error button,
+  .status button {
+    min-height: 44px;
+  }
+  .questionChip button {
+    width: 44px;
+    height: 44px;
   }
   .configuration input,
   .configuration select {

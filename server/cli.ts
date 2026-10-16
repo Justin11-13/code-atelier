@@ -63,6 +63,9 @@ export const executeCli: CliExecutor = (command, args, input, signal, cwd) =>
       return;
     }
     const childEnv = { ...process.env };
+    // Electron is also the bundled Node runtime for npm CLI wrappers.
+    if (process.versions.electron && command.file === process.execPath)
+      childEnv.ELECTRON_RUN_AS_NODE = "1";
     delete childEnv.CODEX_THREAD_ID;
     delete childEnv.CLAUDECODE;
     const child = spawn(command.file, [...command.prefix, ...args], {

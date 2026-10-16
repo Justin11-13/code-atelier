@@ -42,6 +42,11 @@ export function TrackPage() {
         <ArrowLeft size={14} />
         全部学习路线
       </Link>
+      {track.id === "three" && (
+        <Link className="button secondary" to="/lab/graphics">
+          打开实时 3D 实验室 <ArrowRight size={16} />
+        </Link>
+      )}
       <section className={styles.hero} aria-label={`${track.name} 学习路线`}>
         <div className={styles.heroCopy}>
           <span className={styles.eyebrow}>
@@ -162,6 +167,14 @@ export function TrackPage() {
           )}
         </div>
       </details>
+      <p>
+        <Link
+          className="button secondary"
+          to={`/practice?language=${track.id}`}
+        >
+          Degree / Intern 进阶训练 <ArrowRight size={16} />
+        </Link>
+      </p>
       <nav className={styles.phases} aria-label="学习阶段">
         <a href="#path-foundation">
           <span>01</span>基础<small>12 课</small>

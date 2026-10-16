@@ -6,6 +6,8 @@ export default ts.config(
   {
     ignores: [
       "dist/**",
+      ".cache/**",
+      "desktop-dist/**",
       "public/runtime/**",
       "playwright-report/**",
       "test-results/**",

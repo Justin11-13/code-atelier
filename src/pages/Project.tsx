@@ -159,7 +159,7 @@ function ProjectWorkbench({
               </button>
             </div>
             {reference ? (
-              <CodeBlock code={code} label={file.name} />
+              <CodeBlock code={code} label={file.name} language={language} />
             ) : (
               <Suspense
                 fallback={
@@ -197,7 +197,11 @@ function ProjectWorkbench({
           </div>
           <div className={styles.panel}>
             <h2>在本地运行</h2>
-            <CodeBlock code={project.command} label="运行步骤" />
+            <CodeBlock
+              code={project.command}
+              label="运行步骤"
+              language="shell"
+            />
             <p>{track.setup}</p>
           </div>
         </section>

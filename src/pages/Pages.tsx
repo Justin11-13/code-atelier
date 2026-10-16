@@ -3,11 +3,15 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
+  ArrowLeftRight,
+  Bookmark,
+  BookOpenCheck,
   Download,
   FolderHeart,
   Layers3,
   Search,
   ShieldCheck,
+  StickyNote,
   Upload,
   X,
 } from "lucide-react";
@@ -25,6 +29,7 @@ import { validateData, type LearningData } from "../store/data";
 import { comparisons } from "../content/comparisons";
 import styles from "../styles/App.module.css";
 import discovery from "../styles/Discovery.module.css";
+import study from "../styles/StudyPages.module.css";
 export { HomePage } from "./Home";
 export function CoursesPage() {
   const [params, setParams] = useSearchParams();
@@ -130,6 +135,45 @@ export function CoursesPage() {
           ))}
         </select>
       </div>
+      <div className={study.filterSummary}>
+        <span>
+          {searching
+            ? "搜索课程内容"
+            : `${selected.length} 条学习路线 · 每条 24 节课程`}
+        </span>
+        <div aria-label="当前课程筛选">
+          {language !== "all" && (
+            <button
+              onClick={() => updateFilter("language", "all")}
+              aria-label="移除语言筛选"
+            >
+              {getTrack(language)?.name}
+              <X size={13} />
+            </button>
+          )}
+          {level !== "全部难度" && (
+            <button
+              onClick={() => updateFilter("level", "全部难度")}
+              aria-label="移除难度筛选"
+            >
+              {level}
+              <X size={13} />
+            </button>
+          )}
+          {normalizedQuery && (
+            <button
+              onClick={() => {
+                updateFilter("q", "");
+                searchInput.current?.focus();
+              }}
+              aria-label="移除关键词筛选"
+            >
+              <span>“{query.trim()}”</span>
+              <X size={13} />
+            </button>
+          )}
+        </div>
+      </div>
       {error && (
         <p role="alert">
           {error} <button onClick={() => location.reload()}>重新载入</button>
@@ -200,11 +244,19 @@ export function CoursesPage() {
   );
 }
 export { TrackPage } from "./Track";
+const concepts = ["类型", "集合", "函数", "错误处理", "对象", "异步"];
 export function ComparePage() {
-  const [concept, setConcept] = useState("类型");
-  const [a, setA] = useState("python");
-  const [b, setB] = useState("javascript");
-  const keys = ["类型", "集合", "函数", "错误处理", "对象", "异步"];
+  const [params, setParams] = useSearchParams();
+  const concept = concepts.includes(params.get("concept") ?? "")
+    ? params.get("concept")!
+    : "类型";
+  const a = getTrack(params.get("a") ?? "")?.id ?? "python";
+  const b = getTrack(params.get("b") ?? "")?.id ?? "javascript";
+  const select = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    next.set(key, value);
+    setParams(next, { replace: true });
+  };
   return (
     <>
       <div className={styles.pageHeading}>
@@ -214,29 +266,53 @@ export function ComparePage() {
         </h1>
         <p>比较语法，更比较它背后的规则。示例用于阅读，请在对应路线执行。</p>
       </div>
-      <div className={styles.filterTabs}>
-        {keys.map((key) => (
+      <div className={study.conceptBar} role="group" aria-label="选择对照概念">
+        {concepts.map((key) => (
           <button
-            className={concept === key ? styles.activeFilter : ""}
-            onClick={() => setConcept(key)}
+            aria-pressed={concept === key}
+            onClick={() => select("concept", key)}
             key={key}
           >
             {key}
           </button>
         ))}
       </div>
-      <div className={styles.compareGrid}>
+      <div className={study.comparisonToolbar}>
+        <span aria-live="polite">
+          {getTrack(a)?.name} <span>与</span> {getTrack(b)?.name}{" "}
+          <span>· {concept}</span>
+        </span>
+        <button
+          className="button secondary"
+          onClick={() => {
+            const next = new URLSearchParams(params);
+            next.set("a", b);
+            next.set("b", a);
+            setParams(next, { replace: true });
+          }}
+        >
+          <ArrowLeftRight size={16} />
+          交换语言
+        </button>
+      </div>
+      <div className={`${styles.compareGrid} ${study.compareGrid}`}>
         {[a, b].map((id, index) => {
           const track = getTrack(id)!;
           const item = comparisons[id][concept];
           return (
-            <section className={styles.panel} key={index}>
+            <section
+              className={`${styles.panel} ${study.compareCard}`}
+              key={index}
+              aria-label={`${index === 0 ? "左侧" : "右侧"} ${track.name} 对照`}
+            >
               <div className={styles.compareSelect}>
                 <TrackMark track={track} />
                 <select
                   aria-label={index === 0 ? "左侧语言" : "右侧语言"}
                   value={id}
-                  onChange={(e) => (index === 0 ? setA : setB)(e.target.value)}
+                  onChange={(e) =>
+                    select(index === 0 ? "a" : "b", e.target.value)
+                  }
                 >
                   {tracks.map((t) => (
                     <option value={t.id} key={t.id}>
@@ -245,9 +321,18 @@ export function ComparePage() {
                   ))}
                 </select>
               </div>
-              <h2>{concept}</h2>
-              <p>{item.note}</p>
-              <CodeBlock code={item.code} />
+              <div className={study.comparisonBody} key={id + concept}>
+                <span className={study.smallLabel}>
+                  {track.name} / {concept}
+                </span>
+                <h2>{concept}</h2>
+                <p>{item.note}</p>
+                <CodeBlock
+                  code={item.code}
+                  language={track.editor}
+                  label={`${track.name} ${concept}示例`}
+                />
+              </div>
               <Link className={styles.inlineLink} to={`/tracks/${id}`}>
                 在路线中深入学习 <ArrowRight size={16} />
               </Link>
@@ -270,6 +355,18 @@ export function ComparePage() {
 }
 export function LibraryPage() {
   const { data } = useStore();
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
+  const filter = ["bookmarks", "notes"].includes(params.get("show") ?? "")
+    ? params.get("show")!
+    : "all";
+  const searchInput = useRef<HTMLInputElement>(null);
+  const update = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value && value !== "all") next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -293,8 +390,35 @@ export function LibraryPage() {
     };
   }, []);
   const selected = lessons.filter(
-    (l) => data.lessons[l.id]?.bookmarked || data.lessons[l.id]?.notes,
+    (l) => data.lessons[l.id]?.bookmarked || data.lessons[l.id]?.notes?.trim(),
   );
+  const visible = selected
+    .filter((lesson) => {
+      const record = data.lessons[lesson.id];
+      return (
+        (filter !== "bookmarks" || record.bookmarked) &&
+        (filter !== "notes" || record.notes?.trim()) &&
+        `${getTrack(lesson.trackId)?.name} ${lesson.title} ${record.notes ?? ""}`
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())
+      );
+    })
+    .sort(
+      (a, b) => data.lessons[b.id].updatedAt - data.lessons[a.id].updatedAt,
+    );
+  const categories = [
+    { id: "all", label: "全部", count: selected.length },
+    {
+      id: "bookmarks",
+      label: "收藏",
+      count: selected.filter((l) => data.lessons[l.id].bookmarked).length,
+    },
+    {
+      id: "notes",
+      label: "笔记",
+      count: selected.filter((l) => data.lessons[l.id].notes?.trim()).length,
+    },
+  ];
   return (
     <>
       <div className={styles.pageHeading}>
@@ -303,6 +427,46 @@ export function LibraryPage() {
           把有用的理解留下来<span className={styles.titleDot}>.</span>
         </h1>
         <p>收藏知识点，记录自己的解释。它们都保存在这个浏览器里。</p>
+      </div>
+      <div className={study.libraryToolbar}>
+        <div
+          className={study.conceptBar}
+          role="group"
+          aria-label="筛选收藏与笔记"
+        >
+          {categories.map((item) => (
+            <button
+              key={item.id}
+              aria-pressed={filter === item.id}
+              onClick={() => update("show", item.id)}
+            >
+              {item.label}
+              <span>{item.count}</span>
+            </button>
+          ))}
+        </div>
+        <div className={`${discovery.searchField} ${study.librarySearch}`}>
+          <Search size={17} />
+          <input
+            ref={searchInput}
+            aria-label="搜索收藏与笔记"
+            placeholder="搜索课程或笔记内容…"
+            value={query}
+            onChange={(e) => update("q", e.target.value)}
+          />
+          {query && (
+            <button
+              className="iconButton"
+              aria-label="清除笔记搜索"
+              onClick={() => {
+                update("q", "");
+                searchInput.current?.focus();
+              }}
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
       </div>
       {error && <p role="alert">{error}</p>}
       {!loaded ? (
@@ -320,27 +484,59 @@ export function LibraryPage() {
             重新加载
           </button>
         </div>
+      ) : visible.length ? (
+        <>
+          <p className={study.collectionCount} aria-live="polite">
+            {visible.length} 条学习线索 · 最近更新优先
+          </p>
+          <div className={`${styles.libraryGrid} ${study.libraryGrid}`}>
+            {visible.map((l) => (
+              <Link
+                className={`${styles.panel} ${study.libraryCard}`}
+                to={`/learn/${l.trackId}/${l.number}`}
+                key={l.id}
+              >
+                <div className={study.libraryCardTop}>
+                  <TrackMark track={getTrack(l.trackId)!} />
+                  <span>
+                    {getTrack(l.trackId)?.name}
+                    <small>第 {String(l.number).padStart(2, "0")} 课</small>
+                  </span>
+                  {data.lessons[l.id].bookmarked && (
+                    <Bookmark size={17} aria-label="已收藏" />
+                  )}
+                </div>
+                <h2>{l.title}</h2>
+                <p className={study.notePreview}>
+                  {data.lessons[l.id].notes?.trim()
+                    ? data.lessons[l.id].notes!.slice(0, 220) +
+                      (data.lessons[l.id].notes!.length > 220 ? "…" : "")
+                    : "打开这一课，继续整理你的理解。"}
+                </p>
+                <div className={study.libraryCardFooter}>
+                  <UpdatedTime value={data.lessons[l.id].updatedAt} />
+                  <span className={styles.inlineLink}>
+                    回到课程 <ArrowUpRight size={16} />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </>
       ) : selected.length ? (
-        <div className={styles.libraryGrid}>
-          {selected.map((l) => (
-            <Link
-              className={styles.panel}
-              to={`/learn/${l.trackId}/${l.number}`}
-              key={l.id}
-            >
-              <span className={styles.eyebrow}>
-                {getTrack(l.trackId)?.name} ·{" "}
-                {data.lessons[l.id].bookmarked ? "已收藏" : "笔记"}
-              </span>
-              <h2>{l.title}</h2>
-              <p className={styles.notePreview}>
-                {data.lessons[l.id].notes || "打开这一课，继续整理你的理解。"}
-              </p>
-              <span className={styles.inlineLink}>
-                回到课程 <ArrowUpRight size={16} />
-              </span>
-            </Link>
-          ))}
+        <div className={styles.empty}>
+          <Search size={34} />
+          <h2>暂时没有匹配的学习线索</h2>
+          <p>试试课程名称或笔记中的词，也可以查看全部收藏与笔记。</p>
+          <button
+            className="button secondary"
+            onClick={() => {
+              setParams({}, { replace: true });
+              searchInput.current?.focus();
+            }}
+          >
+            显示全部收藏与笔记
+          </button>
         </div>
       ) : (
         <div className={styles.empty}>
@@ -359,11 +555,13 @@ export function LibraryPage() {
 export function SettingsPage() {
   const { data, importData } = useStore();
   const [incoming, setIncoming] = useState<LearningData | null>(null);
+  const [fileName, setFileName] = useState("");
   const [notice, setNotice] = useState("");
   const readGeneration = useRef(0);
   async function read(file: File | undefined) {
     const generation = ++readGeneration.current;
     setIncoming(null);
+    setFileName("");
     if (!file) return;
     setNotice("正在校验备份文件…");
     try {
@@ -371,6 +569,7 @@ export function SettingsPage() {
       const parsed = validateData(JSON.parse(await file.text()));
       if (generation !== readGeneration.current) return;
       setIncoming(parsed);
+      setFileName(file.name);
       setNotice("文件验证成功。确认后合并；冲突保留本机完整记录。");
     } catch (error) {
       if (generation !== readGeneration.current) return;
@@ -379,7 +578,9 @@ export function SettingsPage() {
   }
   const conflicts = incoming
     ? Object.keys(incoming.lessons).filter((id) => data.lessons[id]).length +
-      Object.keys(incoming.projects).filter((id) => data.projects[id]).length
+      Object.keys(incoming.projects).filter((id) => data.projects[id]).length +
+      Object.keys(incoming.practice ?? {}).filter((id) => data.practice?.[id])
+        .length
     : 0;
   return (
     <>
@@ -390,14 +591,16 @@ export function SettingsPage() {
         </h1>
         <p>无需账号。换设备或清理浏览器前，先带走你的学习记录。</p>
       </div>
-      <div className={styles.settingsGrid}>
-        <section className={styles.panel}>
+      <DataSnapshot data={data} label="本机学习记录概览" />
+      <div className={`${styles.settingsGrid} ${study.settingsGrid}`}>
+        <section className={`${styles.panel} ${study.settingsCard}`}>
           <Download size={26} />
           <h2>导出学习记录</h2>
           <p>包含课程进度、草稿、笔记、答题和项目记录，不包含程序安装文件。</p>
           <div className={styles.dataCounts}>
             <span>{Object.keys(data.lessons).length} 条课程记录</span>
             <span>{Object.keys(data.projects).length} 条项目记录</span>
+            <span>{Object.keys(data.practice ?? {}).length} 条进阶训练</span>
           </div>
           <button
             className="button"
@@ -414,7 +617,7 @@ export function SettingsPage() {
             导出 JSON 备份
           </button>
         </section>
-        <section className={styles.panel}>
+        <section className={`${styles.panel} ${study.settingsCard}`}>
           <Upload size={26} />
           <h2>导入学习记录</h2>
           <p>
@@ -433,23 +636,58 @@ export function SettingsPage() {
             />
           </label>
           {incoming && (
-            <div className={styles.importPreview}>
-              <strong>导入预览</strong>
+            <div className={`${styles.importPreview} ${study.importPreview}`}>
+              <span className={study.smallLabel}>READY TO MERGE</span>
+              <h3>导入预览</h3>
+              <p className={study.fileName}>{fileName}</p>
               <p>
                 {Object.keys(incoming.lessons).length} 条课程 ·{" "}
                 {Object.keys(incoming.projects).length} 条项目 · {conflicts}{" "}
                 条冲突保留本机
               </p>
-              <button
-                className="button"
-                onClick={() => {
-                  importData(incoming);
-                  setIncoming(null);
-                  setNotice("导入完成，冲突记录已保留本机版本。");
-                }}
-              >
-                确认合并记录
-              </button>
+              <p>
+                {Object.keys(incoming.practice ?? {}).length}{" "}
+                条进阶训练记录，包含作答、代码与自评；合并时同样保留已有本机记录。
+              </p>
+              <DataSnapshot data={incoming} label="备份文件记录概览" />
+              <p>
+                将新增{" "}
+                {
+                  Object.keys(incoming.lessons).filter(
+                    (id) => !data.lessons[id],
+                  ).length
+                }{" "}
+                条课程记录、
+                {
+                  Object.keys(incoming.projects).filter(
+                    (id) => !data.projects[id],
+                  ).length
+                }{" "}
+                条项目记录。已有记录按整条保留本机版本。
+              </p>
+              <div className={study.importActions}>
+                <button
+                  className="button"
+                  onClick={() => {
+                    importData(incoming);
+                    setIncoming(null);
+                    setNotice("导入完成，冲突记录已保留本机版本。");
+                  }}
+                >
+                  确认合并记录
+                </button>
+                <button
+                  className="button secondary"
+                  onClick={() => {
+                    ++readGeneration.current;
+                    setIncoming(null);
+                    setFileName("");
+                    setNotice("已取消导入，本机记录未改动。");
+                  }}
+                >
+                  取消导入
+                </button>
+              </div>
             </div>
           )}
         </section>
@@ -459,7 +697,9 @@ export function SettingsPage() {
           {notice}
         </p>
       )}
-      <section className={`${styles.panel} ${styles.about}`}>
+      <section
+        className={`${styles.panel} ${styles.about} ${study.storageAbout}`}
+      >
         <ShieldCheck size={24} />
         <div>
           <h2>关于运行与存储</h2>
@@ -475,5 +715,46 @@ export function SettingsPage() {
         </div>
       </section>
     </>
+  );
+}
+function UpdatedTime({ value }: { value: number }) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return <time>更新时间未知</time>;
+  return (
+    <time dateTime={date.toISOString()} title={date.toLocaleString("zh-CN")}>
+      {date.toLocaleDateString("zh-CN", { month: "short", day: "numeric" })}{" "}
+      更新
+    </time>
+  );
+}
+function DataSnapshot({ data, label }: { data: LearningData; label: string }) {
+  const records = Object.values(data.lessons);
+  return (
+    <dl className={study.dataSnapshot} aria-label={label}>
+      <div>
+        <dt>
+          <BookOpenCheck size={16} />
+          完成课程
+        </dt>
+        <dd>
+          {records.filter((record) => record.completion).length}
+          <span> / 288</span>
+        </dd>
+      </div>
+      <div>
+        <dt>
+          <Bookmark size={16} />
+          收藏课程
+        </dt>
+        <dd>{records.filter((record) => record.bookmarked).length}</dd>
+      </div>
+      <div>
+        <dt>
+          <StickyNote size={16} />
+          学习笔记
+        </dt>
+        <dd>{records.filter((record) => record.notes?.trim()).length}</dd>
+      </div>
+    </dl>
   );
 }

@@ -61,6 +61,14 @@ try {
   ).toBeVisible();
   await page.goto("http://127.0.0.1:5185/learn/python/1");
   await expect(page.locator(".editorMode")).toBeVisible();
+  await expect(
+    page.locator('#lesson-reading code[data-highlighted="true"]').first(),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "切换深色主题", exact: true }).click();
+  await expect(page.locator(".monaco-editor").first()).toHaveCSS(
+    "background-color",
+    "rgb(20, 20, 20)",
+  );
   await page.getByRole("button", { name: "运行代码", exact: true }).click();
   await expect(page.getByTestId("run-output")).toContainText("Hello, Python!", {
     timeout: 60000,
@@ -71,10 +79,26 @@ try {
     "animation running",
   );
   await expect(page.getByLabel("Three.js 场景")).toBeVisible();
+  await page.goto("http://127.0.0.1:5185/practice/python-intern");
+  await expect(page.locator("main h1")).toHaveText(
+    "为报销记录实现可测试的金额聚合",
+  );
+  await expect(
+    page.getByRole("banner").getByText("题库与理论", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "纯文本模式", exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "进阶代码编辑器", exact: true })
+    .fill('print("Production degree practice")');
+  await page.getByRole("button", { name: "运行自测", exact: true }).click();
+  await expect(page.getByRole("log", { name: "进阶自测输出" })).toContainText(
+    "Production degree practice",
+    { timeout: 60000 },
+  );
   expect(errors).toEqual([]);
   expect(external).toEqual([]);
   console.log(
-    "Production build: home, Monaco, Python WASM and Three.js Worker passed; zero failed or external requests.",
+    "Production build: home, black Monaco, syntax grammars, Python WASM, Three.js Worker and degree practice passed; zero failed or external requests.",
   );
 } finally {
   await browser?.close();

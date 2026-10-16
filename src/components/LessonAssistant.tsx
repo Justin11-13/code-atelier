@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type Ref,
@@ -17,6 +18,9 @@ import {
   Sparkles,
   Square,
   X,
+  ArrowDown,
+  PanelRightOpen,
+  PanelRightClose,
 } from "lucide-react";
 import type { LearningTrack, Lesson } from "../content/types";
 import type {
@@ -28,6 +32,9 @@ import type { PlaygroundHandle } from "./Playground";
 import { useDialogFocus } from "./useDialogFocus";
 import { usePresence } from "./motion";
 import styles from "../styles/Assistant.module.css";
+import { AssistantAnswer } from "./AssistantAnswer";
+import { useMediaQuery } from "./useMediaQuery";
+import { AssistantContextPreview } from "./AssistantContextPreview";
 
 export interface AssistantHandle {
   ask: (question: string) => void;
@@ -36,6 +43,7 @@ interface Message {
   role: "user" | "assistant";
   content: string;
   truncated?: boolean;
+  provider?: AssistantProvider;
 }
 async function api<T>(
   path: string,
@@ -57,61 +65,20 @@ async function api<T>(
   if (!response.ok) throw new Error(data.error || "请求失败，请重试。");
   return data;
 }
-function Answer({ text }: { text: string }) {
-  const [copied, setCopied] = useState(-1);
-  return text.split(/(```[\s\S]*?(?:```|$))/g).map((part, i) => {
-    if (!part.startsWith("```"))
-      return (
-        <p key={i}>
-          {part.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g).map((piece, index) =>
-            piece.startsWith("`") ? (
-              <code className={styles.inlineCode} key={index}>
-                {piece.slice(1, -1)}
-              </code>
-            ) : piece.startsWith("**") ? (
-              <strong key={index}>{piece.slice(2, -2)}</strong>
-            ) : (
-              piece
-            ),
-          )}
-        </p>
-      );
-    const code = part
-      .replace(/^```[^\n]*\n?/, "")
-      .replace(/```$/, "")
-      .trimEnd();
-    return (
-      <div key={i} className={styles.answerCode}>
-        <button
-          aria-label="复制助教代码"
-          onClick={() =>
-            navigator.clipboard
-              .writeText(code)
-              .then(() => setCopied(i))
-              .catch(() => setCopied(-2))
-          }
-        >
-          {copied === i ? <Check size={14} /> : <Copy size={14} />}
-          {copied === i ? "已复制" : "复制"}
-        </button>
-        <pre>
-          <code>{code}</code>
-        </pre>
-        {copied === -2 && <small role="status">复制失败，请选取代码。</small>}
-      </div>
-    );
-  });
-}
 export function LessonAssistant({
   lesson,
   track,
   playground,
   ref,
+  onDockChange,
+  contextLabel,
 }: {
   lesson: Lesson;
   track: LearningTrack;
   playground: React.RefObject<PlaygroundHandle | null>;
   ref?: Ref<AssistantHandle>;
+  onDockChange?: (docked: boolean) => void;
+  contextLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -127,9 +94,24 @@ export function LessonAssistant({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
-  const [contextPreview, setContextPreview] = useState<AssistantContext | null>(
-    null,
+  const wide = useMediaQuery("(min-width: 1280px)");
+  const [dockPreference, setDockPreference] = useState(
+    () => localStorage.getItem("atelier-assistant-docked") === "true",
   );
+  const docked = open && wide && dockPreference;
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+    if (open) setUnread(false);
+  }, [open]);
+  const [showLatest, setShowLatest] = useState(false);
+  const [copiedMessage, setCopiedMessage] = useState(-1);
+  const [elapsed, setElapsed] = useState(0);
+  const [unread, setUnread] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true),
+    scrollPosition = useRef(0),
+    requestStarted = useRef(0);
   const pending = useRef<{
     messages: Message[];
     context: AssistantContext;
@@ -143,13 +125,36 @@ export function LessonAssistant({
   const visible = usePresence(open);
   const close = useCallback(() => {
     setOpen(false);
+    requestAnimationFrame(() =>
+      trigger.current?.focus({ preventScroll: true }),
+    );
   }, []);
-  useDialogFocus(open, dialog, trigger, close);
+  useDialogFocus(open && !docked, dialog, trigger, close);
+  useEffect(() => {
+    onDockChange?.(docked);
+    return () => onDockChange?.(false);
+  }, [docked, onDockChange]);
+  useLayoutEffect(() => {
+    if (!open || !input.current) return;
+    input.current.style.height = "auto";
+    input.current.style.height =
+      Math.min(144, Math.max(52, input.current.scrollHeight)) + "px";
+  }, [prompt, open, settings]);
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setInterval(
+      () =>
+        setElapsed(Math.floor((Date.now() - requestStarted.current) / 1000)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [busy]);
   useImperativeHandle(ref, () => ({
     ask(value) {
       setQuestion(value);
       setPrompt("请帮我理解这个问题，先给我提示。");
       setOpen(true);
+      setUnread(false);
       setSettings(false);
     },
   }));
@@ -175,24 +180,33 @@ export function LessonAssistant({
       });
     return () => abort.abort();
   }, [open]);
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
-  }, [messages, busy]);
-  function captureContext(): AssistantContext {
+  useLayoutEffect(() => {
+    if (!open || settings || !scroller.current) return;
+    if (!messages.length) scroller.current.scrollTop = 0;
+    else if (stickToBottom.current)
+      scroller.current.scrollTop = scroller.current.scrollHeight;
+    else {
+      scroller.current.scrollTop = scrollPosition.current;
+      setShowLatest(true);
+    }
+  }, [open, messages, busy, settings]);
+  function captureContext(fullPreview = false): AssistantContext {
     const snapshot = playground.current?.getContext();
     return {
-      lesson: `${track.name} · 第 ${lesson.number} 课 · ${lesson.title}`,
+      lesson:
+        contextLabel ??
+        `${track.name} · 第 ${lesson.number} 课 · ${lesson.title}`,
       explanation: lesson.explanation.join("\n").slice(0, 6000),
       exercise: lesson.exercise.prompt.slice(0, 3000),
       ...(question ? { question: question.slice(0, 6000) } : {}),
-      ...(includeCode && snapshot
+      ...((includeCode || fullPreview) && snapshot
         ? {
             mode: snapshot.mode,
             code: snapshot.code.slice(0, 16000),
             stdin: snapshot.stdin.slice(0, 6000),
           }
         : {}),
-      ...(includeOutput && snapshot
+      ...((includeOutput || fullPreview) && snapshot
         ? {
             output: snapshot.output.slice(0, 6000),
             error: snapshot.error.slice(0, 6000),
@@ -210,33 +224,36 @@ export function LessonAssistant({
             messages: [
               ...messages,
               { role: "user" as const, content: prompt.trim() },
-            ].slice(-12),
+            ],
             context: captureContext(),
           };
     pending.current = next;
-    setContextPreview(next.context);
     setMessages(next.messages);
-    setPrompt("");
+    if (!retry) setPrompt("");
     setError("");
     setStatus("");
     setBusy(true);
+    setElapsed(0);
+    requestStarted.current = Date.now();
+    stickToBottom.current = true;
+    setShowLatest(false);
     controller.current = new AbortController();
     const token = ++generation.current;
     try {
       // Bound history independently from the visible conversation, preserving the latest question.
       let budget = 24000;
       const history: Message[] = [];
-      for (const message of [...next.messages].reverse()) {
+      for (const message of [...next.messages].slice(-12).reverse()) {
         const content = message.content.slice(0, Math.min(8000, budget));
         if (!content) break;
         history.unshift({ role: message.role, content });
         budget -= content.length;
       }
-      const answer = await api<{ answer: string; truncated: boolean }>(
-        "chat",
-        { ...next, messages: history },
-        controller.current.signal,
-      );
+      const answer = await api<{
+        answer: string;
+        truncated: boolean;
+        provider?: AssistantProvider;
+      }>("chat", { ...next, messages: history }, controller.current.signal);
       if (token !== generation.current) return;
       setMessages([
         ...next.messages,
@@ -244,9 +261,11 @@ export function LessonAssistant({
           role: "assistant",
           content: answer.answer,
           truncated: answer.truncated,
+          provider: answer.provider ?? connection.provider,
         },
       ]);
       pending.current = null;
+      if (!openRef.current) setUnread(true);
     } catch (cause) {
       if (token === generation.current)
         setError(cause instanceof Error ? cause.message : "连接失败，请重试。");
@@ -260,6 +279,16 @@ export function LessonAssistant({
     setBusy(false);
     setStatus("已取消等待，可以重试上一问题。");
   }
+  function goLatest() {
+    stickToBottom.current = true;
+    setShowLatest(false);
+    scroller.current?.scrollTo({
+      top: scroller.current.scrollHeight,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
   return (
     <>
       <button
@@ -267,34 +296,52 @@ export function LessonAssistant({
         className={styles.launcher}
         aria-label="打开 AI 助教"
         aria-haspopup="dialog"
+        data-open={open}
         onClick={() => {
           setOpen(true);
           setSettings(false);
+          setUnread(false);
         }}
       >
-        <Sparkles size={19} />
+        {busy ? (
+          <LoaderCircle size={19} className={styles.spinner} />
+        ) : (
+          <Sparkles size={19} />
+        )}
         <span>问 AI</span>
-        <span className={styles.launcherHint}>不懂就问</span>
+        <span className={styles.launcherHint}>
+          {busy ? "正在回答" : unread ? "回答已就绪" : "不懂就问"}
+        </span>
       </button>
       {visible &&
         createPortal(
           <div
             className={styles.layer}
             data-closing={!open}
+            data-docked={docked}
             inert={!open}
             aria-hidden={!open}
           >
-            <button
-              className={styles.backdrop}
-              aria-label="关闭 AI 助教"
-              onClick={close}
-            />
+            {!docked && (
+              <button
+                className={styles.backdrop}
+                aria-label="关闭 AI 助教"
+                onClick={close}
+              />
+            )}
             <section
               ref={dialog}
               className={styles.panel}
               role="dialog"
-              aria-modal="true"
+              aria-modal={docked ? undefined : true}
               aria-labelledby="assistant-title"
+              onKeyDown={(event) => {
+                if (docked && event.key === "Escape") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  close();
+                }
+              }}
             >
               <header className={styles.header}>
                 <span className={styles.emblem}>
@@ -319,6 +366,37 @@ export function LessonAssistant({
                 >
                   <Settings2 size={18} />
                 </button>
+                {wide && (
+                  <button
+                    className={styles.dockToggle}
+                    data-dock-toggle
+                    aria-label={docked ? "切换浮层模式" : "并排学习"}
+                    title={docked ? "切回浮层" : "边看代码，边问助教"}
+                    aria-pressed={docked}
+                    onClick={() => {
+                      const next = !dockPreference;
+                      setDockPreference(next);
+                      localStorage.setItem(
+                        "atelier-assistant-docked",
+                        String(next),
+                      );
+                      requestAnimationFrame(() =>
+                        dialog.current
+                          ?.querySelector<HTMLButtonElement>(
+                            "[data-dock-toggle]",
+                          )
+                          ?.focus(),
+                      );
+                    }}
+                  >
+                    {docked ? (
+                      <PanelRightClose size={17} />
+                    ) : (
+                      <PanelRightOpen size={17} />
+                    )}
+                    <span>{docked ? "浮层" : "并排"}</span>
+                  </button>
+                )}
                 <button
                   data-dialog-close
                   className="iconButton"
@@ -331,202 +409,252 @@ export function LessonAssistant({
               <div className={styles.lessonLabel}>
                 {track.name}
                 <span>
-                  第 {lesson.number} 课 · {lesson.title}
+                  {contextLabel ?? `第 ${lesson.number} 课 · ${lesson.title}`}
                 </span>
               </div>
-              <div className={styles.scroll}>
-                {settings ? (
-                  <form
-                    className={styles.configuration}
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      if (saving) return;
-                      setSaving(true);
-                      setError("");
-                      void api<Connection>("config", { provider, model })
-                        .then((value) => {
-                          setConnection(value);
-                          setSettings(false);
-                          setStatus(
-                            "CLI 已选择；发送问题时才会调用，使用它已有的登录。",
-                          );
-                        })
-                        .catch((cause: unknown) =>
-                          setError(
-                            cause instanceof Error
-                              ? cause.message
-                              : "保存失败。",
-                          ),
-                        )
-                        .finally(() => setSaving(false));
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className={styles.backLink}
-                      onClick={() => setSettings(false)}
+              <div className={styles.scrollArea}>
+                <div
+                  ref={scroller}
+                  className={styles.scroll}
+                  onScroll={(event) => {
+                    const element = event.currentTarget;
+                    scrollPosition.current = element.scrollTop;
+                    stickToBottom.current =
+                      element.scrollHeight -
+                        element.scrollTop -
+                        element.clientHeight <
+                      72;
+                    if (stickToBottom.current) setShowLatest(false);
+                  }}
+                >
+                  {settings ? (
+                    <form
+                      className={styles.configuration}
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (saving) return;
+                        setSaving(true);
+                        setError("");
+                        void api<Connection>("config", { provider, model })
+                          .then((value) => {
+                            setConnection(value);
+                            setSettings(false);
+                            setStatus(
+                              "CLI 已选择；发送问题时才会调用，使用它已有的登录。",
+                            );
+                          })
+                          .catch((cause: unknown) =>
+                            setError(
+                              cause instanceof Error
+                                ? cause.message
+                                : "保存失败。",
+                            ),
+                          )
+                          .finally(() => setSaving(false));
+                      }}
                     >
-                      <ChevronLeft size={15} />
-                      返回提问
-                    </button>
-                    <h3>使用本机 CLI</h3>
-                    <p>
-                      沿用 Codex 或 Claude Code 已有的登录。无需在网页填写 API
-                      key，选择后即可在课程里提问。
-                    </p>
-                    <label>
-                      助教 CLI
-                      <select
-                        value={provider}
-                        onChange={(event) => {
-                          setProvider(event.target.value as AssistantProvider);
-                          setModel("");
-                        }}
+                      <button
+                        type="button"
+                        className={styles.backLink}
+                        onClick={() => setSettings(false)}
                       >
-                        <option value="codex">Codex CLI</option>
-                        <option value="claude">Claude Code CLI</option>
-                      </select>
-                    </label>
-                    <div className={styles.cliStatus}>
-                      {connection?.providers.map((item) => (
-                        <p key={item.id}>
-                          <span>
-                            {item.id === "codex" ? "Codex" : "Claude Code"}
-                          </span>
-                          <strong>
-                            {item.installed ? item.version : "未检测到安装"}
-                          </strong>
-                        </p>
-                      ))}
-                    </div>
-                    <label>
-                      模型 ID（可选）
-                      <input
-                        value={model}
-                        maxLength={120}
-                        onChange={(event) => setModel(event.target.value)}
-                        placeholder="留空使用 CLI 默认模型"
-                        autoComplete="off"
-                      />
-                    </label>
-                    <small>
-                      首次使用请先在终端登录：
-                      {provider === "codex"
-                        ? "codex login"
-                        : "claude auth login"}
-                      。安装检测不代表登录和额度可用，发送时会显示具体错误。助教请求在独立工作目录中运行，不修改你的课程或项目。
-                    </small>
-                    <button className="button" disabled={saving}>
-                      {saving ? (
-                        <LoaderCircle size={16} className={styles.spinner} />
-                      ) : (
-                        <Check size={16} />
-                      )}
-                      {saving ? "保存中…" : "保存连接设置"}
-                    </button>
-                  </form>
-                ) : (
-                  <>
-                    {!messages.length && (
-                      <div className={styles.welcome}>
-                        <span>
-                          <Sparkles size={26} />
-                        </span>
-                        <h3>卡住了？一起拆开看看。</h3>
-                        <p>
-                          你不必重新描述整个页面。课程、题目和你选择的代码上下文，会随问题一起发给助教。
-                        </p>
-                        <div className={styles.suggestions}>
-                          {[
-                            "用更简单的方式解释本课",
-                            "给我一点练习提示，先别给完整答案",
-                            "帮我定位当前代码的错误",
-                          ].map((text) => (
-                            <button
-                              key={text}
-                              onClick={() => {
-                                setPrompt(text);
-                                input.current?.focus();
-                              }}
-                            >
-                              {text}
-                              <ArrowUp size={14} />
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {!connection?.configured && (
-                      <div className={styles.connectCard}>
-                        <strong>
-                          {connection
-                            ? "尚未检测到所选 CLI"
-                            : "正在检测本机 CLI…"}
-                        </strong>
-                        <p>
-                          通过本机 Node 服务连接 Codex / Claude
-                          Code，使用各自已登录的账号。
-                        </p>
-                        <button
-                          className="button secondary small"
-                          onClick={() => {
-                            setSettings(true);
-                            setError("");
+                        <ChevronLeft size={15} />
+                        返回提问
+                      </button>
+                      <h3>使用本机 CLI</h3>
+                      <p>
+                        沿用 Codex 或 Claude Code 已有的登录。无需在网页填写 API
+                        key，选择后即可在课程里提问。
+                      </p>
+                      <label>
+                        助教 CLI
+                        <select
+                          value={provider}
+                          onChange={(event) => {
+                            setProvider(
+                              event.target.value as AssistantProvider,
+                            );
+                            setModel("");
                           }}
                         >
-                          选择助教 CLI
-                          <Settings2 size={14} />
+                          <option value="codex">Codex CLI</option>
+                          <option value="claude">Claude Code CLI</option>
+                        </select>
+                      </label>
+                      <div className={styles.cliStatus}>
+                        {connection?.providers.map((item) => (
+                          <p key={item.id}>
+                            <span>
+                              {item.id === "codex" ? "Codex" : "Claude Code"}
+                            </span>
+                            <strong>
+                              {item.installed ? item.version : "未检测到安装"}
+                            </strong>
+                          </p>
+                        ))}
+                      </div>
+                      <label>
+                        模型 ID（可选）
+                        <input
+                          value={model}
+                          maxLength={120}
+                          onChange={(event) => setModel(event.target.value)}
+                          placeholder="留空使用 CLI 默认模型"
+                          autoComplete="off"
+                        />
+                      </label>
+                      <small>
+                        首次使用请先在终端登录：
+                        {provider === "codex"
+                          ? "codex login"
+                          : "claude auth login"}
+                        。安装检测不代表登录和额度可用，发送时会显示具体错误。助教请求在独立工作目录中运行，不修改你的课程或项目。
+                      </small>
+                      <button className="button" disabled={saving}>
+                        {saving ? (
+                          <LoaderCircle size={16} className={styles.spinner} />
+                        ) : (
+                          <Check size={16} />
+                        )}
+                        {saving ? "保存中…" : "保存连接设置"}
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      {!messages.length && (
+                        <div className={styles.welcome}>
+                          <span>
+                            <Sparkles size={26} />
+                          </span>
+                          <h3>卡住了？一起拆开看看。</h3>
+                          <p>
+                            你不必重新描述整个页面。课程、题目和你选择的代码上下文，会随问题一起发给助教。
+                          </p>
+                          <div className={styles.suggestions}>
+                            {[
+                              "用更简单的方式解释本课",
+                              "给我一点练习提示，先别给完整答案",
+                              "帮我定位当前代码的错误",
+                            ].map((text) => (
+                              <button
+                                key={text}
+                                onClick={() => {
+                                  setPrompt(text);
+                                  input.current?.focus();
+                                }}
+                              >
+                                {text}
+                                <ArrowUp size={14} />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {!connection?.configured && (
+                        <div className={styles.connectCard}>
+                          <strong>
+                            {connection
+                              ? "尚未检测到所选 CLI"
+                              : "正在检测本机 CLI…"}
+                          </strong>
+                          <p>
+                            通过本机 Node 服务连接 Codex / Claude
+                            Code，使用各自已登录的账号。
+                          </p>
+                          <button
+                            className="button secondary small"
+                            onClick={() => {
+                              setSettings(true);
+                              setError("");
+                            }}
+                          >
+                            选择助教 CLI
+                            <Settings2 size={14} />
+                          </button>
+                        </div>
+                      )}
+                      <div className={styles.messages} aria-label="助教对话">
+                        {messages.map((message, i) => (
+                          <article
+                            key={i}
+                            className={
+                              message.role === "user"
+                                ? styles.userMessage
+                                : styles.assistantMessage
+                            }
+                          >
+                            <div className={styles.messageHeader}>
+                              <small>
+                                {message.role === "user"
+                                  ? "你"
+                                  : `AI 助教${message.provider ? ` · ${message.provider === "codex" ? "Codex" : "Claude"}` : ""}`}
+                              </small>
+                              {message.role === "assistant" && (
+                                <button
+                                  className={styles.copyAnswer}
+                                  aria-label="复制回答"
+                                  title="复制完整回答"
+                                  onClick={() => {
+                                    void navigator.clipboard
+                                      .writeText(message.content)
+                                      .then(() => setCopiedMessage(i))
+                                      .catch(() =>
+                                        setStatus("复制失败，请选取回答文本。"),
+                                      );
+                                  }}
+                                >
+                                  {copiedMessage === i ? (
+                                    <Check size={13} />
+                                  ) : (
+                                    <Copy size={13} />
+                                  )}
+                                  {copiedMessage === i ? "已复制" : "复制"}
+                                </button>
+                              )}
+                            </div>
+                            <AssistantAnswer text={message.content} />
+                            {message.truncated && (
+                              <small>回答达到长度限制，可请助教继续。</small>
+                            )}
+                          </article>
+                        ))}
+                      </div>
+                      {busy && (
+                        <div className={styles.thinking} role="status">
+                          <LoaderCircle size={15} className={styles.spinner} />
+                          正在结合本课思考…
+                          <small aria-hidden="true">{elapsed} 秒</small>
+                        </div>
+                      )}
+                      <div ref={end} />
+                    </>
+                  )}
+                  {error && (
+                    <div className={styles.error} role="alert">
+                      {error}
+                      {pending.current && !busy && !settings && (
+                        <button onClick={() => void submit(true)}>
+                          重试上一问题
                         </button>
-                      </div>
-                    )}
-                    <div className={styles.messages} aria-label="助教对话">
-                      {messages.map((message, i) => (
-                        <article
-                          key={i}
-                          className={
-                            message.role === "user"
-                              ? styles.userMessage
-                              : styles.assistantMessage
-                          }
-                        >
-                          <small>
-                            {message.role === "user" ? "你" : "AI 助教"}
-                          </small>
-                          <Answer text={message.content} />
-                          {message.truncated && (
-                            <small>回答达到长度限制，可请助教继续。</small>
-                          )}
-                        </article>
-                      ))}
+                      )}
                     </div>
-                    {busy && (
-                      <div className={styles.thinking} role="status">
-                        <LoaderCircle size={15} className={styles.spinner} />
-                        正在结合本课思考…
-                      </div>
-                    )}
-                    <div ref={end} />
-                  </>
-                )}
-                {error && (
-                  <div className={styles.error} role="alert">
-                    {error}
-                    {pending.current && !busy && !settings && (
-                      <button onClick={() => void submit(true)}>
-                        重试上一问题
-                      </button>
-                    )}
-                  </div>
-                )}
-                {status && (
-                  <p className={styles.status} role="status">
-                    {status}
-                    {pending.current && !busy && !error && (
-                      <button onClick={() => void submit(true)}>
-                        重试上一问题
-                      </button>
-                    )}
-                  </p>
+                  )}
+                  {status && (
+                    <p className={styles.status} role="status">
+                      {status}
+                      {pending.current && !busy && !error && (
+                        <button onClick={() => void submit(true)}>
+                          重试上一问题
+                        </button>
+                      )}
+                    </p>
+                  )}
+                </div>
+                {showLatest && !settings && (
+                  <button className={styles.latest} onClick={goLatest}>
+                    <ArrowDown size={14} />
+                    回到最新回答
+                  </button>
                 )}
               </div>
               {!settings && (
@@ -542,75 +670,27 @@ export function LessonAssistant({
                       </button>
                     </div>
                   )}
-                  <details
-                    className={styles.context}
-                    onToggle={(event) => {
-                      if (event.currentTarget.open)
-                        setContextPreview(captureContext());
-                    }}
-                  >
-                    <summary>随问题附带的上下文</summary>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={includeCode}
-                        onChange={(event) =>
-                          setIncludeCode(event.target.checked)
-                        }
-                      />
-                      当前代码与标准输入（最多 16,000 / 6,000 字符）
-                    </label>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={includeOutput}
-                        onChange={(event) =>
-                          setIncludeOutput(event.target.checked)
-                        }
-                      />
-                      运行输出与错误（各最多 6,000 字符）
-                    </label>
-                    <small>
-                      始终包含本课讲解与练习要求；不会读取笔记或其他课程。
-                    </small>
-                    {contextPreview && (
-                      <pre>
-                        {JSON.stringify(
-                          {
-                            lesson: contextPreview.lesson,
-                            question: question || undefined,
-                            ...(includeCode
-                              ? {
-                                  code: contextPreview.code,
-                                  stdin: contextPreview.stdin,
-                                }
-                              : {}),
-                            ...(includeOutput
-                              ? {
-                                  output: contextPreview.output,
-                                  execution: contextPreview.execution,
-                                  error: contextPreview.error,
-                                }
-                              : {}),
-                          },
-                          null,
-                          2,
-                        )}
-                      </pre>
-                    )}
-                  </details>
+                  <AssistantContextPreview
+                    capture={() => captureContext(true)}
+                    includeCode={includeCode}
+                    includeOutput={includeOutput}
+                    onCodeChange={setIncludeCode}
+                    onOutputChange={setIncludeOutput}
+                  />
                   <div className={styles.inputBox}>
                     <textarea
                       ref={input}
                       aria-label="向 AI 助教提问"
                       value={prompt}
                       maxLength={8000}
-                      disabled={busy}
-                      placeholder="哪里不明白？直接问…"
+                      placeholder={
+                        busy ? "可以先写下一个问题…" : "哪里不明白？直接问…"
+                      }
                       onChange={(event) => setPrompt(event.target.value)}
                       onKeyDown={(event) => {
                         if (
                           event.key === "Enter" &&
+                          !busy &&
                           !event.shiftKey &&
                           !event.nativeEvent.isComposing &&
                           event.keyCode !== 229

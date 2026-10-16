@@ -245,7 +245,7 @@ test("small-screen touch targets and essential text contrast remain readable", a
   }
   await expect(page.locator("#lesson-reading > p").first()).toHaveCSS(
     "font-size",
-    "14px",
+    "16px",
   );
   for (const theme of ["light", "dark"]) {
     if (theme === "dark")

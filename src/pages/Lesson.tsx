@@ -25,6 +25,7 @@ import {
 import { useStore } from "../store/Store";
 import type { LearningTrack, Lesson, Course } from "../content/types";
 import { usePresence } from "../components/motion";
+import { LessonSectionNav } from "../components/LessonSectionNav";
 import styles from "../styles/Lesson.module.css";
 export function LessonPage({ theme }: { theme: string }) {
   const { trackId = "", lessonNumber = "1" } = useParams();
@@ -63,6 +64,11 @@ function LessonWorkbench({
   const [ratio, setRatio] = useState(51);
   const [hint, setHint] = useState(0);
   const [notice, setNotice] = useState("");
+  const [assistantDocked, setAssistantDocked] = useState(false);
+  const [readingSize, setReadingSize] = useState(() => {
+    const saved = Number(localStorage.getItem("atelier-reading-size"));
+    return Number.isInteger(saved) && saved >= 14 && saved <= 20 ? saved : 16;
+  });
   const directoryButton = useRef<HTMLButtonElement>(null);
   const directory = useRef<HTMLElement>(null);
   const playground = useRef<PlaygroundHandle>(null);
@@ -80,8 +86,23 @@ function LessonWorkbench({
   ).length;
   const closeDirectory = useCallback(() => setDrawer(false), []);
   useDialogFocus(drawer, directory, directoryButton, closeDirectory);
+  const answered = lesson.quizzes.filter(
+    (quiz) => record?.quiz?.[quiz.id] !== undefined,
+  ).length;
+  const correct = lesson.quizzes.filter(
+    (quiz) => record?.quiz?.[quiz.id] === quiz.correct,
+  ).length;
+  function selectTab(name: string) {
+    setTab(name);
+    requestAnimationFrame(() =>
+      grid.current?.scrollIntoView({ block: "start", behavior: "instant" }),
+    );
+  }
   return (
-    <div className={styles.lessonShell}>
+    <div
+      className={`${styles.lessonShell} ${assistantDocked ? styles.assistantDocked : ""}`}
+      style={{ "--reading-size": `${readingSize}px` } as CSSProperties}
+    >
       <header className={styles.lessonToolbar}>
         <button
           ref={directoryButton}
@@ -187,7 +208,7 @@ function LessonWorkbench({
             aria-controls={name === "讲解" ? "lesson-reading" : "lesson-code"}
             tabIndex={tab === name ? 0 : -1}
             key={name}
-            onClick={() => setTab(name)}
+            onClick={() => selectTab(name)}
             onKeyDown={(event) => {
               if (event.altKey || event.ctrlKey || event.metaKey) return;
               const names = ["讲解", "代码", "结果"];
@@ -204,7 +225,7 @@ function LessonWorkbench({
                         : -1;
               if (next < 0) return;
               event.preventDefault();
-              setTab(names[next]);
+              selectTab(names[next]);
               const buttons =
                 event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
                   "button",
@@ -248,6 +269,13 @@ function LessonWorkbench({
               ))}
             </div>
           </div>
+          <LessonSectionNav
+            size={readingSize}
+            onSizeChange={(size) => {
+              setReadingSize(size);
+              localStorage.setItem("atelier-reading-size", String(size));
+            }}
+          />
           <div className={styles.objectives}>
             <strong>
               <Sparkles size={16} />
@@ -259,20 +287,28 @@ function LessonWorkbench({
               ))}
             </ul>
           </div>
-          <h2 className={styles.sectionHeading}>
+          <h2
+            id="lesson-concept"
+            tabIndex={-1}
+            className={styles.sectionHeading}
+          >
             <span>01</span>先理解，再动手
             <BookOpen size={17} />
           </h2>
           {lesson.explanation.map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
           ))}
-          <CodeBlock code={lesson.code} />
+          <CodeBlock code={lesson.code} language={track.editor} />
           <div className={styles.pitfall}>
             <strong>常见误区</strong>
             <p>“{lesson.mistake}”</p>
             <p>{lesson.explanation[0]}</p>
           </div>
-          <section className={styles.exercise}>
+          <section
+            id="lesson-exercise"
+            tabIndex={-1}
+            className={styles.exercise}
+          >
             <span className={styles.eyebrow}>YOUR TURN</span>
             <h2>动手练习</h2>
             <p>{lesson.exercise.prompt}</p>
@@ -314,26 +350,86 @@ function LessonWorkbench({
                 参考实现与解析 <ChevronDown size={15} />
               </summary>
               <div className={styles.solutionContent}>
-                <CodeBlock code={lesson.exercise.solution} label="参考实现" />
+                <CodeBlock
+                  code={lesson.exercise.solution}
+                  label="参考实现"
+                  language={track.editor}
+                />
                 <p>{lesson.exercise.explanation}</p>
               </div>
             </details>
           </section>
-          <section className={styles.quiz}>
+          <section id="lesson-quiz" tabIndex={-1} className={styles.quiz}>
             <span className={styles.eyebrow}>CHECK YOUR UNDERSTANDING</span>
             <h2>
               理解检查{" "}
               <small className={styles.quizProgress}>
-                {Object.keys(record?.quiz ?? {}).length} /{" "}
-                {lesson.quizzes.length} 已答
+                {answered} / {lesson.quizzes.length} 已答
               </small>
             </h2>
             <p className={styles.muted}>
               从结果、原理到应用，完成 5
               题检查理解。答错可以重选，也可以直接问助教。
             </p>
+            <p className={styles.muted}>
+              <Link
+                className={styles.exerciseHelp}
+                to={`/practice?language=${track.id}`}
+              >
+                继续 Degree / Intern 题库与 theory →
+              </Link>
+            </p>
+            <div className={styles.quizOverview}>
+              <div
+                aria-label={`理解检查进度：已答 ${answered} 题，正确 ${correct} 题`}
+                className={styles.quizDots}
+              >
+                {lesson.quizzes.map((quiz, index) => (
+                  <a
+                    key={quiz.id}
+                    href={`#${quiz.id}`}
+                    data-state={
+                      record?.quiz?.[quiz.id] === undefined
+                        ? "pending"
+                        : record.quiz[quiz.id] === quiz.correct
+                          ? "correct"
+                          : "retry"
+                    }
+                    aria-label={`第 ${index + 1} 题：${record?.quiz?.[quiz.id] === undefined ? "未作答" : record.quiz[quiz.id] === quiz.correct ? "已掌握" : "需要巩固"}`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      const target = document.getElementById(quiz.id);
+                      target?.focus({ preventScroll: true });
+                      target?.scrollIntoView({
+                        block: "start",
+                        behavior: matchMedia("(prefers-reduced-motion: reduce)")
+                          .matches
+                          ? "instant"
+                          : "smooth",
+                      });
+                    }}
+                  >
+                    {record?.quiz?.[quiz.id] === quiz.correct ? (
+                      <CheckCircle2 size={15} />
+                    ) : (
+                      index + 1
+                    )}
+                  </a>
+                ))}
+              </div>
+              <span aria-live="polite">
+                {correct === 5
+                  ? "全部掌握，继续保持。"
+                  : `已掌握 ${correct} / 5`}
+              </span>
+            </div>
             {lesson.quizzes.map((quiz, i) => (
-              <div key={quiz.id} className={styles.quizQuestion}>
+              <div
+                id={quiz.id}
+                tabIndex={-1}
+                key={quiz.id}
+                className={styles.quizQuestion}
+              >
                 <h3>
                   {i + 1}. {quiz.prompt}
                 </h3>
@@ -381,7 +477,7 @@ function LessonWorkbench({
               </div>
             ))}
           </section>
-          <section className={styles.notes}>
+          <section id="lesson-notes" tabIndex={-1} className={styles.notes}>
             <h2>
               <NotebookPen size={19} />
               用自己的话记下来
@@ -390,6 +486,7 @@ function LessonWorkbench({
               aria-label="课程笔记"
               placeholder="什么让你恍然大悟？哪里还需要再试一次？"
               value={record?.notes ?? ""}
+              maxLength={200000}
               onChange={(e) =>
                 store.lesson(lesson.id, { notes: e.target.value })
               }
@@ -399,7 +496,7 @@ function LessonWorkbench({
                 ? "暂未保存，请先导出学习数据备份。"
                 : store.saveStatus === "saving"
                   ? "正在保存笔记…"
-                  : "已保存在本机 · 可在「我的收藏与笔记」查看"}
+                  : `已保存在本机 · ${(record?.notes ?? "").length} 字 · 可在「我的收藏与笔记」查看`}
             </small>
           </section>
           <div className={styles.lessonEnd}>
@@ -549,6 +646,7 @@ function LessonWorkbench({
         lesson={lesson}
         track={track}
         playground={playground}
+        onDockChange={setAssistantDocked}
       />
     </div>
   );

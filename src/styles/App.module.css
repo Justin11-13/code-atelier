@@ -3925,8 +3925,8 @@
   background: linear-gradient(150deg, var(--sidebar), var(--bg));
 }
 :global([data-theme="dark"]) .brandMark {
-  background: #264a70;
-  border-color: #325574;
+  background: #242424;
+  border-color: #383838;
   color: #b7ddff;
 }
 :global([data-theme="dark"]) .activeNav {
@@ -3935,69 +3935,77 @@
   color: #b6d9ff;
 }
 :global([data-theme="dark"]) .sidebarLesson {
-  background: #4a85c109;
+  background: var(--surface);
+}
+:global([data-theme="dark"]) .sidebarCircle {
+  background: var(--surface-alt);
+  border-color: var(--border);
+  color: var(--blue);
+}
+:global([data-theme="dark"]) .darkProgress {
+  background: var(--surface-alt);
 }
 :global([data-theme="dark"]) .hero {
   background:
-    radial-gradient(ellipse at 100% 0, #274e7c, transparent 70%), #192f4b;
-  border-color: #2a4667;
+    radial-gradient(ellipse at 100% 0, #292929, transparent 70%), #151515;
+  border-color: var(--border);
 }
 :global([data-theme="dark"]) .heroContent h2 {
-  color: #e2eeff;
+  color: var(--strong);
 }
 :global([data-theme="dark"]) .heroContent h2 > span {
   color: #8bc3ff;
 }
 :global([data-theme="dark"]) .heroContent p {
-  color: #95b0cf;
+  color: var(--muted);
 }
 :global([data-theme="dark"]) .heroKicker,
 :global([data-theme="dark"]) .heroFoot {
-  color: #8aaed5;
+  color: var(--muted);
 }
 :global([data-theme="dark"]) .heroCode {
-  background: #14283f;
-  border-color: #365678;
-  box-shadow: 0 20px 40px #07112135;
+  background: #141414;
+  border-color: #383838;
+  box-shadow: 0 20px 40px #0004;
 }
 :global([data-theme="dark"]) .heroCodeTop {
-  background: #1d324b;
-  border-color: #2b4664;
+  background: #1c1c1c;
+  border-color: var(--border);
 }
 :global([data-theme="dark"]) .heroCodeBody {
-  color: #c1d6ee;
+  color: var(--text);
 }
 :global([data-theme="dark"]) .heroCodeBody q {
   color: #98c8ef;
 }
 :global([data-theme="dark"]) .heroConsole {
-  background: #1b344f;
-  border-color: #2b4664;
-  color: #8fb9df;
+  background: #1c1c1c;
+  border-color: var(--border);
+  color: var(--muted);
 }
 :global([data-theme="dark"]) .floatingBottom {
-  background: #233b55db;
-  border-color: #4e719747;
-  color: #bed8f6;
+  background: #242424db;
+  border-color: #484848;
+  color: var(--text);
 }
 :global([data-theme="dark"]) .orbitIcon {
-  background: #345573;
+  background: #303030;
   color: #b1d6fc;
 }
 :global([data-theme="dark"]) .stat strong {
-  color: #c3d6ee;
+  color: var(--strong);
 }
 :global([data-theme="dark"]) .continueIcon {
-  background: #274769;
+  background: #242424;
   color: #9bc9f5;
   box-shadow: none;
 }
 :global([data-theme="dark"]) .continueLink > svg {
-  background: #233951;
+  background: #242424;
 }
 :global([data-theme="dark"]) .segmentedControl {
-  background: #1f2a3b;
-  border-color: #2c3b50;
+  background: var(--surface-alt);
+  border-color: var(--border);
 }
 @media (min-width: 1600px) {
   .main {

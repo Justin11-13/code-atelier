@@ -1,0 +1,79 @@
+:root {
+  --syntax-plain: #303d50;
+  --syntax-keyword: #9b2f83;
+  --syntax-function: #00776c;
+  --syntax-string: #b04331;
+  --syntax-number: #8b641e;
+  --syntax-built-in: #006c94;
+  --syntax-type: #6946a8;
+  --syntax-comment: #65758a;
+}
+:root[data-theme="dark"] {
+  --syntax-plain: #e0e0e0;
+  --syntax-keyword: #ee84c0;
+  --syntax-function: #68c7bb;
+  --syntax-string: #f29b85;
+  --syntax-number: #e1c584;
+  --syntax-built-in: #61c7e8;
+  --syntax-type: #c7a7ee;
+  --syntax-comment: #90979f;
+}
+code.syntaxCode {
+  color: var(--syntax-plain);
+}
+.syntaxCode .hljs-keyword,
+.syntaxCode .hljs-selector-tag,
+.syntaxCode .hljs-doctag {
+  color: var(--syntax-keyword);
+}
+.syntaxCode .hljs-title.function_,
+.syntaxCode .hljs-title.function_.invoke__ {
+  color: var(--syntax-function);
+}
+.syntaxCode .hljs-string,
+.syntaxCode .hljs-regexp,
+.syntaxCode .hljs-template-tag,
+.syntaxCode .hljs-template-variable {
+  color: var(--syntax-string);
+}
+.syntaxCode .hljs-number,
+.syntaxCode .hljs-literal {
+  color: var(--syntax-number);
+}
+.syntaxCode .hljs-built_in,
+.syntaxCode .hljs-property,
+.syntaxCode .hljs-attr,
+.syntaxCode .hljs-variable.language_ {
+  color: var(--syntax-built-in);
+}
+.syntaxCode .hljs-title.class_,
+.syntaxCode .hljs-type,
+.syntaxCode .hljs-symbol,
+.syntaxCode .hljs-title {
+  color: var(--syntax-type);
+}
+.syntaxCode .hljs-comment,
+.syntaxCode .hljs-quote {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+.syntaxCode .hljs-meta {
+  color: var(--syntax-keyword);
+}
+.syntaxCode .hljs-tag {
+  color: var(--syntax-plain);
+}
+.syntaxCode .hljs-name,
+.syntaxCode .hljs-selector-class {
+  color: var(--syntax-built-in);
+}
+.syntaxCode .hljs-subst,
+.syntaxCode .hljs-params {
+  color: var(--syntax-plain);
+}
+.syntaxCode .hljs-emphasis {
+  font-style: italic;
+}
+.syntaxCode .hljs-strong {
+  font-weight: 650;
+}

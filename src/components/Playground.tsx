@@ -30,6 +30,8 @@ import type { RunResult } from "../runners/protocol";
 import { matchesOutput } from "../store/data";
 import { useStore } from "../store/Store";
 import { download } from "./common";
+import { OutputComparison } from "./OutputComparison";
+import { ScenePreview, type ScenePreviewHandle } from "./ScenePreview";
 import styles from "../styles/Playground.module.css";
 const Editor = lazy(() => import("./Editor"));
 export interface PlaygroundHandle {
@@ -74,7 +76,7 @@ export function Playground({
   const [focusRequest, setFocusRequest] = useState(0);
   const host = useRef<HTMLElement>(null);
   const runner = useRef<WorkerRunner | null>(null);
-  const canvasHost = useRef<HTMLDivElement>(null);
+  const scene = useRef<ScenePreviewHandle>(null);
   const iframeHost = useRef<HTMLDivElement>(null);
   const generation = useRef(0);
   const lastRun = useRef<{ code: string; stdin: string } | null>(null);
@@ -142,6 +144,7 @@ export function Playground({
   function stop() {
     generation.current++;
     runner.current?.stop();
+    scene.current?.stop();
     disposeDOM.current?.();
     disposeDOM.current = null;
     setRunning(false);
@@ -150,6 +153,10 @@ export function Playground({
   }
   const local = lesson.runtime === "local";
   async function run() {
+    if (lesson.runtime === "three") {
+      scene.current?.run();
+      return;
+    }
     stop();
     const token = generation.current;
     setNotice("");
@@ -204,50 +211,12 @@ export function Playground({
         iframe.remove();
       };
       const encoded = JSON.stringify(code).replace(/</g, "\\u003c");
-      iframe.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'"><style>body{font:16px system-ui;padding:16px;color:#193e35}button{padding:8px 16px}</style><body><script>const key=${JSON.stringify(key)};let count=0;const send=(type,data={})=>parent.postMessage({key,type,...data},'*');const log=(...v)=>{const text=v.map(x=>typeof x==='string'?x:JSON.stringify(x)??String(x)).join(' ')+'\\n';count+=text.length;if(count>10000)throw new Error('输出过多');send('output',{text});};window.console={log,info:log,warn:log,error:log};window.onerror=(_m,_s,_l,_c,e)=>send('result',{error:String(e)});try{new Function(${encoded})();send('result');}catch(e){send('result',{error:String(e)});}</script>`;
+      const previewColors =
+        theme === "dark"
+          ? "color:#e0e0e0;background:#141414;color-scheme:dark"
+          : "color:#294465;background:#f6faff;color-scheme:light";
+      iframe.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'"><style>body{font:16px/1.7 system-ui;padding:16px;${previewColors}}button{padding:8px 16px;border:1px solid #82b2df;border-radius:10px;background:#dff0ff;color:#225b99;cursor:pointer}button:active{transform:scale(.97)}button:focus-visible{outline:2px solid #367bc6;outline-offset:3px}</style><body><script>const key=${JSON.stringify(key)};let count=0;const send=(type,data={})=>parent.postMessage({key,type,...data},'*');const log=(...v)=>{const text=v.map(x=>typeof x==='string'?x:JSON.stringify(x)??String(x)).join(' ')+'\\n';count+=text.length;if(count>10000)throw new Error('输出过多');send('output',{text});};window.console={log,info:log,warn:log,error:log};window.onerror=(_m,_s,_l,_c,e)=>send('result',{error:String(e)});try{new Function(${encoded})();send('result');}catch(e){send('result',{error:String(e)});}</script>`;
       return;
-    }
-    let canvas: OffscreenCanvas | undefined;
-    let width = 640,
-      height = 340;
-    if (lesson.runtime === "three") {
-      const supported =
-        typeof OffscreenCanvas !== "undefined" &&
-        "transferControlToOffscreen" in HTMLCanvasElement.prototype &&
-        Boolean(document.createElement("canvas").getContext("webgl2"));
-      if (!supported) {
-        setNotice(
-          "此浏览器未提供 WebGL 2 或 OffscreenCanvas。可以继续阅读，并下载源码到支持的浏览器运行。",
-        );
-        setRunning(false);
-        setInitializing(false);
-        return;
-      }
-      const element = document.createElement("canvas");
-      element.setAttribute("aria-label", "Three.js 场景");
-      const host = canvasHost.current!;
-      width = Math.max(1, host.clientWidth);
-      height = 300;
-      element.width = width;
-      element.height = height;
-      host.replaceChildren(element);
-      canvas = element.transferControlToOffscreen();
-      const observer = new ResizeObserver(() =>
-        runner.current?.resize(Math.max(1, host.clientWidth), 300),
-      );
-      observer.observe(host);
-      element.onpointermove = (e) => {
-        const rect = element.getBoundingClientRect();
-        runner.current?.pointer(
-          ((e.clientX - rect.left) / rect.width) * 2 - 1,
-          (-(e.clientY - rect.top) / rect.height) * 2 + 1,
-        );
-      };
-      element.onpointerleave = () => runner.current?.pointer(10, 10);
-      disposeDOM.current = () => {
-        observer.disconnect();
-        element.remove();
-      };
     }
     const adapter = new WorkerRunner(lesson.runtime);
     runner.current = adapter;
@@ -257,9 +226,6 @@ export function Playground({
           code,
           stdin,
           baseURL: new URL(import.meta.env.BASE_URL, location.origin).href,
-          canvas,
-          width,
-          height,
         },
         (text) => {
           if (token === generation.current) {
@@ -277,8 +243,7 @@ export function Playground({
       if (token !== generation.current) return;
       setResult(completed);
       setInitializing(false);
-      if (lesson.runtime !== "three" || completed.status !== "success")
-        setRunning(false);
+      setRunning(false);
       if (
         exercise &&
         completed.status === "success" &&
@@ -295,8 +260,12 @@ export function Playground({
     }
   }
   const expected = exercise ? lesson.exercise.expected : lesson.expected;
+  const stale =
+    result !== null &&
+    (lastRun.current?.code !== code || lastRun.current?.stdin !== stdin);
   const judged =
     exercise &&
+    !stale &&
     result?.status === "success" &&
     ["python", "javascript"].includes(lesson.runtime);
   return (
@@ -317,7 +286,7 @@ export function Playground({
         ) {
           event.preventDefault();
           event.stopPropagation();
-          if (!running) void run();
+          if (!running || lesson.runtime === "three") void run();
         }
       }}
     >
@@ -446,7 +415,7 @@ export function Playground({
             <button
               className="button small"
               onClick={run}
-              disabled={running}
+              disabled={running && lesson.runtime !== "three"}
               title="运行代码（Ctrl+Enter / ⌘+Enter）"
               aria-keyshortcuts="Control+Enter Meta+Enter"
             >
@@ -557,6 +526,11 @@ export function Playground({
         aria-live="polite"
         aria-busy={initializing}
       >
+        {stale && (
+          <p className={styles.staleOutput}>
+            代码或输入已修改。下方保留上次运行结果，重新运行后会更新。
+          </p>
+        )}
         {initializing && (
           <p className={styles.initializing}>
             <LoaderCircle size={14} className={styles.spinner} />
@@ -602,6 +576,9 @@ export function Playground({
               : "结果不匹配 · 请核对题目和预期输出"}
           </p>
         )}
+        {judged && !matchesOutput(result.stdout, expected) && (
+          <OutputComparison actual={result.stdout} expected={expected} />
+        )}
         {judged && matchesOutput(result.stdout, expected) && (
           <Link
             className={styles.nextLessonLink}
@@ -629,7 +606,18 @@ export function Playground({
         )}
       </div>
       {lesson.runtime === "three" && (
-        <div className={styles.canvasHost} ref={canvasHost} />
+        <ScenePreview
+          ref={scene}
+          code={code}
+          onState={(state) => {
+            lastRun.current = { code: state.code, stdin };
+            setRunning(state.running);
+            setInitializing(state.initializing);
+            setOutput(state.output);
+            setResult(state.result);
+            setNotice("");
+          }}
+        />
       )}{" "}
       {lesson.runtime === "dom" && (
         <div className={styles.iframeHost} ref={iframeHost} />

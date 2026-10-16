@@ -19,11 +19,19 @@ export interface LearningData {
   version: 1;
   lessons: Record<string, LessonRecord>;
   projects: Record<string, ProjectRecord>;
+  practice?: Record<string, PracticeRecord>;
+}
+export interface PracticeRecord {
+  answer: string;
+  code?: string;
+  checked: number[];
+  updatedAt: number;
 }
 export const emptyData = (): LearningData => ({
   version: 1,
   lessons: {},
   projects: {},
+  practice: {},
 });
 function object(value: unknown): value is Record<string, unknown> {
   return (
@@ -52,6 +60,31 @@ export function validateData(value: unknown): LearningData {
   const result = emptyData();
   const trackNames =
     "(python|php|javascript|csharp|three|c|cpp|java|vb|r|sql|rust)";
+  if (value.practice !== undefined) {
+    if (!object(value.practice) || Object.keys(value.practice).length > 36)
+      throw new Error("无效进阶训练记录。");
+    for (const [id, raw] of Object.entries(value.practice)) {
+      if (
+        !new RegExp(`^${trackNames}-(theory|debug|intern)$`).test(id) ||
+        !object(raw) ||
+        !text(raw.answer) ||
+        (raw.code !== undefined && !text(raw.code)) ||
+        !Array.isArray(raw.checked) ||
+        raw.checked.length > 4 ||
+        new Set(raw.checked).size !== raw.checked.length ||
+        raw.checked.some((n) => !Number.isInteger(n) || n < 0 || n > 3) ||
+        !Number.isFinite(raw.updatedAt) ||
+        (raw.updatedAt as number) < 0
+      )
+        throw new Error(`无效进阶训练字段：${id}`);
+      result.practice![id] = {
+        answer: raw.answer as string,
+        code: raw.code as string | undefined,
+        checked: raw.checked as number[],
+        updatedAt: raw.updatedAt as number,
+      };
+    }
+  }
   for (const [id, raw] of Object.entries(value.lessons)) {
     if (
       !new RegExp(`^${trackNames}-(0[1-9]|1[0-9]|2[0-4])$`).test(id) ||
@@ -127,6 +160,7 @@ export function mergeData(
     version: 1,
     lessons: { ...incoming.lessons, ...local.lessons },
     projects: { ...incoming.projects, ...local.projects },
+    practice: { ...incoming.practice, ...local.practice },
   };
 }
 export function normalizeOutput(value: string) {

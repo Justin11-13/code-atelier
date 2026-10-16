@@ -53,6 +53,8 @@ scope.onmessage = async (e) => {
       renderer.dispose();
       renderer.forceContextLoss();
     }
+    if (canvas && !renderers.length)
+      canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     return;
   }
   if (message.type === "init") {
@@ -66,6 +68,10 @@ scope.onmessage = async (e) => {
   if (message.type === "resize") {
     size = message;
     if (canvas) {
+      if (!renderers.length) {
+        canvas.width = message.width;
+        canvas.height = message.height;
+      }
       for (const renderer of renderers)
         renderer.setSize(message.width, message.height, false);
       for (const camera of cameras) {

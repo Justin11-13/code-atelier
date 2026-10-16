@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -9,6 +16,8 @@ import {
   Compass,
   FolderHeart,
   Home,
+  GraduationCap,
+  Box,
   Menu,
   Moon,
   PanelLeftClose,
@@ -33,10 +42,24 @@ import { useDialogFocus } from "./components/useDialogFocus";
 import { getTrack } from "./content/catalog";
 import styles from "./styles/App.module.css";
 import workspace from "./styles/Workspace.module.css";
+const PracticePage = lazy(() => import("./pages/Practice"));
+const GraphicsLab = lazy(() => import("./pages/GraphicsLab"));
 const nav = [
   { path: "/", label: "学习概览", en: "Overview", icon: Home },
   { path: "/courses", label: "探索课程", en: "Courses", icon: Compass },
   { path: "/compare", label: "跨语言对照", en: "Compare", icon: Braces },
+  {
+    path: "/lab/graphics",
+    label: "实时 3D 实验室",
+    en: "Three.js / WebGL",
+    icon: Box,
+  },
+  {
+    path: "/practice",
+    label: "题库与理论",
+    en: "Degree / Intern",
+    icon: GraduationCap,
+  },
   {
     path: "/library",
     label: "我的收藏与笔记",
@@ -71,6 +94,9 @@ export function App() {
   });
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", theme === "dark" ? "#000000" : "#f7f9fc");
     try {
       localStorage.setItem("atelier-theme", theme);
     } catch {
@@ -94,8 +120,11 @@ export function App() {
       ? `${routeTrack?.name ?? "学习"} 路线`
       : path[1] === "projects"
         ? `${routeTrack?.name ?? "编程"} 项目实战`
-        : (nav.find((item) => item.path === location.pathname)?.label ??
-          "设置与数据");
+        : (nav.find(
+            (item) =>
+              item.path === location.pathname ||
+              location.pathname.startsWith(item.path + "/"),
+          )?.label ?? "设置与数据");
   useEffect(() => {
     document.title = `${pageTitle} · Code Atelier 码间`;
   }, [pageTitle]);
@@ -243,8 +272,11 @@ export function App() {
                   ? "项目实战"
                   : location.pathname.startsWith("/tracks")
                     ? "学习路线"
-                    : (nav.find((n) => n.path === location.pathname)?.label ??
-                      "设置与数据")}
+                    : (nav.find(
+                        (n) =>
+                          n.path === location.pathname ||
+                          location.pathname.startsWith(n.path + "/"),
+                      )?.label ?? "设置与数据")}
             </strong>
           </div>
           <div className={styles.topbarRight}>
@@ -312,6 +344,32 @@ export function App() {
                 <Route path="/compare" element={<ComparePage />} />
                 <Route path="/library" element={<LibraryPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route
+                  path="/lab/graphics"
+                  element={
+                    <Suspense
+                      fallback={<p role="status">正在准备图形实验室…</p>}
+                    >
+                      <GraphicsLab theme={theme} />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/practice"
+                  element={
+                    <Suspense fallback={<p role="status">正在整理进阶题库…</p>}>
+                      <PracticePage theme={theme} />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/practice/:questionId"
+                  element={
+                    <Suspense fallback={<p role="status">正在打开训练题…</p>}>
+                      <PracticePage theme={theme} />
+                    </Suspense>
+                  }
+                />
                 <Route
                   path="*"
                   element={

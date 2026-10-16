@@ -12,13 +12,18 @@ import type { Course, LearningTrack } from "../content/types";
 import { loadCourse } from "../content/loader";
 import { useStore } from "../store/Store";
 import styles from "../styles/App.module.css";
+import { SyntaxCode } from "./SyntaxCode";
 export function download(name: string, text: string, type = "text/plain") {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = name;
+  anchor.hidden = true;
+  document.body.appendChild(anchor);
   anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  anchor.remove();
+  // A busy renderer or the native save dialog may start reading the Blob later.
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 export function useCourse(id: string) {
   const [state, setState] = useState<{
@@ -118,15 +123,17 @@ export function TrackCard({ track }: { track: LearningTrack }) {
 export function CodeBlock({
   code,
   label = "示例代码",
+  language,
 }: {
   code: string;
   label?: string;
+  language?: string;
 }) {
   const [copied, setCopied] = useState("");
   return (
     <div className={styles.codeBlock}>
       <div>
-        <span>{label}</span>
+        <span>{language ? `${language} · ${label}` : label}</span>
         <button
           aria-label={`复制${label}`}
           onClick={() => {
@@ -140,8 +147,8 @@ export function CodeBlock({
           {copied || "复制"}
         </button>
       </div>
-      <pre>
-        <code>{code}</code>
+      <pre tabIndex={0} aria-label={`${label}内容`}>
+        <SyntaxCode code={code} language={language} />
       </pre>
     </div>
   );

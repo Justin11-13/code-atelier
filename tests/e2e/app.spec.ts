@@ -292,8 +292,12 @@ test("JavaScript and Three.js project reference files work as independent apps",
     for (const project of course.projects) {
       const folder = `${root}/.cache/project-previews/${project.id}`;
       await mkdir(folder, { recursive: true });
-      for (const file of project.files)
-        await writeFile(`${folder}/${file.name}`, file.solution);
+      for (const file of project.files) {
+        const path = `${folder}/${file.name}`;
+        const existing = await readFile(path, "utf8").catch(() => null);
+        // Rewriting a loaded, identical fixture can trigger a Vite HMR reload during a form action.
+        if (existing !== file.solution) await writeFile(path, file.solution);
+      }
       await page.goto(`/.cache/project-previews/${project.id}/index.html`);
       if (project.id === "javascript-guided") {
         await page.getByLabel("任务标题").fill("Learn functions");

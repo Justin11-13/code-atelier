@@ -18,7 +18,7 @@ test("ice-blue Monaco keeps edits through theme changes and runs real Python", a
   await editor.press("ControlOrMeta+a");
   await page.keyboard.insertText('print("Ice blue Python")');
   await page.getByRole("button", { name: "切换深色主题" }).click();
-  await expect(background).toHaveCSS("background-color", "rgb(17, 31, 49)");
+  await expect(background).toHaveCSS("background-color", "rgb(20, 20, 20)");
   await page.getByRole("button", { name: "运行代码", exact: true }).click();
   await expect(page.getByTestId("run-output")).toContainText(
     "Ice blue Python",
@@ -150,7 +150,7 @@ for (const width of [1440, 768, 390]) {
       if (width === 390)
         await expect(plain).toHaveCSS(
           "background-color",
-          theme === "light" ? "rgb(246, 250, 255)" : "rgb(17, 31, 49)",
+          theme === "light" ? "rgb(246, 250, 255)" : "rgb(20, 20, 20)",
         );
       await page.screenshot({
         path: `test-results/python-${theme}-code-${width}.png`,

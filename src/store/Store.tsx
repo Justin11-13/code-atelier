@@ -13,6 +13,7 @@ import {
   type LearningData,
   type LessonRecord,
   type ProjectRecord,
+  type PracticeRecord,
 } from "./data";
 interface Store {
   data: LearningData;
@@ -21,6 +22,7 @@ interface Store {
   saveStatus: "loading" | "saving" | "saved" | "error";
   lesson: (id: string, patch: Partial<LessonRecord>) => void;
   project: (id: string, patch: Partial<ProjectRecord>) => void;
+  practice: (id: string, patch: Partial<PracticeRecord>) => void;
   importData: (data: LearningData) => void;
 }
 const Context = createContext<Store | null>(null);
@@ -155,6 +157,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       writeGeneration.current++;
       setSaveStatus(db.current ? "saving" : "error");
       setData((old) => mergeData(old, validated));
+    },
+    practice: (id, patch) => {
+      writeGeneration.current++;
+      setSaveStatus(db.current ? "saving" : "error");
+      setData((old) => ({
+        ...old,
+        practice: {
+          ...old.practice,
+          [id]: {
+            answer: "",
+            checked: [],
+            ...old.practice?.[id],
+            ...patch,
+            updatedAt: Date.now(),
+          },
+        },
+      }));
     },
   };
   return <Context.Provider value={store}>{children}</Context.Provider>;

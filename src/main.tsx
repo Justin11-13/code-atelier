@@ -5,6 +5,7 @@ import { App } from "./App";
 import { StoreProvider } from "./store/Store";
 import "./styles/global.css";
 import "./styles/motion.css";
+import "./styles/syntax.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
