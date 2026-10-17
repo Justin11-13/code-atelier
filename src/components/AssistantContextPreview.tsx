@@ -8,12 +8,16 @@ export function AssistantContextPreview({
   includeOutput,
   onCodeChange,
   onOutputChange,
+  includePage,
+  onPageChange,
 }: {
   capture: () => AssistantContext;
   includeCode: boolean;
   includeOutput: boolean;
   onCodeChange: (value: boolean) => void;
   onOutputChange: (value: boolean) => void;
+  includePage: boolean;
+  onPageChange: (value: boolean) => void;
 }) {
   const [snapshot, setSnapshot] = useState<AssistantContext | null>(null);
   return (
@@ -28,6 +32,7 @@ export function AssistantContextPreview({
         <ChevronDown size={13} />
       </summary>
       <div className={styles.contextContent}>
+        <label><input type="checkbox" checked={includePage} onChange={(event) => { onPageChange(event.target.checked); setSnapshot(capture()); }} />当前页面内容</label>
         <label>
           <input
             type="checkbox"
@@ -51,7 +56,7 @@ export function AssistantContextPreview({
           运行输出与错误
         </label>
         <p className={styles.contextNote}>
-          仅附带本课内容，笔记和其他课程不会发送。发送时会读取最新草稿；较长内容会截断。
+          发送时读取当前页面与最新草稿；页面文字不读取笔记、输入框或其他页面。可分别关闭页面、代码与输出，较长内容会截断。
         </p>
         {snapshot && (
           <div className={styles.contextPreview}>
@@ -69,6 +74,7 @@ export function AssistantContextPreview({
               <small>当前课程</small>
               <p>{snapshot.lesson}</p>
             </div>
+            {includePage && snapshot.page && <div><small>当前页面文字 · {snapshot.pagePath}</small><pre>{snapshot.page}</pre></div>}
             {snapshot.question && (
               <div>
                 <small>正在询问的问题</small>

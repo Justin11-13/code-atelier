@@ -465,8 +465,63 @@
   font-size: 14px;
   line-height: 1.95;
 }
+@media (min-width: 1181px) {
+  .detail {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 142px);
+    min-height: 660px;
+  }
+  .detail > .backLink {
+    align-self: flex-start;
+    flex-shrink: 0;
+  }
+  .detailHeader {
+    flex-shrink: 0;
+  }
+  .detailGrid {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .reading,
+  .practiceAside {
+    min-height: 0;
+    height: 100%;
+  }
+  .reading {
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 21px;
+    background: var(--surface);
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent;
+    scroll-padding-block: 24px;
+  }
+  .reading .paper {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .reading .paper + .paper {
+    border-top: 1px solid var(--border);
+  }
+  .practiceAside {
+    position: static;
+  }
+  .practiceAside > section {
+    height: 100%;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+}
 @media (min-width: 1280px) {
   .docked {
+    display: block;
+    height: auto;
+    min-height: 0;
     padding-right: 468px;
   }
   .docked .detailGrid {
@@ -474,10 +529,22 @@
   }
   .docked .reading {
     display: contents;
+    overflow: visible;
+    border: 0;
+  }
+  .docked .reading .paper {
+    margin-bottom: 21px;
+    border: 1px solid var(--border);
+    border-radius: 21px;
+    background: var(--surface);
   }
   .docked .practiceAside {
     position: static;
     grid-row: 3;
+    height: auto;
+  }
+  .docked .practiceAside > section {
+    height: auto;
   }
 }
 @media (max-width: 1180px) {

@@ -167,7 +167,7 @@ test("context preview uses human labels and restores code when its checkbox is r
   await code.uncheck();
   await expect(dialog.getByText("代码草稿", { exact: true })).toHaveCount(0);
   await code.check();
-  await expect(dialog.locator("pre")).toContainText('print("preview")');
+  await expect(dialog.getByText("代码草稿", { exact: true }).locator("..").locator("pre")).toHaveText('print("preview")');
 });
 test("reading navigation and font preferences remain accessible, and quiz progress reflects correct answers", async ({
   page,

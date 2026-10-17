@@ -11,6 +11,7 @@ import {
 import { useStore } from "../store/Store";
 import type { LearningTrack, Project } from "../content/types";
 import styles from "../styles/App.module.css";
+import layout from "../styles/Project.module.css";
 const Editor = lazy(() => import("../components/Editor"));
 export function ProjectPage({ theme }: { theme: string }) {
   const { trackId = "", projectId = "" } = useParams();
@@ -70,9 +71,9 @@ function ProjectWorkbench({
         </h1>
         <p>{project.description}</p>
       </div>
-      <div className={styles.projectLayout}>
-        <section>
-          <div className={styles.panel}>
+      <div className={layout.layout}>
+        <section className={layout.column} aria-label="项目任务与验收">
+          <div className={`${styles.panel} ${layout.panel}`}>
             <h2>任务拆解</h2>
             <p>
               在独立目录中运行项目。起始代码可运行；逐步加入功能，参考实现包含全部文件。
@@ -97,7 +98,7 @@ function ProjectWorkbench({
               </label>
             ))}
           </div>
-          <div className={styles.panel}>
+          <div className={`${styles.panel} ${layout.panel}`}>
             <h2>验收要求</h2>
             <ul className={styles.acceptance}>
               {project.acceptance.map((item) => (
@@ -107,21 +108,23 @@ function ProjectWorkbench({
                 </li>
               ))}
             </ul>
-            <button
-              className="button"
-              onClick={() => {
-                store.project(project.id, { complete: true });
-                setNotice("已记录为项目自评完成。");
-              }}
-            >
-              <CheckCircle2 size={16} />
-              {record?.complete ? "项目已自评完成" : "已运行并核对全部要求"}
-            </button>
-            {notice && <p role="status">{notice}</p>}
+            <div className={layout.completion}>
+              <button
+                className="button"
+                onClick={() => {
+                  store.project(project.id, { complete: true });
+                  setNotice("已记录为项目自评完成。");
+                }}
+              >
+                <CheckCircle2 size={16} />
+                {record?.complete ? "项目已自评完成" : "已运行并核对全部要求"}
+              </button>
+              {notice && <p role="status">{notice}</p>}
+            </div>
           </div>
         </section>
-        <section className={styles.projectCode}>
-          <div className={styles.panel}>
+        <section className={`${layout.column} ${layout.codeColumn}`} aria-label="项目文件与运行">
+          <div className={`${styles.panel} ${layout.panel}`}>
             <div className={styles.sectionTitle}>
               <h2>项目文件</h2>
               <button
@@ -158,44 +161,48 @@ function ProjectWorkbench({
                 完整参考实现
               </button>
             </div>
-            {reference ? (
-              <CodeBlock code={code} label={file.name} language={language} />
-            ) : (
-              <Suspense
-                fallback={
-                  <textarea
-                    className="plainEditor"
-                    aria-label="项目代码"
+            <div className={layout.source}>
+              {reference ? (
+                <div className={layout.reference}>
+                  <CodeBlock code={code} label={file.name} language={language} />
+                </div>
+              ) : (
+                <Suspense
+                  fallback={
+                    <textarea
+                      className="plainEditor"
+                      aria-label="项目代码"
+                      value={code}
+                      onChange={(e) =>
+                        store.project(project.id, {
+                          drafts: {
+                            ...record?.drafts,
+                            [file.name]: e.target.value,
+                          },
+                        })
+                      }
+                    />
+                  }
+                >
+                  <Editor
                     value={code}
-                    onChange={(e) =>
+                    onChange={(value) =>
                       store.project(project.id, {
-                        drafts: {
-                          ...record?.drafts,
-                          [file.name]: e.target.value,
-                        },
+                        drafts: { ...record?.drafts, [file.name]: value },
                       })
                     }
+                    language={language}
+                    theme={theme}
+                    label="项目代码"
                   />
-                }
-              >
-                <Editor
-                  value={code}
-                  onChange={(value) =>
-                    store.project(project.id, {
-                      drafts: { ...record?.drafts, [file.name]: value },
-                    })
-                  }
-                  language={language}
-                  theme={theme}
-                  label="项目代码"
-                />
-              </Suspense>
-            )}
-            <p className={styles.muted}>
+                </Suspense>
+              )}
+            </div>
+            <p className={`${styles.muted} ${layout.draftHint}`}>
               请分别下载全部文件，保持文件名；「我的实现」会自动保存，参考实现不会覆盖草稿。
             </p>
           </div>
-          <div className={styles.panel}>
+          <div className={`${styles.panel} ${layout.panel}`}>
             <h2>在本地运行</h2>
             <CodeBlock
               code={project.command}

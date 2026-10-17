@@ -9,6 +9,7 @@ import {
 import { Expand, Radio, Play, Square } from "lucide-react";
 import { WorkerRunner } from "../runners/adapter";
 import type { RunResult } from "../runners/protocol";
+import { registerSceneCapture } from "../assistant/scene-capture";
 import styles from "../styles/ScenePreview.module.css";
 export interface ScenePreviewHandle {
   run: () => void;
@@ -41,6 +42,9 @@ export function ScenePreview({
   const [automatic, setAutomatic] = useState(false);
   const [phase, setPhase] = useState("ready");
   const [error, setError] = useState("");
+  const [quality, setQuality] = useState(1);
+  const metrics = useRef<HTMLOutputElement>(null);
+  const timeline = useRef(0);
   const host = useRef<HTMLDivElement>(null);
   const active = useRef<Scene | null>(null);
   const pending = useRef<Scene | null>(null);
@@ -78,7 +82,7 @@ export function ScenePreview({
       result: null,
     });
   }
-  async function run() {
+  async function run(automaticRun = false) {
     cancelTimer();
     const token = ++generation.current;
     dispose(pending.current);
@@ -125,6 +129,7 @@ export function ScenePreview({
       height: Math.max(1, surface.clientHeight),
     });
     const initial = size();
+    if (!automaticRun || !timeline.current) timeline.current = performance.timeOrigin + performance.now();
     canvas.width = initial.width;
     canvas.height = initial.height;
     surface.appendChild(canvas);
@@ -134,20 +139,26 @@ export function ScenePreview({
       runner.resize(value.width, value.height);
     });
     observer.observe(surface);
+    let pointerFrame = 0;
+    let latestPointer = { x: 10, y: 10 };
     canvas.onpointermove = (event) => {
       const rect = canvas.getBoundingClientRect();
-      runner.pointer(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        1 - ((event.clientY - rect.top) / rect.height) * 2,
-      );
+      latestPointer = { x: ((event.clientX - rect.left) / rect.width) * 2 - 1, y: 1 - ((event.clientY - rect.top) / rect.height) * 2 };
+      if (!pointerFrame) pointerFrame = requestAnimationFrame(() => { pointerFrame = 0; runner.pointer(latestPointer.x, latestPointer.y); });
     };
-    canvas.onpointerleave = () => runner.pointer(10, 10);
+    canvas.onpointerleave = () => { if (pointerFrame) cancelAnimationFrame(pointerFrame); pointerFrame = 0; runner.pointer(10, 10); };
+    const unregister = registerSceneCapture(canvas, () => runner.captureFrame());
+    const visibility = () => runner.visibility(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", visibility);
     const scene: Scene = {
       runner,
       canvas,
       code,
       dispose: () => {
         observer.disconnect();
+        unregister();
+        if (pointerFrame) cancelAnimationFrame(pointerFrame);
+        document.removeEventListener("visibilitychange", visibility);
         canvas.remove();
       },
     };
@@ -161,6 +172,8 @@ export function ScenePreview({
           baseURL: new URL(import.meta.env.BASE_URL, location.origin).href,
           canvas: canvas.transferControlToOffscreen(),
           ...initial,
+          animationStartedAt: timeline.current,
+          resolutionScale: quality,
         },
         (text) => {
           output = text;
@@ -193,6 +206,7 @@ export function ScenePreview({
             },
           });
         },
+        (value) => { if (active.current === scene && metrics.current) metrics.current.textContent = `${Math.round(value.fps)} FPS · P95 ${value.p95.toFixed(1)} ms`; },
       );
       if (token !== generation.current) return;
       pending.current = null;
@@ -237,10 +251,11 @@ export function ScenePreview({
   useEffect(() => {
     if (!automatic) return;
     timer.current = setTimeout(() => {
-      void runLatest();
+      void runLatest(true);
     }, 800);
     return cancelTimer;
   }, [automatic, code]);
+  useEffect(() => { active.current?.runner.quality(quality); pending.current?.runner.quality(quality); }, [quality]);
   useEffect(
     () => () => {
       generation.current++;
@@ -270,6 +285,7 @@ export function ScenePreview({
           实时画布
         </span>
         <div>
+          <select aria-label="渲染画质" value={quality} onChange={(event) => setQuality(Number(event.target.value))}><option value={1}>清晰</option><option value={0.75}>流畅</option></select>
           <label className={styles.toggle}>
             <input
               type="checkbox"
@@ -314,6 +330,7 @@ export function ScenePreview({
           </button>
         </div>
       </div>
+      <output className={styles.metrics} ref={metrics} aria-label="渲染流畅度" aria-live="off" hidden={phase !== "running"}>正在测量帧时间…</output>
       <p className={styles.caption} role="status">
         {automatic
           ? "编辑后停顿 0.8 秒自动更新 · 错误时保留上个正常场景"

@@ -5,6 +5,7 @@ import EditorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import TypeScriptWorker from "monaco-editor/esm/vs/language/typescript/ts.worker?worker";
 import styles from "../styles/Editor.module.css";
 import { installLearningTokenizers } from "./editor-languages";
+import { registerEditor } from "../assistant/editor-context";
 installLearningTokenizers();
 self.MonacoEnvironment = {
   getWorker: (_id, label) =>
@@ -110,6 +111,8 @@ export default function Editor({
   const plainInput = useRef<HTMLTextAreaElement>(null);
   const monacoInput = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const appliedFocus = useRef(0);
+  const surface = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (surface.current) return registerEditor(surface.current, { code: value, language, label }); }, [value, language, label]);
   useEffect(() => {
     if (focusRequest <= appliedFocus.current) return;
     const input = small || plain ? plainInput.current : monacoInput.current;
@@ -125,7 +128,7 @@ export default function Editor({
     return () => query.removeEventListener("change", update);
   }, []);
   return (
-    <div className={styles.editorSurface}>
+    <div className={styles.editorSurface} ref={surface}>
       <div className="editorMode">
         <span>
           <span className={styles.editorDot} />

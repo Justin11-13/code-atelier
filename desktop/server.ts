@@ -107,6 +107,7 @@ export async function startDesktopServer(options: {
       new Promise((done, reject) => {
         // Closing responses also cancels pending tutor subprocesses.
         server.closeAllConnections();
+        if (!server.listening) { done(); return; }
         server.close((error) => (error ? reject(error) : done()));
       }),
   };

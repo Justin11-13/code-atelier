@@ -19,11 +19,13 @@
     "desktop:build": "pnpm build && node scripts/build-desktop.mjs",
     "check:desktop": "node scripts/check-desktop.mjs",
     "check:build": "node scripts/check-build.mjs",
-    "check:assistant": "tsx scripts/check-assistant.ts"
+    "check:assistant": "tsx scripts/check-assistant.ts",
+    "check:assistant:vision": "tsx scripts/check-assistant-vision.ts"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
     "highlight.js": "^11.12.0",
+    "html-to-image": "1.11.13",
     "lucide-react": "^0.468.0",
     "monaco-editor": "^0.55.1",
     "pyodide": "314.0.7",

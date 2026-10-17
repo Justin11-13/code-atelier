@@ -273,9 +273,11 @@
   letter-spacing: 0;
 }
 .settingsGrid {
-  align-items: start;
+  align-items: stretch;
 }
 .settingsCard {
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--border);
   border-radius: 22px;
   padding: 28px;
@@ -284,11 +286,18 @@
   font-size: 15px;
   line-height: 1.9;
 }
-.settingsCard > label {
+.settingsActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 8px;
+  margin-top: auto;
+}
+.settingsActions > label {
   position: relative;
   cursor: pointer;
 }
-.settingsCard > label:focus-within {
+.settingsActions > label:focus-within {
   outline: 2px solid var(--blue);
   outline-offset: 4px;
 }
@@ -297,6 +306,10 @@
   padding: 20px;
   border-radius: 16px;
   margin-top: 24px;
+}
+.settingsGrid > .importPreview {
+  grid-column: 1 / -1;
+  margin-top: 0;
 }
 .importPreview h3 {
   margin: 8px 0 7px;
@@ -407,8 +420,7 @@
   .settingsCard {
     padding: 22px;
   }
-  .settingsCard .importPreview {
-    margin-inline: -7px;
-    padding: 14px;
+  .settingsGrid > .importPreview {
+    padding: 18px;
   }
 }

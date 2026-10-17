@@ -6,7 +6,7 @@ const available = {
   model: "",
   providers: [
     { id: "codex", installed: true, version: "test Codex" },
-    { id: "claude", installed: true, version: "test Claude" },
+    { id: "claude", installed: true, version: "test Claude", models: [{id:"sonnet",label:"Sonnet"},{id:"opus",label:"Opus"}], modelSource:"cli-aliases" },
   ],
 };
 async function mockAssistant(
@@ -158,7 +158,7 @@ test("CLI selection, error retry, cancellation and stale responses remain predic
   await dialog
     .getByRole("combobox", { name: "助教 CLI" })
     .selectOption("claude");
-  await dialog.getByRole("textbox", { name: "模型 ID（可选）" }).fill("sonnet");
+  await dialog.getByRole("combobox", { name: "模型", exact:true }).selectOption("sonnet");
   await dialog.getByRole("button", { name: "保存连接设置" }).click();
   await expect(dialog.getByText("Claude Code CLI · sonnet")).toBeVisible();
   await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
@@ -201,10 +201,15 @@ for (const width of [1440, 768, 390, 320])
     await input.press("Shift+Enter");
     await expect(input).toHaveValue("第一行\n");
     await dialog.getByRole("button", { name: "发送问题" }).focus();
-    await page.keyboard.press("Tab");
-    await expect(
-      dialog.getByRole("button", { name: "模型连接设置" }),
-    ).toBeFocused();
+    if (width <= 760) {
+      await page.keyboard.press("Tab");
+      await expect(dialog.getByRole("button", { name: "模型连接设置" })).toBeFocused();
+    } else {
+      await expect(dialog).not.toHaveAttribute("aria-modal", "true");
+      await dialog.getByRole("group", { name: "拖动助教窗口，方向键移动" }).focus();
+      await page.keyboard.press("ArrowLeft");
+      await expect(dialog.getByRole("group", { name: "拖动助教窗口，方向键移动" })).toBeFocused();
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -220,7 +225,7 @@ for (const width of [1440, 768, 390, 320])
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "模型连接设置" }).click();
     await expect(
-      dialog.getByRole("textbox", { name: "模型 ID（可选）" }),
+      dialog.getByRole("combobox", { name: "模型", exact:true }),
     ).toBeVisible();
     expect(
       await dialog.evaluate(

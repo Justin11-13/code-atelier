@@ -11,6 +11,15 @@ export default defineConfig({
     channel: "chrome",
     headless: true,
     viewport: { width: 1440, height: 900 },
+    // Existing theme-switching tests start from an explicit light preference.
+    // default-theme.spec.ts overrides this fixture to verify product defaults.
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: "http://127.0.0.1:5174",
+        localStorage: [{ name: "atelier-theme", value: "light" }],
+      }],
+    },
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     launchOptions: {

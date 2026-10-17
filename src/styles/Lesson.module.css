@@ -535,6 +535,66 @@
   position: sticky;
   top: 18px;
 }
+@media (min-width: 1001px) {
+  /* Two independently scrollable panes share the visible workspace frame. */
+  .lessonShell {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 70px);
+    min-height: 580px;
+    padding-bottom: 0;
+  }
+  .lessonToolbar {
+    flex-shrink: 0;
+  }
+  .workbenchGrid {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .lessonArticle,
+  .codeColumn {
+    min-height: 0;
+    height: 100%;
+  }
+  .lessonArticle {
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent;
+    scroll-padding-block: 78px 28px;
+  }
+  .codeColumn {
+    position: static;
+  }
+  .codeColumn > :first-child {
+    height: 100%;
+    max-height: none;
+  }
+  .columnResize {
+    display: grid;
+    align-items: center;
+  }
+  .resizeHandle {
+    position: static;
+  }
+}
+@media (min-width: 1280px) and (max-width: 1799px) {
+  /* The docked tutor uses the existing single-pane tabs at these widths. */
+  .lessonShell.assistantDocked {
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding-bottom: 24px;
+  }
+  .assistantDocked .lessonArticle,
+  .assistantDocked .codeColumn,
+  .assistantDocked .codeColumn > :first-child {
+    height: auto;
+    overflow: visible;
+    max-height: none;
+  }
+}
 .mobileTabs {
   display: none;
 }

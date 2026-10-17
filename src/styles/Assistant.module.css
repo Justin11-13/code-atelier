@@ -34,6 +34,34 @@
   inset: 0;
   z-index: 120;
 }
+.layer[data-floating="true"] { pointer-events: none; }
+.layer[data-floating="true"] .panel {
+  pointer-events: auto; position: fixed; inset: 0 auto auto 0;
+  width: min(470px, calc(100vw - 32px)); height: min(700px, calc(100dvh - 32px));
+  border-radius: 22px; animation: floatingIn 180ms ease both; will-change: auto;
+}
+.layer[data-floating="true"] .header { cursor: grab; touch-action: none; user-select: none; padding: 14px; gap: 8px; }
+.layer[data-floating="true"] .header:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; border-radius: 20px 20px 0 0; }
+.layer[data-floating="true"] .emblem { width: 32px; height: 32px; flex-shrink: 0; }
+.layer[data-floating="true"] .header h2 { font-size: 14px; }
+.layer[data-floating="true"] .header p { font-size: 10px; }
+.layer[data-floating="true"] .panel[data-dragging] { will-change: transform; }
+.layer[data-floating="true"] .panel[data-dragging] .header { cursor: grabbing; }
+.layer[data-floating="true"][data-closing="true"] .panel { animation: floatingOut 180ms ease both; }
+.captureControls { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; color: var(--muted); margin: 8px 0; }
+.captureControls label, .captureControls button { display: flex; gap: 6px; align-items: center; min-height: 32px; }
+.captureControls button { color: var(--blue); padding: 4px 8px; border-radius: 8px; }
+.screenshotPreview { font-size: 10px; color: var(--muted); margin: 8px 0; }
+.screenshotPreview img { max-height: 110px; width: 100%; object-fit: contain; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
+.screenshotPreview p { line-height: 1.7; }
+.screenshotPreview button { color: var(--blue); padding: 6px; }
+.recovery { font-size: 10px; color: var(--muted); margin: 10px 0; }
+.recovery > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.recovery button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--blue); }
+.recovery p { margin: 8px 0 0; line-height: 1.8; }
+@keyframes floatingIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes floatingOut { to { opacity: 0; } }
+@media(max-width:480px) { .captureControls button, .captureControls label, .recovery button { min-height: 40px; } }
 .launcher[data-open="true"] {
   visibility: hidden;
 }

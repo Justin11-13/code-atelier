@@ -66,8 +66,12 @@ function LessonWorkbench({
   const [notice, setNotice] = useState("");
   const [assistantDocked, setAssistantDocked] = useState(false);
   const [readingSize, setReadingSize] = useState(() => {
-    const saved = Number(localStorage.getItem("atelier-reading-size"));
-    return Number.isInteger(saved) && saved >= 14 && saved <= 20 ? saved : 16;
+    try {
+      const saved = Number(localStorage.getItem("atelier-reading-size"));
+      return Number.isInteger(saved) && saved >= 14 && saved <= 20 ? saved : 16;
+    } catch {
+      return 16;
+    }
   });
   const directoryButton = useRef<HTMLButtonElement>(null);
   const directory = useRef<HTMLElement>(null);
@@ -273,7 +277,11 @@ function LessonWorkbench({
             size={readingSize}
             onSizeChange={(size) => {
               setReadingSize(size);
-              localStorage.setItem("atelier-reading-size", String(size));
+              try {
+                localStorage.setItem("atelier-reading-size", String(size));
+              } catch {
+                /* Reading controls remain usable without preference storage. */
+              }
             }}
           />
           <div className={styles.objectives}>

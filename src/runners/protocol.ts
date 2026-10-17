@@ -11,6 +11,8 @@ export interface RunOptions {
   canvas?: OffscreenCanvas;
   width?: number;
   height?: number;
+  animationStartedAt?: number;
+  resolutionScale?: number;
 }
 export interface RunnerAdapter {
   run(

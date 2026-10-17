@@ -1,165 +1,340 @@
 .lab {
-  max-width: 1600px;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 36px clamp(18px, 3vw, 48px) 60px;
+  padding: 0 0 32px;
 }
 .heading {
   display: flex;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 28px;
+  gap: 24px;
+  margin-bottom: 24px;
 }
-.heading > div > span {
+.eyebrow {
+  display: block;
+  margin-bottom: 8px;
   font-size: 10px;
-  letter-spacing: 0.18em;
-  color: var(--blue);
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  color: var(--blue-dark);
 }
 .heading h1 {
-  font-size: clamp(26px, 3vw, 38px);
-  letter-spacing: -0.04em;
-  margin: 13px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: clamp(25px, 2.5vw, 32px);
+  letter-spacing: -0.045em;
+  line-height: 1.35;
+  margin: 0 0 10px;
   color: var(--strong);
 }
-.heading p {
+.heading h1 > span {
   font-size: 13px;
+  font-weight: 400;
   color: var(--muted);
-  line-height: 1.9;
+  letter-spacing: 0;
+}
+.heading p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
   margin: 0;
+  max-width: 610px;
 }
 .heading > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0 10px 10px;
   font-size: 12px;
   color: var(--blue-dark);
   white-space: nowrap;
+  transition: color 160ms ease;
+}
+.heading > a:hover {
+  color: var(--blue);
+}
+.workbenchBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
 }
 .engine {
   display: inline-flex;
   padding: 4px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 13px;
   background: var(--surface-alt);
-  gap: 4px;
-  margin-bottom: 22px;
+  gap: 3px;
 }
 .engine button {
-  min-height: 44px;
-  padding: 10px 18px;
-  border-radius: 10px;
-  font-size: 13px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 550;
   color: var(--muted);
+  transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+.engine button:hover {
+  color: var(--text);
 }
 .engine button[aria-pressed="true"] {
   background: var(--surface);
   color: var(--blue-dark);
-  box-shadow: 0 2px 7px #0001;
+  box-shadow: 0 1px 5px #0000000d;
 }
 .engine small {
-  margin-left: 8px;
+  margin-left: 7px;
   font-size: 10px;
+  font-weight: 400;
+}
+.shortcut {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+  margin: 0;
+}
+.shortcut kbd {
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.shortcut > span {
+  margin-left: 4px;
 }
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  gap: 22px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
 }
 .code,
 .result,
 .theory {
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--surface);
   overflow: hidden;
 }
+.code,
+.result {
+  display: flex;
+  flex-direction: column;
+}
 .file {
-  padding: 18px 20px;
+  min-height: 52px;
+  padding: 12px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   color: var(--text);
-  font:
-    12px Consolas,
-    monospace;
+  font: 12px Consolas, monospace;
   border-bottom: 1px solid var(--border);
 }
-.file span {
+.file > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.file svg {
+  color: var(--blue-dark);
+}
+.file strong {
+  font-weight: 550;
+}
+.file > span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
+}
+.editor {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.code .editor > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  border-top: 0;
+}
+.code .editor > div > :nth-child(2) {
+  flex: 1;
+  min-height: clamp(250px, 30vh, 340px);
+}
+.code .editor > div > textarea {
+  height: clamp(250px, 30vh, 340px);
+  min-height: clamp(250px, 30vh, 340px);
+}
+.editorFooter {
+  border-top: 1px solid var(--border);
 }
 .actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px;
+  padding: 12px 14px 9px;
   flex-wrap: wrap;
-  border-top: 1px solid var(--border);
 }
 .actions button:nth-child(3) {
   margin-left: auto;
 }
 .save {
   font-size: 10px;
-  line-height: 1.8;
+  line-height: 1.7;
   color: var(--muted);
-  padding: 0 18px 14px;
+  padding: 0 18px 13px;
   margin: 0;
 }
-.output {
-  padding: 18px;
-  border-top: 1px solid var(--border);
+.result > section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  border-top: 0;
 }
-.output strong {
+.result > section > output[hidden] {
+  display: block;
+  visibility: hidden;
+}
+.result > section:not(:fullscreen) > div:last-of-type {
+  flex: 1;
+  height: auto;
+  min-height: 270px;
+}
+.result > section > [role="alert"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  max-height: 110px;
+  overflow: auto;
+  background: var(--surface);
+  box-shadow: 0 3px 18px #00000026;
+}
+.output {
+  padding: 11px 16px 14px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-alt), var(--surface) 65%);
+}
+.outputHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+.outputHeading strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 11px;
+  font-weight: 550;
+  color: var(--text);
+}
+.outputHeading strong svg {
   color: var(--muted);
+}
+.outputHeading button {
+  font-size: 10px;
+  padding: 6px 9px;
+  gap: 6px;
 }
 .output pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 12px;
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.8;
   color: var(--text);
-  min-height: 34px;
-  margin: 12px 0 16px;
+  height: 60px;
+  min-height: 60px;
+  max-height: 60px;
+  margin: 0;
+  scrollbar-width: thin;
 }
 .theory {
   grid-column: 1 / -1;
-  padding: 26px;
+  padding: 22px;
 }
-.theory h2 {
-  font-size: 20px;
-  letter-spacing: -0.03em;
+.theoryHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 23px;
+}
+.theoryHeading > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.theoryHeading svg {
+  color: var(--blue-dark);
+  flex-shrink: 0;
+}
+.theoryHeading h2 {
+  font-size: 16px;
+  letter-spacing: -0.025em;
   color: var(--strong);
-  margin: 0 0 24px;
+  margin: 0;
 }
-.theory > div {
+.theoryHeading > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.theoryGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px;
+  gap: 22px;
+}
+.theoryGrid article + article {
+  border-left: 1px solid var(--border);
+  padding-left: 22px;
 }
 .theory article > span {
-  color: var(--blue);
+  color: var(--blue-dark);
   font-size: 9px;
-  letter-spacing: 0.08em;
+  font-weight: 550;
+  letter-spacing: 0.07em;
 }
 .theory h3 {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text);
   line-height: 1.6;
-  margin: 10px 0;
+  margin: 9px 0 8px;
 }
 .theory p {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--muted);
   line-height: 1.9;
   margin: 0;
 }
-.theory > p {
-  margin-top: 24px;
-  padding-top: 20px;
+.theory .runtimeNote {
+  margin-top: 21px;
+  padding-top: 16px;
   border-top: 1px solid var(--border);
-  font-size: 11px;
+  font-size: 10px;
 }
 .theory a {
+  display: inline-block;
   color: var(--blue-dark);
   margin-left: 8px;
 }
@@ -167,38 +342,145 @@
   padding-right: min(390px, 34vw);
   grid-template-columns: minmax(0, 1fr);
 }
+.docked .result > section:not(:fullscreen) > div:last-of-type {
+  min-height: 300px;
+}
+@media (max-width: 1200px) {
+  .heading h1 > span,
+  .shortcut > span {
+    display: none;
+  }
+}
 @media (max-width: 1100px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
-  .theory > div {
-    grid-template-columns: 1fr;
-    gap: 20px;
+  .result > section:not(:fullscreen) > div:last-of-type {
+    flex: none;
+    height: clamp(270px, 35vw, 400px);
+  }
+  .theoryGrid {
+    gap: 18px;
+  }
+  .theoryGrid article + article {
+    padding-left: 18px;
+  }
+  .theoryHeading > span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .heading {
+    align-items: start;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .heading h1 {
+    font-size: 25px;
+  }
+  .heading > a {
+    font-size: 11px;
+  }
+  .lab {
+    padding-bottom: 20px;
+  }
+  .theory {
+    padding: 20px;
   }
 }
 @media (max-width: 600px) {
   .heading {
-    align-items: start;
-    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .heading > a {
+    padding: 0;
+    min-height: 34px;
+  }
+  .heading p {
+    font-size: 11px;
+  }
+  .workbenchBar {
+    display: block;
+    margin-bottom: 15px;
   }
   .engine {
     display: flex;
   }
   .engine button {
     flex: 1;
-    padding: 10px;
+    min-height: 44px;
+    padding: 9px;
   }
   .engine small {
     display: block;
-    margin: 5px 0 0;
+    margin: 4px 0 0;
   }
-  .lab {
-    padding-top: 26px;
+  .shortcut {
+    display: none;
   }
+  .workspace {
+    gap: 15px;
+  }
+  .code,
+  .result,
   .theory {
-    padding: 20px;
+    border-radius: 15px;
+  }
+  .code .editor > div > textarea {
+    min-height: 280px;
+    height: 300px;
+  }
+  .file {
+    min-height: 47px;
+    padding: 10px 14px;
+  }
+  .actions {
+    padding-inline: 11px;
+    gap: 6px;
   }
   .actions button {
     min-height: 44px;
+  }
+  .actions button:nth-child(-n + 2) {
+    min-width: 36px;
+  }
+  .actions button:nth-child(n + 3) {
+    padding-inline: 11px;
+  }
+  .save {
+    padding-inline: 14px;
+  }
+  .output {
+    padding-inline: 14px;
+  }
+  .outputHeading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .outputHeading button {
+    min-height: 40px;
+    font-size: 10px;
+  }
+  .theoryGrid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .theoryGrid article + article {
+    padding: 18px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .theoryHeading {
+    margin-bottom: 20px;
+  }
+  .theoryHeading h2 {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .engine button,
+  .heading > a {
+    transition: none;
   }
 }

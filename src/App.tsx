@@ -40,10 +40,13 @@ import { ProjectPage } from "./pages/Project";
 import { usePresence } from "./components/motion";
 import { useDialogFocus } from "./components/useDialogFocus";
 import { getTrack } from "./content/catalog";
+import { PageBoundary } from "./components/PageBoundary";
+import { RefreshButton } from "./components/RefreshButton";
 import styles from "./styles/App.module.css";
 import workspace from "./styles/Workspace.module.css";
 const PracticePage = lazy(() => import("./pages/Practice"));
 const GraphicsLab = lazy(() => import("./pages/GraphicsLab"));
+const PageAssistant = lazy(() => import("./components/LessonAssistant").then((module) => ({ default: module.LessonAssistant })));
 const nav = [
   { path: "/", label: "学习概览", en: "Overview", icon: Home },
   { path: "/courses", label: "探索课程", en: "Courses", icon: Compass },
@@ -85,11 +88,12 @@ export function App() {
     }
   });
   const backdropVisible = usePresence(drawer);
-  const [theme, setTheme] = useState(() => {
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
     try {
-      return localStorage.getItem("atelier-theme") ?? "light";
+      const saved = localStorage.getItem("atelier-theme");
+      return saved === "light" || saved === "dark" ? saved : "dark";
     } catch {
-      return "light";
+      return "dark";
     }
   });
   useEffect(() => {
@@ -304,6 +308,7 @@ export function App() {
             <span className={styles.localPill}>
               <span /> LOCAL WORKSPACE
             </span>
+            <RefreshButton key={location.pathname + location.search} />
             <button
               className="iconButton"
               aria-label={theme === "light" ? "切换深色主题" : "切换浅色主题"}
@@ -329,7 +334,7 @@ export function App() {
             <div className={styles.empty}>正在读取本机学习记录…</div>
           ) : (
             <div className={styles.pageTransition} key={location.pathname}>
-              <Routes>
+              <PageBoundary key={location.pathname}><Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/courses" element={<CoursesPage />} />
                 <Route path="/tracks/:trackId" element={<TrackPage />} />
@@ -382,10 +387,11 @@ export function App() {
                     </div>
                   }
                 />
-              </Routes>
+              </Routes></PageBoundary>
             </div>
           )}
         </main>
+        {!workbench && location.pathname !== "/lab/graphics" && !/^\/practice\/[^/]+/.test(location.pathname) && <Suspense fallback={null}><PageAssistant key={location.pathname} contextLabel={pageTitle} /></Suspense>}
         {!workbench && (
           <footer className={styles.footer}>
             <span>

@@ -5280,6 +5280,28 @@
 }
 
 /* Drawer controls are scoped above global icon button display rules. */
+.topbar {
+  position: relative;
+  z-index: 30;
+}
+.topbar .breadcrumb {
+  min-width: 0;
+}
+.topbar .breadcrumb strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar .topbarRight {
+  flex-shrink: 0;
+}
+@media (max-width: 480px) {
+  .topbar .breadcrumb > a,
+  .topbar .breadcrumb > svg,
+  .topbar .avatar {
+    display: none;
+  }
+}
 .sidebar > .closeMenu,
 .topbar > .menuButton {
   display: none;

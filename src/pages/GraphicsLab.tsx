@@ -1,6 +1,16 @@
 import { lazy, Suspense, useImperativeHandle, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Download, Play, RotateCcw, Sparkles, Square } from "lucide-react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Code2,
+  Download,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Square,
+  Terminal,
+} from "lucide-react";
 import { graphicsExamples } from "../content/graphics";
 import { getTrack } from "../content/catalog";
 import { useCourse, download } from "../components/common";
@@ -31,28 +41,31 @@ export default function GraphicsLab({ theme }: { theme: string }) {
     <div className={styles.lab}>
       <div className={styles.heading}>
         <div>
-          <span>REALTIME GRAPHICS</span>
-          <h1>让想法，即刻成形。</h1>
+          <span className={styles.eyebrow}>GRAPHICS LAB</span>
+          <h1>实时图形实验室<span>让想法，即刻成形。</span></h1>
           <p>
             在 App 内编写 Three.js 与原生 WebGL
             2。开启实时预览，边改代码边看画面。
           </p>
         </div>
-        <Link to="/tracks/three">回到 Three.js 路线 →</Link>
+        <Link to="/tracks/three">Three.js 学习路线 <ArrowUpRight size={15} /></Link>
       </div>
-      <div className={styles.engine} role="group" aria-label="图形引擎">
-        <button
-          aria-pressed={mode === "three"}
-          onClick={() => setParams({ engine: "three" })}
-        >
-          Three.js <small>场景与材质</small>
-        </button>
-        <button
-          aria-pressed={mode === "webgl"}
-          onClick={() => setParams({ engine: "webgl" })}
-        >
-          WebGL 2 <small>GLSL 与管线</small>
-        </button>
+      <div className={styles.workbenchBar}>
+        <div className={styles.engine} role="group" aria-label="图形引擎">
+          <button
+            aria-pressed={mode === "three"}
+            onClick={() => setParams({ engine: "three" })}
+          >
+            Three.js <small>场景与材质</small>
+          </button>
+          <button
+            aria-pressed={mode === "webgl"}
+            onClick={() => setParams({ engine: "webgl" })}
+          >
+            WebGL 2 <small>GLSL 与管线</small>
+          </button>
+        </div>
+        <p className={styles.shortcut}><kbd>Ctrl</kbd> + <kbd>Enter</kbd><span>运行场景 · Mac 使用 ⌘</span></p>
       </div>
       {course ? (
         <GraphicsWorkbench
@@ -80,6 +93,7 @@ function GraphicsWorkbench({
     () => readDraft(mode) ?? graphicsExamples[mode],
   );
   const [save, setSave] = useState("草稿保存在当前 App；下载源码可独立备份。");
+  const [saveError, setSaveError] = useState(false);
   const [backup, setBackup] = useState<string | null>(null);
   const [state, setState] = useState<SceneState>({
     code,
@@ -96,8 +110,10 @@ function GraphicsWorkbench({
     setCode(value);
     try {
       localStorage.setItem(`atelier-graphics-${mode}`, value);
+      setSaveError(false);
       setSave("草稿已保存到当前 App · 请下载源码备份");
     } catch {
+      setSaveError(true);
       setSave("草稿未能保存，请下载源码备份。");
     }
   };
@@ -138,6 +154,7 @@ function GraphicsWorkbench({
       <section
         className={styles.code}
         aria-label="图形代码区"
+        data-refresh-error={saveError ? "图形草稿尚未保存。请先下载图形源码备份，再重试刷新。" : undefined}
         onKeyDownCapture={(event) => {
           if (
             event.key === "Enter" &&
@@ -150,75 +167,79 @@ function GraphicsWorkbench({
         }}
       >
         <div className={styles.file}>
-          <strong>{mode === "three" ? "scene.js" : "webgl.js"}</strong>
+          <div><Code2 size={17} /><strong>{mode === "three" ? "scene.js" : "webgl.js"}</strong></div>
           <span>{mode === "three" ? "Three.js" : "WebGL 2 / GLSL"}</span>
         </div>
-        <Suspense fallback={<p>正在准备编辑器…</p>}>
-          <Editor
-            value={code}
-            onChange={(value) => {
-              setBackup(null);
-              update(value);
-            }}
-            language="javascript"
-            theme={theme}
-            label="图形代码编辑器"
-          />
-        </Suspense>
-        <div className={styles.actions}>
-          <button
-            className="iconButton"
-            aria-label="恢复图形示例"
-            title="恢复示例，可撤销"
-            onClick={() => {
-              if (code !== graphicsExamples[mode]) {
-                setBackup(code);
-                update(graphicsExamples[mode]);
-              }
-            }}
-          >
-            <RotateCcw size={16} />
-          </button>
-          <button
-            className="iconButton"
-            aria-label="下载图形源码"
-            title="下载源码"
-            onClick={() =>
-              download(mode === "three" ? "scene.js" : "webgl.js", code)
-            }
-          >
-            <Download size={16} />
-          </button>
-          <button
-            className="button secondary small"
-            disabled={!state.running}
-            onClick={() => scene.current?.stop()}
-          >
-            <Square size={13} />
-            停止
-          </button>
-          <button className="button small" onClick={() => scene.current?.run()}>
-            <Play size={14} />
-            运行场景
-          </button>
-        </div>
-        {backup !== null && (
-          <p className={styles.save}>
-            已恢复示例。
-            <button
-              className="textButton"
-              onClick={() => {
-                update(backup);
+        <div className={styles.editor}>
+          <Suspense fallback={<p>正在准备编辑器…</p>}>
+            <Editor
+              value={code}
+              onChange={(value) => {
                 setBackup(null);
+                update(value);
+              }}
+              language="javascript"
+              theme={theme}
+              label="图形代码编辑器"
+            />
+          </Suspense>
+        </div>
+        <div className={styles.editorFooter}>
+          <div className={styles.actions}>
+            <button
+              className="iconButton"
+              aria-label="恢复图形示例"
+              title="恢复示例，可撤销"
+              onClick={() => {
+                if (code !== graphicsExamples[mode]) {
+                  setBackup(code);
+                  update(graphicsExamples[mode]);
+                }
               }}
             >
-              撤销恢复
+              <RotateCcw size={16} />
             </button>
+            <button
+              className="iconButton"
+              aria-label="下载图形源码"
+              title="下载源码"
+              onClick={() =>
+                download(mode === "three" ? "scene.js" : "webgl.js", code)
+              }
+            >
+              <Download size={16} />
+            </button>
+            <button
+              className="button secondary small"
+              disabled={!state.running}
+              onClick={() => scene.current?.stop()}
+            >
+              <Square size={13} />
+              停止
+            </button>
+            <button className="button small" onClick={() => scene.current?.run()}>
+              <Play size={14} />
+              运行场景
+            </button>
+          </div>
+          {backup !== null && (
+            <p className={styles.save}>
+              已恢复示例。
+              <button
+                className="textButton"
+                onClick={() => {
+                  update(backup);
+                  setBackup(null);
+                }}
+              >
+                撤销恢复
+              </button>
+            </p>
+          )}
+          <p className={styles.save} role="status">
+            {save}
           </p>
-        )}
-        <p className={styles.save} role="status">
-          {save}
-        </p>
+        </div>
       </section>
       <div className={styles.result}>
         <ScenePreview
@@ -228,25 +249,30 @@ function GraphicsWorkbench({
           label={mode === "three" ? "Three.js 场景" : "WebGL 2 场景"}
         />
         <div className={styles.output}>
-          <strong>运行输出</strong>
+          <div className={styles.outputHeading}>
+            <strong><Terminal size={14} />运行输出</strong>
+            <button
+              className="button secondary small"
+              onClick={() =>
+                assistant.current?.ask(
+                  "请根据当前实时图形代码和报错，解释渲染原理并提示我下一步如何调试。",
+                )
+              }
+            >
+              <Sparkles size={14} />问 AI 看画面代码
+            </button>
+          </div>
           <pre role="log" aria-label="图形运行输出">
             {state.output || "运行后在这里查看 report() 输出。"}
           </pre>
-          <button
-            className="button secondary small"
-            onClick={() =>
-              assistant.current?.ask(
-                "请根据当前实时图形代码和报错，解释渲染原理并提示我下一步如何调试。",
-              )
-            }
-          >
-            <Sparkles size={14} />问 AI 看画面代码
-          </button>
         </div>
       </div>
       <section className={styles.theory}>
-        <h2>从能画出来，到理解为什么。</h2>
-        <div>
+        <div className={styles.theoryHeading}>
+          <div><BookOpen size={18} /><h2>理解画面背后的原理</h2></div>
+          <span>三个关键概念，连接代码与图形。</span>
+        </div>
+        <div className={styles.theoryGrid}>
           <article>
             <span>01 / PIPELINE</span>
             <h3>
@@ -280,7 +306,7 @@ function GraphicsWorkbench({
             </p>
           </article>
         </div>
-        <p>
+        <p className={styles.runtimeNote}>
           工作台提供 THREE、canvas、width、height、pointer、onFrame 和
           report。Worker 中没有 document，不能直接粘贴依赖 DOM 或 npm import
           的完整网页；下载后按项目结构集成。

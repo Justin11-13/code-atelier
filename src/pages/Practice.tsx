@@ -380,7 +380,7 @@ function PracticeDetail({
         </p>
       </header>
       <div className={styles.detailGrid}>
-        <div className={styles.reading}>
+        <div className={styles.reading} role="region" aria-label="进阶题任务与理论" tabIndex={0}>
           <section className={styles.paper}>
             <span className={styles.sectionLabel}>01 / 理解任务</span>
             <h2>这次要交付什么</h2>
@@ -519,7 +519,7 @@ function PracticeDetail({
             </div>
           </section>
         </div>
-        <aside className={styles.practiceAside}>
+        <aside className={styles.practiceAside} aria-label="进阶题实现与自测">
           {question.starter ? (
             <section className={styles.codeCard}>
               <header>

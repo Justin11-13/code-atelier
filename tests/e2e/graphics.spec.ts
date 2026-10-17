@@ -1,10 +1,49 @@
 import { expect, test, type Page } from "@playwright/test";
 import { graphicsExamples } from "../../src/content/graphics";
+test("live edits preserve animation time, quality changes reuse the worker, and hidden tabs do not falsely time out", async ({page}) => {
+  await page.addInitScript(() => { const Original=window.Worker; (window as unknown as {sceneWorkers:number}).sceneWorkers=0; window.Worker=class extends Original { constructor(url:string|URL,options?:WorkerOptions) {super(url,options);if(String(url).includes("three.worker"))(window as unknown as {sceneWorkers:number}).sceneWorkers++;} }; });
+  await page.goto("/lab/graphics"); const input=await editor(page);
+  const source=`const waitUntil=performance.now()+350;while(performance.now()<waitUntil){};const register=onFrame;onFrame=(callback)=>{let first=true;register((time)=>{if(first){report('START '+time);report('EPOCH '+(performance.timeOrigin+performance.now()-time*1000));first=false;}callback(time);});};\n`+graphicsExamples.three;
+  await input.fill(source); await page.getByRole("switch",{name:"实时预览",exact:true}).check();
+  const preview=page.getByRole("region",{name:"实时图形预览",exact:true}); await expect(preview).toHaveAttribute("data-phase","running");
+  await expect(page.getByLabel("渲染流畅度",{exact:true})).toContainText("FPS");
+  const workers=await page.evaluate(() => (window as unknown as {sceneWorkers:number}).sceneWorkers);
+  const epoch=Number((await page.getByRole("log",{name:"图形运行输出"}).textContent())?.split("EPOCH ")[1]?.split("\n")[0]);
+  const canvas=page.getByLabel("Three.js 场景",{exact:true}); const width=await canvas.evaluate((node:HTMLCanvasElement)=>node.width);
+  await page.getByLabel("渲染画质",{exact:true}).selectOption("0.75");
+  await expect.poll(()=>canvas.evaluate((node:HTMLCanvasElement)=>node.width)).toBeLessThan(width);
+  expect(await page.evaluate(() => (window as unknown as {sceneWorkers:number}).sceneWorkers)).toBe(workers);
+  await input.fill(source.replace("#85c1ff","#ee84c0"));
+  await expect.poll(async()=>{const output=await page.getByRole("log",{name:"图形运行输出"}).textContent();return Number(output?.split("START ")[1]?.split("\n")[0]??0);}).toBeGreaterThan(1);
+  const updatedEpoch=Number((await page.getByRole("log",{name:"图形运行输出"}).textContent())?.split("EPOCH ")[1]?.split("\n")[0]);
+  expect(Math.abs(updatedEpoch-epoch)).toBeLessThan(120);
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{value:"hidden",configurable:true});document.dispatchEvent(new Event("visibilitychange"));});
+  await page.waitForTimeout(4500);
+  await expect(preview).toHaveAttribute("data-phase","running");
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{value:"visible",configurable:true});document.dispatchEvent(new Event("visibilitychange"));});
+  await expect(page.getByLabel("渲染流畅度",{exact:true})).toContainText("FPS");
+});
 async function editor(page: Page) {
   await expect(page.locator(".editorMode")).toBeVisible();
   await page.getByRole("button", { name: "纯文本模式", exact: true }).click();
   return page.getByRole("textbox", { name: "图形代码编辑器", exact: true });
 }
+test("resize and quality changes received before the graphics worker is ready are applied to its first scene", async ({page}) => {
+  await page.goto("/lab/graphics");
+  const result=await page.evaluate(async()=>{
+    const adapterPath="/src/runners/adapter.ts";
+    const {WorkerRunner}=await import(/* @vite-ignore */ adapterPath);
+    const canvas=document.createElement("canvas"); document.querySelector("main")!.appendChild(canvas);
+    const runner=new WorkerRunner("three");
+    try {
+      const running=runner.run({code:"const gl=canvas.getContext('webgl2');let first=true;onFrame(()=>{gl.clear(gl.COLOR_BUFFER_BIT);if(first){report(canvas.width+'x'+canvas.height);first=false;}});",stdin:"",baseURL:location.origin+"/",width:640,height:400,canvas:canvas.transferControlToOffscreen()});
+      runner.resize(333,222);
+      runner.quality(0.75);
+      return await running;
+    } finally {runner.stop();canvas.remove();}
+  });
+  expect(result.status).toBe("success"); expect(result.stdout.trim()).toBe("250x167");
+});
 test("Three.js live edits swap only successful scenes, retain the previous canvas on errors, stop and restart", async ({
   page,
 }) => {

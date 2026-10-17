@@ -21,6 +21,8 @@ import {
   ArrowDown,
   PanelRightOpen,
   PanelRightClose,
+  Move,
+  Camera,
 } from "lucide-react";
 import type { LearningTrack, Lesson } from "../content/types";
 import type {
@@ -35,6 +37,13 @@ import styles from "../styles/Assistant.module.css";
 import { AssistantAnswer } from "./AssistantAnswer";
 import { useMediaQuery } from "./useMediaQuery";
 import { AssistantContextPreview } from "./AssistantContextPreview";
+import { readPageContext } from "../assistant/page-context";
+import { capturePageScreenshot } from "../assistant/screenshot";
+import type { PageScreenshot } from "../desktop";
+import { useFloatingWindow } from "./useFloatingWindow";
+import { BackendRecovery } from "./BackendRecovery";
+import { readEditorContext } from "../assistant/editor-context";
+import { AssistantLauncher } from "./AssistantLauncher";
 
 export interface AssistantHandle {
   ask: (question: string) => void;
@@ -73,9 +82,9 @@ export function LessonAssistant({
   onDockChange,
   contextLabel,
 }: {
-  lesson: Lesson;
-  track: LearningTrack;
-  playground: React.RefObject<PlaygroundHandle | null>;
+  lesson?: Lesson;
+  track?: LearningTrack;
+  playground?: React.RefObject<PlaygroundHandle | null>;
   ref?: Ref<AssistantHandle>;
   onDockChange?: (docked: boolean) => void;
   contextLabel?: string;
@@ -85,20 +94,29 @@ export function LessonAssistant({
   const [connection, setConnection] = useState<Connection | null>(null);
   const [provider, setProvider] = useState<AssistantProvider>("codex");
   const [model, setModel] = useState("");
+  const modelCatalog = connection?.providers.find((item) => item.id === provider);
+  const models = modelCatalog?.models ?? [];
   const [saving, setSaving] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [question, setQuestion] = useState("");
   const [includeCode, setIncludeCode] = useState(true);
   const [includeOutput, setIncludeOutput] = useState(true);
+  const [includePage, setIncludePage] = useState(true);
+  const [includeScreenshot, setIncludeScreenshot] = useState(false);
+  const [screenshot, setScreenshot] = useState<PageScreenshot | null>(null);
+  const [capturing, setCapturing] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const wide = useMediaQuery("(min-width: 1280px)");
   const [dockPreference, setDockPreference] = useState(
-    () => localStorage.getItem("atelier-assistant-docked") === "true",
+    () => { try { return localStorage.getItem("atelier-assistant-docked") === "true"; } catch { return false; } },
   );
   const docked = open && wide && dockPreference;
+  const canFloat = useMediaQuery("(min-width: 761px)");
+  const floatMode = canFloat && !(wide && dockPreference);
+  const floating = open && floatMode;
   const openRef = useRef(open);
   useEffect(() => {
     openRef.current = open;
@@ -118,18 +136,28 @@ export function LessonAssistant({
   } | null>(null);
   const controller = useRef<AbortController | null>(null);
   const generation = useRef(0);
+  const visible = usePresence(open);
   const dialog = useRef<HTMLElement>(null);
+  const { reset: resetFloatingWindow, ...floatingHandlers } = useFloatingWindow(dialog, visible && floatMode);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const visible = usePresence(open);
   const close = useCallback(() => {
     setOpen(false);
     requestAnimationFrame(() =>
       trigger.current?.focus({ preventScroll: true }),
     );
   }, []);
-  useDialogFocus(open && !docked, dialog, trigger, close);
+  useDialogFocus(open && !docked && !floating, dialog, trigger, close);
+  useEffect(() => { if (floating) input.current?.focus({ preventScroll: true }); }, [floating]);
+  useEffect(() => {
+    if (!docked && !floating) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); close(); }
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [docked, floating, close]);
   useEffect(() => {
     onDockChange?.(docked);
     return () => onDockChange?.(false);
@@ -191,13 +219,14 @@ export function LessonAssistant({
     }
   }, [open, messages, busy, settings]);
   function captureContext(fullPreview = false): AssistantContext {
-    const snapshot = playground.current?.getContext();
+    const snapshot = playground?.current?.getContext() ?? readEditorContext();
     return {
       lesson:
         contextLabel ??
-        `${track.name} · 第 ${lesson.number} 课 · ${lesson.title}`,
-      explanation: lesson.explanation.join("\n").slice(0, 6000),
-      exercise: lesson.exercise.prompt.slice(0, 3000),
+        (lesson && track ? `${track.name} · 第 ${lesson.number} 课 · ${lesson.title}` : document.title),
+      explanation: lesson?.explanation.join("\n").slice(0, 6000) ?? "结合当前页面帮助学习者理解编程内容。",
+      exercise: lesson?.exercise.prompt.slice(0, 3000) ?? "解释当前页面内容并提供可执行的学习建议。",
+      ...((includePage || fullPreview) ? readPageContext() : {}),
       ...(question ? { question: question.slice(0, 6000) } : {}),
       ...((includeCode || fullPreview) && snapshot
         ? {
@@ -215,13 +244,22 @@ export function LessonAssistant({
         : {}),
     };
   }
+  async function reconnect(restarted = false) {
+    let value = await api<Connection>("config", undefined, AbortSignal.timeout(10000));
+    if (restarted && connection?.configured && value.providers.some((item) => item.id === connection.provider && item.installed)) value = await api<Connection>("config", { provider: connection.provider, model: connection.model });
+    setConnection(value); setProvider(value.provider); setModel(value.model); setError("");
+  }
+  async function previewScreenshot() {
+    if (capturing || busy) return;
+    setCapturing(true); setError("");
+    try { setScreenshot(await capturePageScreenshot()); }
+    catch { setError("截图失败。请先运行画布再试，或关闭截图选项发送文字和代码。"); }
+    finally { setCapturing(false); }
+  }
   async function submit(retry = false) {
-    if (busy || !connection?.configured || (!retry && !prompt.trim())) return;
-    const next =
-      retry && pending.current
-        ? pending.current
-        : {
-            messages: [
+    if (busy || capturing || !connection?.configured || (!retry && !prompt.trim())) return;
+    const next = {
+            messages: retry && pending.current ? pending.current.messages : [
               ...messages,
               { role: "user" as const, content: prompt.trim() },
             ],
@@ -240,6 +278,11 @@ export function LessonAssistant({
     controller.current = new AbortController();
     const token = ++generation.current;
     try {
+      if (includeScreenshot) {
+        const image = await capturePageScreenshot();
+        if (token !== generation.current) return;
+        next.context.screenshot = image; setScreenshot(image);
+      }
       // Bound history independently from the visible conversation, preserving the latest question.
       let budget = 24000;
       const history: Message[] = [];
@@ -291,38 +334,29 @@ export function LessonAssistant({
   }
   return (
     <>
-      <button
-        ref={trigger}
-        className={styles.launcher}
-        aria-label="打开 AI 助教"
-        aria-haspopup="dialog"
-        data-open={open}
-        onClick={() => {
+      <AssistantLauncher
+        buttonRef={trigger}
+        open={open}
+        busy={busy}
+        unread={unread}
+        onOpen={() => {
           setOpen(true);
           setSettings(false);
           setUnread(false);
         }}
-      >
-        {busy ? (
-          <LoaderCircle size={19} className={styles.spinner} />
-        ) : (
-          <Sparkles size={19} />
-        )}
-        <span>问 AI</span>
-        <span className={styles.launcherHint}>
-          {busy ? "正在回答" : unread ? "回答已就绪" : "不懂就问"}
-        </span>
-      </button>
+      />
       {visible &&
         createPortal(
           <div
             className={styles.layer}
             data-closing={!open}
-            data-docked={docked}
+            data-docked={wide && dockPreference}
+            data-floating={floatMode}
+            data-assistant-root
             inert={!open}
             aria-hidden={!open}
           >
-            {!docked && (
+            {!docked && !floating && (
               <button
                 className={styles.backdrop}
                 aria-label="关闭 AI 助教"
@@ -333,28 +367,29 @@ export function LessonAssistant({
               ref={dialog}
               className={styles.panel}
               role="dialog"
-              aria-modal={docked ? undefined : true}
+              aria-modal={docked || floating ? undefined : true}
               aria-labelledby="assistant-title"
               onKeyDown={(event) => {
-                if (docked && event.key === "Escape") {
+                if ((docked || floating) && event.key === "Escape") {
                   event.preventDefault();
                   event.stopPropagation();
                   close();
                 }
               }}
             >
-              <header className={styles.header}>
+              <header className={styles.header} {...floatingHandlers} tabIndex={floating ? 0 : undefined} role={floating ? "group" : undefined} aria-label={floating ? "拖动助教窗口，方向键移动" : undefined}>
                 <span className={styles.emblem}>
                   <Sparkles size={22} />
                 </span>
                 <div>
-                  <h2 id="assistant-title">课内 AI 助教</h2>
+                  <h2 id="assistant-title">{lesson ? "课内 AI 助教" : "页面 AI 助教"}</h2>
                   <p>
                     {connection?.configured
                       ? `${connection.provider === "codex" ? "Codex CLI" : "Claude Code CLI"} · ${connection.model || "默认模型"}`
                       : "把问题留在学习现场"}
                   </p>
                 </div>
+                {floating && <button className="iconButton" aria-label="重置助教窗口位置" title="拖动标题栏移动；方向键微调；点击回到右侧" onClick={resetFloatingWindow}><Move size={16} /></button>}
                 <button
                   className="iconButton"
                   aria-label="模型连接设置"
@@ -376,10 +411,10 @@ export function LessonAssistant({
                     onClick={() => {
                       const next = !dockPreference;
                       setDockPreference(next);
-                      localStorage.setItem(
+                      try { localStorage.setItem(
                         "atelier-assistant-docked",
                         String(next),
-                      );
+                      ); } catch { /* Layout preferences are optional when storage is unavailable. */ }
                       requestAnimationFrame(() =>
                         dialog.current
                           ?.querySelector<HTMLButtonElement>(
@@ -407,9 +442,9 @@ export function LessonAssistant({
                 </button>
               </header>
               <div className={styles.lessonLabel}>
-                {track.name}
+                {track?.name ?? "当前页面"}
                 <span>
-                  {contextLabel ?? `第 ${lesson.number} 课 · ${lesson.title}`}
+                  {contextLabel ?? (lesson ? `第 ${lesson.number} 课 · ${lesson.title}` : document.title)}
                 </span>
               </div>
               <div className={styles.scrollArea}>
@@ -494,15 +529,18 @@ export function LessonAssistant({
                         ))}
                       </div>
                       <label>
-                        模型 ID（可选）
-                        <input
+                        模型
+                        <select
                           value={model}
-                          maxLength={120}
                           onChange={(event) => setModel(event.target.value)}
-                          placeholder="留空使用 CLI 默认模型"
-                          autoComplete="off"
-                        />
+                          aria-describedby="assistant-model-source"
+                        >
+                          <option value="">CLI 默认模型</option>
+                          {models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                          {model && !models.some((item) => item.id === model) && <option value={model}>当前配置 · {model}</option>}
+                        </select>
                       </label>
+                      <small id="assistant-model-source">{modelCatalog?.modelSource === "local-cache" ? "型号来自本机 Codex 缓存。" : modelCatalog?.modelSource === "cli-aliases" ? "使用 Claude CLI 模型别名。" : "未读取到模型列表，可使用 CLI 默认模型。"}实际可用性以当前 CLI 账号为准。</small>
                       <small>
                         首次使用请先在终端登录：
                         {provider === "codex"
@@ -510,6 +548,7 @@ export function LessonAssistant({
                           : "claude auth login"}
                         。安装检测不代表登录和额度可用，发送时会显示具体错误。助教请求在独立工作目录中运行，不修改你的课程或项目。
                       </small>
+                      <BackendRecovery reconnect={reconnect} disabled={busy} />
                       <button className="button" disabled={saving}>
                         {saving ? (
                           <LoaderCircle size={16} className={styles.spinner} />
@@ -632,6 +671,7 @@ export function LessonAssistant({
                   {error && (
                     <div className={styles.error} role="alert">
                       {error}
+                      <BackendRecovery reconnect={reconnect} disabled={busy} />
                       {pending.current && !busy && !settings && (
                         <button onClick={() => void submit(true)}>
                           重试上一问题
@@ -676,7 +716,14 @@ export function LessonAssistant({
                     includeOutput={includeOutput}
                     onCodeChange={setIncludeCode}
                     onOutputChange={setIncludeOutput}
+                    includePage={includePage}
+                    onPageChange={setIncludePage}
                   />
+                  <div className={styles.captureControls}>
+                    <label><input type="checkbox" checked={includeScreenshot} onChange={(event) => setIncludeScreenshot(event.target.checked)} disabled={busy || capturing} />发送时自动截图</label>
+                    <button type="button" disabled={busy || capturing} onClick={() => { void previewScreenshot(); }}><Camera size={13} />{capturing ? "正在截图…" : "截图预览"}</button>
+                  </div>
+                  {screenshot && <details className={styles.screenshotPreview}><summary>查看页面截图 · {screenshot.width}×{screenshot.height} · {new Date(screenshot.capturedAt).toLocaleTimeString()}</summary><img src={screenshot.dataUrl} alt="当前 App 页面截图预览" /><p>截图仅在勾选后随问题发送；助手窗口与笔记输入会隐藏。发送时重新截取当前画面。</p><button type="button" onClick={() => setScreenshot(null)}>移除预览</button></details>}
                   <div className={styles.inputBox}>
                     <textarea
                       ref={input}
@@ -691,6 +738,7 @@ export function LessonAssistant({
                         if (
                           event.key === "Enter" &&
                           !busy &&
+                          !capturing &&
                           !event.shiftKey &&
                           !event.nativeEvent.isComposing &&
                           event.keyCode !== 229
@@ -705,7 +753,7 @@ export function LessonAssistant({
                       className={styles.send}
                       aria-label={busy ? "停止 AI 回答" : "发送问题"}
                       disabled={
-                        !busy && (!connection?.configured || !prompt.trim())
+                        capturing || (!busy && (!connection?.configured || !prompt.trim()))
                       }
                       onClick={() => (busy ? stop() : void submit())}
                     >
@@ -717,7 +765,7 @@ export function LessonAssistant({
                       ? `由 ${connection.provider === "codex" ? "Codex" : "Claude Code"} CLI 发送至其模型服务 · 使用其账号额度`
                       : "Enter 发送 · Shift+Enter 换行"}
                     <br />
-                    当前课对话仅存内存 · AI 回答需结合运行结果判断
+                    当前页对话仅存内存 · AI 回答需结合运行结果判断
                   </small>
                 </footer>
               )}

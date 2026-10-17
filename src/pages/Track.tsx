@@ -201,12 +201,14 @@ export function TrackPage() {
               <section
                 key={level}
                 id={index === 0 ? "path-foundation" : "path-advanced"}
+                tabIndex={-1}
+                aria-labelledby={`path-${index === 0 ? "foundation" : "advanced"}-title`}
                 className={styles.module}
               >
                 <header className={styles.moduleHeading}>
                   <span className={styles.moduleNumber}>0{index + 1}</span>
                   <div>
-                    <h2>
+                    <h2 id={`path-${index === 0 ? "foundation" : "advanced"}-title`}>
                       {level === "基础"
                         ? "建立扎实的基础"
                         : "连接概念，走向进阶"}
@@ -266,10 +268,15 @@ export function TrackPage() {
             );
           })}
         </div>
-        <aside id="path-projects" className={styles.projects}>
+        <section
+          id="path-projects"
+          className={styles.projects}
+          tabIndex={-1}
+          aria-labelledby="path-projects-title"
+        >
           <div className={styles.projectHeading}>
             <span className={styles.eyebrow}>BUILD SOMETHING REAL</span>
-            <h2>让知识，变成作品。</h2>
+            <h2 id="path-projects-title">让知识，变成作品。</h2>
             <p>先跟随引导，再独立完成。把学到的每个概念，连接起来。</p>
           </div>
           <div className={styles.projectList}>
@@ -314,7 +321,9 @@ export function TrackPage() {
                         `${project.steps.length} 个步骤 · 完整参考实现`
                       )}
                     </span>
-                    <ArrowRight size={14} />
+                    <span className={styles.projectOpen}>
+                      查看项目 <ArrowRight size={14} />
+                    </span>
                   </div>
                 </Link>
               );
@@ -323,16 +332,14 @@ export function TrackPage() {
           <div className={styles.studyNote}>
             <BookOpen size={16} />
             <p>
-              不用等到全部学完。
-              <br />
-              随时打开一课，继续你的探索。
+              不用等到全部学完。随时打开一课，继续你的探索。
             </p>
             <Link to={`/learn/${track.id}/${next?.number ?? 1}`}>
               去动手试试
               <ExternalLink size={12} />
             </Link>
           </div>
-        </aside>
+        </section>
       </div>
     </div>
   );

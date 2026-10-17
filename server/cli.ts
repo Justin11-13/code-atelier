@@ -133,12 +133,15 @@ export function cliArguments(
   provider: CliProvider,
   model: string,
   instruction: string,
+  imagePath?: string,
+  imageInput = false,
 ): string[] {
   if (provider === "claude")
     return [
       "--print",
       "--output-format",
-      "json",
+      imageInput ? "stream-json" : "json",
+      ...(imageInput ? ["--input-format", "stream-json", "--verbose"] : []),
       "--no-session-persistence",
       "--safe-mode",
       "--tools",
@@ -186,6 +189,7 @@ export function cliArguments(
     "-c",
     "developer_instructions=" + JSON.stringify(instruction),
     ...(model ? ["--model", model] : []),
+    ...(imagePath ? ["--image", imagePath, "--"] : []),
     "-",
   ];
 }
@@ -195,7 +199,10 @@ export function parseCliAnswer(
 ): { answer: string; truncated: boolean } {
   let answer = "";
   if (provider === "claude") {
-    const data = JSON.parse(output);
+    let data;
+    try { data = JSON.parse(output); }
+    catch { data = output.split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line)).reverse().find((event) => event.type === "result"); }
+    if (!data) throw new Error("CLI_EMPTY_ANSWER");
     if (data.is_error) throw new Error("CLI_REPORTED_ERROR");
     answer = data.result;
   } else {

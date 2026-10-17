@@ -64,7 +64,8 @@ try {
   await expect(
     page.locator('#lesson-reading code[data-highlighted="true"]').first(),
   ).toBeVisible();
-  await page.getByRole("button", { name: "切换深色主题", exact: true }).click();
+  if (await page.locator("html").getAttribute("data-theme") !== "dark")
+    await page.getByRole("button", { name: "切换深色主题", exact: true }).click();
   await expect(page.locator(".monaco-editor").first()).toHaveCSS(
     "background-color",
     "rgb(20, 20, 20)",

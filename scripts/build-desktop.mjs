@@ -42,6 +42,9 @@ await build({
   },
 });
 await cp(join(root, "dist"), join(staging, "web"), { recursive: true });
+await build({ configFile: false, publicDir: false, root, build: { ssr: join(root, "desktop/preload.ts"), outDir: staging, emptyOutDir: false, target: "node24", rolldownOptions: { external: ["electron"], output: { format: "cjs", entryFileNames: "preload.cjs" } } } });
+await copyFile(join(root, "desktop/recovery.html"), join(staging, "recovery.html"));
+await copyFile(join(root, "desktop/recovery.js"), join(staging, "recovery.js"));
 await copyFile(join(root, "public/favicon.ico"), join(staging, "favicon.ico"));
 await writeFile(
   join(staging, "package.json"),

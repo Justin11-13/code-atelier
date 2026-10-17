@@ -1,7 +1,7 @@
-import { app, BrowserWindow, dialog, Menu, shell } from "electron";
+import { app, BrowserWindow, dialog, Menu, shell, ipcMain } from "electron";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { startDesktopServer } from "./server";
 
 app.setName("Code Atelier");
@@ -10,9 +10,41 @@ const customData = app.commandLine.getSwitchValue("user-data-dir");
 if (customData) app.setPath("userData", resolve(customData));
 const data = app.getPath("userData");
 const here = dirname(fileURLToPath(import.meta.url));
+const portArg = Number(app.commandLine.getSwitchValue("atelier-port") || 5186);
+const port = Number.isInteger(portArg) && portArg >= 1024 && portArg <= 65535 ? portArg : 5186;
+const origin = `http://127.0.0.1:${port}`;
+const recoveryURL = pathToFileURL(join(here, "recovery.html")).href;
+let recoveryTarget = origin + "/";
 let window: BrowserWindow | undefined;
 let local: Awaited<ReturnType<typeof startDesktopServer>> | undefined;
 let exiting = false;
+let restarting: Promise<{ ready: boolean; origin: string }> | null = null;
+function restartBackend() {
+  if (restarting) return restarting;
+  restarting = (async () => {
+    await local?.close(); local = undefined;
+    local = await startDesktopServer({ directory: join(here, "web"), workspace: join(data, "tutor-workspace"), port });
+    if (window?.webContents.getURL() === recoveryURL) await window.loadURL(recoveryTarget);
+    await log("backend ready " + origin);
+    return { ready: true, origin };
+  })().finally(() => { restarting = null; });
+  return restarting;
+}
+function trusted(event: Electron.IpcMainInvokeEvent) {
+  const url = event.senderFrame?.url ?? "";
+  if (event.sender !== window?.webContents || event.senderFrame !== event.sender.mainFrame ||
+      !(url === recoveryURL || url.startsWith(origin + "/"))) throw new Error("Unsupported app frame");
+}
+ipcMain.handle("atelier:restart-backend", (event) => { trusted(event); return restartBackend(); });
+ipcMain.handle("atelier:capture-page", async (event) => {
+  trusted(event);
+  const captured = await event.sender.capturePage();
+  const size = captured.getSize();
+  const ratio = Math.min(1, 1440 / size.width, 1000 / size.height);
+  const image = ratio < 1 ? captured.resize({ width: Math.round(size.width * ratio), height: Math.round(size.height * ratio) }) : captured;
+  const value = image.getSize();
+  return { dataUrl: "data:image/jpeg;base64," + image.toJPEG(82).toString("base64"), ...value, capturedAt: new Date().toISOString() };
+});
 const log = async (message: string) => {
   await mkdir(data, { recursive: true });
   await appendFile(
@@ -31,7 +63,6 @@ function external(url: string) {
   }
 }
 async function openWindow() {
-  if (!local) return;
   let bounds = { width: 1440, height: 960, maximized: false };
   try {
     const saved = JSON.parse(await readFile(join(data, "window.json"), "utf8"));
@@ -54,6 +85,7 @@ async function openWindow() {
     backgroundColor: "#141414",
     autoHideMenuBar: true,
     webPreferences: {
+      preload: join(here, "preload.cjs"),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -62,12 +94,24 @@ async function openWindow() {
     },
   });
   const current = window;
+  let recoveryLoad: Promise<void> | undefined;
+  const showRecovery = () => {
+    if (current.isDestroyed()) return Promise.resolve();
+    recoveryLoad ??= current.loadFile(join(here, "recovery.html")).finally(() => { recoveryLoad = undefined; });
+    return recoveryLoad;
+  };
+  current.webContents.on("did-fail-load", (_event, code, description, url, mainFrame) => {
+    if (!mainFrame || code === -3 || !url.startsWith(origin + "/")) return;
+    recoveryTarget = url;
+    void log(`page load failed ${code} ${description}`);
+    void showRecovery().catch((error) => log(String(error)));
+  });
   current.webContents.setWindowOpenHandler(({ url }) => {
     external(url);
     return { action: "deny" };
   });
   current.webContents.on("will-navigate", (event, url) => {
-    if (new URL(url).origin !== local?.origin) {
+    if (new URL(url).origin !== origin) {
       event.preventDefault();
       external(url);
     }
@@ -103,16 +147,18 @@ async function openWindow() {
   current.on("closed", () => {
     window = undefined;
   });
-  await current.loadURL(local.origin + "/").catch((error: unknown) => {
+  if (!local) { await showRecovery(); return; }
+  await current.loadURL(origin + "/").catch(async (error: unknown) => {
     // A deliberate navigation can supersede the first load after the window is shown.
     if (
       error instanceof Error &&
       error.message.includes("ERR_ABORTED") &&
       !current.isDestroyed() &&
-      current.webContents.getURL().startsWith(local!.origin + "/")
+        current.webContents.getURL().startsWith(origin + "/")
     )
       return;
-    throw error;
+    await log(String(error));
+    await showRecovery();
   });
 }
 if (!app.requestSingleInstanceLock()) {
@@ -137,10 +183,7 @@ if (!app.requestSingleInstanceLock()) {
     .then(async () => {
       await mkdir(join(data, "tutor-workspace"), { recursive: true });
       Menu.setApplicationMenu(null);
-      local = await startDesktopServer({
-        directory: join(here, "web"),
-        workspace: join(data, "tutor-workspace"),
-      });
+      await restartBackend().catch(async (error) => { await log(String(error)); });
       await openWindow();
     })
     .catch(async (error) => {

@@ -507,7 +507,7 @@ export function LibraryPage() {
                   )}
                 </div>
                 <h2>{l.title}</h2>
-                <p className={study.notePreview}>
+                <p className={study.notePreview} data-assistant-private>
                   {data.lessons[l.id].notes?.trim()
                     ? data.lessons[l.id].notes!.slice(0, 220) +
                       (data.lessons[l.id].notes!.length > 220 ? "…" : "")
@@ -553,11 +553,27 @@ export function LibraryPage() {
   );
 }
 export function SettingsPage() {
-  const { data, importData } = useStore();
+  const { data, importData, saveStatus, error: storageError } = useStore();
   const [incoming, setIncoming] = useState<LearningData | null>(null);
   const [fileName, setFileName] = useState("");
   const [notice, setNotice] = useState("");
   const readGeneration = useRef(0);
+  const pendingImport = useRef<{ generation: number; before: LearningData } | null>(null);
+  useEffect(() => {
+    const pending = pendingImport.current;
+    if (!pending) return;
+    if (pending.generation !== readGeneration.current) { pendingImport.current = null; return; }
+    // importData updates memory first; only the transaction's saved state proves
+    // that a full navigation can safely read the newly merged records back.
+    if (data === pending.before) return;
+    if (saveStatus === "error" || storageError) {
+      pendingImport.current = null;
+      setNotice("保存失败，合并记录仍在当前页面内存中。请先导出 JSON 备份，不要刷新或关闭页面。");
+    } else if (saveStatus === "saved") {
+      pendingImport.current = null;
+      setNotice("导入完成，冲突记录已保留本机版本。");
+    }
+  }, [data, saveStatus, storageError]);
   async function read(file: File | undefined) {
     const generation = ++readGeneration.current;
     setIncoming(null);
@@ -602,20 +618,22 @@ export function SettingsPage() {
             <span>{Object.keys(data.projects).length} 条项目记录</span>
             <span>{Object.keys(data.practice ?? {}).length} 条进阶训练</span>
           </div>
-          <button
-            className="button"
-            onClick={() => {
-              download(
-                `code-atelier-${new Date().toISOString().slice(0, 10)}.json`,
-                JSON.stringify(data, null, 2),
-                "application/json",
-              );
-              setNotice("已生成学习数据备份。");
-            }}
-          >
-            <Download size={16} />
-            导出 JSON 备份
-          </button>
+          <div className={study.settingsActions}>
+            <button
+              className="button"
+              onClick={() => {
+                download(
+                  `code-atelier-${new Date().toISOString().slice(0, 10)}.json`,
+                  JSON.stringify(data, null, 2),
+                  "application/json",
+                );
+                setNotice("已生成学习数据备份。");
+              }}
+            >
+              <Download size={16} />
+              导出 JSON 备份
+            </button>
+          </div>
         </section>
         <section className={`${styles.panel} ${study.settingsCard}`}>
           <Upload size={26} />
@@ -623,74 +641,82 @@ export function SettingsPage() {
           <p>
             先校验文件并显示预览。已有本机记录优先，导入不会覆盖本机草稿或笔记。
           </p>
-          <label className="button secondary">
-            选择备份文件
-            <input
-              aria-label="导入学习数据"
-              type="file"
-              accept="application/json,.json"
-              onChange={(e) => {
-                void read(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          {incoming && (
-            <div className={`${styles.importPreview} ${study.importPreview}`}>
-              <span className={study.smallLabel}>READY TO MERGE</span>
-              <h3>导入预览</h3>
-              <p className={study.fileName}>{fileName}</p>
-              <p>
-                {Object.keys(incoming.lessons).length} 条课程 ·{" "}
-                {Object.keys(incoming.projects).length} 条项目 · {conflicts}{" "}
-                条冲突保留本机
-              </p>
-              <p>
-                {Object.keys(incoming.practice ?? {}).length}{" "}
-                条进阶训练记录，包含作答、代码与自评；合并时同样保留已有本机记录。
-              </p>
-              <DataSnapshot data={incoming} label="备份文件记录概览" />
-              <p>
-                将新增{" "}
-                {
-                  Object.keys(incoming.lessons).filter(
-                    (id) => !data.lessons[id],
-                  ).length
-                }{" "}
-                条课程记录、
-                {
-                  Object.keys(incoming.projects).filter(
-                    (id) => !data.projects[id],
-                  ).length
-                }{" "}
-                条项目记录。已有记录按整条保留本机版本。
-              </p>
-              <div className={study.importActions}>
-                <button
-                  className="button"
-                  onClick={() => {
+          <div className={study.settingsActions}>
+            <label className="button secondary">
+              选择备份文件
+              <input
+                aria-label="导入学习数据"
+                type="file"
+                accept="application/json,.json"
+                onChange={(e) => {
+                  void read(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+        </section>
+        {incoming && (
+          <div className={`${styles.importPreview} ${study.importPreview}`}>
+            <span className={study.smallLabel}>READY TO MERGE</span>
+            <h3>导入预览</h3>
+            <p className={study.fileName}>{fileName}</p>
+            <p>
+              {Object.keys(incoming.lessons).length} 条课程 ·{" "}
+              {Object.keys(incoming.projects).length} 条项目 · {conflicts}{" "}
+              条冲突保留本机
+            </p>
+            <p>
+              {Object.keys(incoming.practice ?? {}).length}{" "}
+              条进阶训练记录，包含作答、代码与自评；合并时同样保留已有本机记录。
+            </p>
+            <DataSnapshot data={incoming} label="备份文件记录概览" />
+            <p>
+              将新增{" "}
+              {
+                Object.keys(incoming.lessons).filter(
+                  (id) => !data.lessons[id],
+                ).length
+              }{" "}
+              条课程记录、
+              {
+                Object.keys(incoming.projects).filter(
+                  (id) => !data.projects[id],
+                ).length
+              }{" "}
+              条项目记录。已有记录按整条保留本机版本。
+            </p>
+            <div className={study.importActions}>
+              <button
+                className="button"
+                onClick={() => {
+                  pendingImport.current = { generation: readGeneration.current, before: data };
+                  setNotice("正在保存导入记录…请等待完成后再刷新页面。");
+                  try {
                     importData(incoming);
                     setIncoming(null);
-                    setNotice("导入完成，冲突记录已保留本机版本。");
-                  }}
-                >
-                  确认合并记录
-                </button>
-                <button
-                  className="button secondary"
-                  onClick={() => {
-                    ++readGeneration.current;
-                    setIncoming(null);
-                    setFileName("");
-                    setNotice("已取消导入，本机记录未改动。");
-                  }}
-                >
-                  取消导入
-                </button>
-              </div>
+                  } catch (error) {
+                    pendingImport.current = null;
+                    setNotice(`导入失败：${String(error)}`);
+                  }
+                }}
+              >
+                确认合并记录
+              </button>
+              <button
+                className="button secondary"
+                onClick={() => {
+                  ++readGeneration.current;
+                  setIncoming(null);
+                  setFileName("");
+                  setNotice("已取消导入，本机记录未改动。");
+                }}
+              >
+                取消导入
+              </button>
             </div>
-          )}
-        </section>
+          </div>
+        )}
       </div>
       {notice && (
         <p className={styles.notice} role="status">

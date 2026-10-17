@@ -1,5 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { mkdir, readFile, stat } from "node:fs/promises";
+import { resolve } from "node:path";
 import {
   createAssistantMiddleware,
   validateChat,
@@ -50,6 +52,7 @@ async function gateway(
   execute?: CliExecutor,
   timeoutMs?: number,
   missing = false,
+  cwd = process.cwd(),
 ) {
   const chatExecutor =
     execute ?? vi.fn<CliExecutor>().mockResolvedValue(result("codex"));
@@ -62,7 +65,8 @@ async function gateway(
     resolve: (provider) =>
       missing ? undefined : { file: provider, prefix: [] },
     timeoutMs,
-    cwd: process.cwd(),
+    cwd,
+    modelCatalog: async () => ({models:[],source:"none"}),
   });
   const server = createServer((request, response) =>
     middleware(request, response, () => {
@@ -96,6 +100,35 @@ async function gateway(
   };
 }
 describe("local CLI assistant gateway", () => {
+  const image = { dataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6itQAAAAASUVORK5CYII=", width: 1, height: 1, capturedAt: "2026-10-17T00:00:00.000Z" };
+  it("validates image size and MIME and discards extra screenshot fields", () => {
+    expect(() => validateChat({ ...chat, context: { ...context, screenshot: { ...image, dataUrl: "data:image/svg+xml;base64,AAAA" } } })).toThrow();
+    expect(() => validateChat({ ...chat, context: { ...context, screenshot: { ...image, width: 99999 } } })).toThrow();
+    expect(() => validateChat({ ...chat, context: { ...context, screenshot: { ...image, dataUrl: "data:image/png;base64,AAAA" } } })).toThrow();
+    expect(validateChat({ ...chat, context: { ...context, screenshot: { ...image, secret: "discard" } } }).context.screenshot).not.toHaveProperty("secret");
+  });
+  it("attaches a real image file to Codex while keeping stdin textual and removes the temporary file", async () => {
+    const cwd = resolve(".cache/assistant-image-tests"); await mkdir(cwd,{recursive:true});
+    let path="";
+    const execute: CliExecutor = async (_command,args,input) => {
+      path=args[args.indexOf("--image")+1];
+      expect((await readFile(path)).subarray(0,8).toString("hex")).toBe("89504e470d0a1a0a");
+      expect(JSON.parse(input).context).not.toHaveProperty("screenshot");
+      expect(args).toContain("read-only"); return result("codex");
+    };
+    const request = await gateway(execute,undefined,false,cwd);
+    expect((await request("chat",{...chat,context:{...context,screenshot:image}})).status).toBe(200);
+    await expect.poll(async () => { try { await stat(path);return false; } catch{return true;} }).toBe(true);
+  });
+  it("sends Claude vision blocks over stream-json with tools disabled and parses the final result", async () => {
+    const execute: CliExecutor = async (_command,args,input) => {
+      expect(args).toContain("--input-format"); expect(args[args.indexOf("--tools")+1]).toBe("");
+      const message=JSON.parse(input); expect(message.message.content[1]).toMatchObject({type:"image",source:{type:"base64",media_type:"image/png"}});
+      return {...result("claude"), stdout: JSON.stringify({type:"system"})+"\n"+JSON.stringify({type:"result",result:"截图说明",is_error:false})};
+    };
+    const request=await gateway(execute); await request("config",{provider:"claude",model:""});
+    expect((await request("chat",{...chat,context:{...context,screenshot:image}})).body.answer).toBe("截图说明");
+  });
   it("detects CLIs without making model calls or returning credentials", async () => {
     const execute = vi.fn<CliExecutor>();
     const request = await gateway(execute);
