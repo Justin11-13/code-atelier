@@ -25,7 +25,7 @@ export function useDraggableLauncher(button: RefObject<HTMLButtonElement | null>
   }
   function corner(): Position {
     const view = viewport(), margin = view.width <= 600 ? 16 : 28;
-    return clamp({ x: view.left + view.width - 58 - margin, y: view.top + view.height - 58 - margin });
+    return clamp({ x: view.left + view.width - 58 - margin, y: view.top + view.height - 58 - margin - 84 });
   }
   function paint() {
     const element = button.current;

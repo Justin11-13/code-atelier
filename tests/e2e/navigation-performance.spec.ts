@@ -8,13 +8,14 @@ test("internal navigation keeps the document and content frame without replaying
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "今天，学点新东西。" })).toBeVisible();
   const frame = await page.locator("main > div").elementHandle();
-  const sidebar = await page.locator("[data-workspace-sidebar]").elementHandle();
+  const navigation = await page.getByRole("navigation", { name: "主要导航" }).elementHandle();
   for (const href of ["/courses", "/compare", "/practice", "/library", "/settings"]) {
+    if (!["/courses", "/practice"].includes(href)) await page.getByRole("button", { name: "更多导航", exact: true }).click();
     await page.locator(`a[href="${href}"]`).first().click();
     await expect(page).toHaveURL(href);
     await expect(page.locator("main h1").first()).toBeVisible();
     expect(await frame!.evaluate(element => element.isConnected)).toBe(true);
-    expect(await sidebar!.evaluate(element => element.isConnected)).toBe(true);
+    expect(await navigation!.evaluate(element => element.isConnected)).toBe(true);
     expect(await page.locator("main > div").evaluate(element => getComputedStyle(element).opacity)).toBe("1");
     expect(await page.locator("main").evaluate(element => element.getAnimations({ subtree: true }).some(animation => /pageEnter|cardEnter/.test((animation as CSSAnimation).animationName ?? "")))).toBe(false);
   }
@@ -80,7 +81,8 @@ test("a failed lazy route recovers by navigating within the same document", asyn
   await page.goto("/");
   await page.getByRole("navigation", { name: "主要导航" }).getByRole("link", { name: "实时 3D 实验室" }).click();
   await expect(page.getByRole("heading", { name: "页面暂时未能载入。" })).toBeVisible();
-  await page.getByRole("navigation", { name: "主要导航" }).getByRole("link", { name: "跨语言对照" }).click();
+  await page.getByRole("button", { name: "更多导航", exact: true }).click();
+  await page.getByRole("dialog", { name: "更多导航", exact: true }).getByRole("link", { name: "跨语言对照" }).click();
   await expect(page.locator("main h1")).toBeVisible();
   await expect(page.getByRole("heading", { name: "页面暂时未能载入。" })).not.toBeVisible();
 });

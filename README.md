@@ -50,6 +50,8 @@ pnpm preview --port 5174
 
 ## 学习与运行
 
+全局采用顶部悬浮 header 与底部胶囊导航；概览、课程、题库和实验室可直接切换，「更多」提供对照、收藏与设置，并展示本机课程进度。课程、项目和路线页归属「课程」，进阶题归属「题库」。导航为 SPA 链接，保留文档和学习记录。悬浮表面为内容保留空间，适配手机安全区；更多面板支持 Escape、焦点循环和关闭后回到触发按钮。专注模式精简 header 与胶囊标签，课程目录仍按需打开。AI 悬浮球初始位置避开底部导航，拖动位置保持用户选择。
+
 - 12 条路线，每条 24 节课程、120 道理解题、两个完整参考项目。Python、PHP、JavaScript、C#、Three.js 为推荐入口；其余路线为 C、C++、Java、Visual Basic .NET、R、SQL、Rust。
 - 语言热度固定采用 [TIOBE 2026-10 前十](https://www.tiobe.com/tiobe-index/)，另加入 PHP 与 Three.js 专题；Three.js 是 JavaScript 3D 库。每条路线链接到相应官方资料。
 - Python 使用 Pyodide 的标准库环境。执行位于 module Worker，支持预置 stdin。浏览器可使用顶层 `await`，本地异步示例按课程说明改用 `asyncio.run`。本机文件系统与 Pyodide 的内存文件系统独立。
@@ -80,7 +82,7 @@ pnpm preview --port 5174
 
 ## Three.js / WebGL 实时渲染
 
-侧栏「实时 3D 实验室」打开 `/lab/graphics`；可切换 Three.js 场景与原生 WebGL 2 / GLSL。提供完整冰蓝模型与渐变三角形示例、编辑器、输出、源码下载、可撤销恢复、AI 代码求助，以及渲染管线、坐标和资源生命周期的 theory。两个引擎的草稿分别保存在当前 App 的 localStorage，刷新会恢复；实验室草稿不纳入学习记录 JSON，使用下载备份。
+底部导航「实验室」打开 `/lab/graphics`；可切换 Three.js 场景与原生 WebGL 2 / GLSL。提供完整冰蓝模型与渐变三角形示例、编辑器、输出、源码下载、可撤销恢复、AI 代码求助，以及渲染管线、坐标和资源生命周期的 theory。两个引擎的草稿分别保存在当前 App 的 localStorage，刷新会恢复；实验室草稿不纳入学习记录 JSON，使用下载备份。
 
 点击「运行场景」手动渲染，或打开「实时预览」：修改代码后停顿 800ms 自动重跑。新 Worker 首帧成功后才替换旧场景，语法、GLSL 编译或初始化错误时保留上个正常场景。停止会同时关闭自动更新、取消等待并释放 Worker；离开页面也会释放。预览支持指针、窗口缩放与全屏。所有 Three.js 课程工作台共用同一实时画布。
 

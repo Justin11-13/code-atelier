@@ -75,7 +75,8 @@ test("library notes remain visible to the learner but are excluded from automati
   await mock(page,(body)=>{sent=body;}); await page.goto("/learn/python/1");
   await page.getByRole("textbox",{name:"课程笔记",exact:true}).fill("PRIVATE_LIBRARY_NOTE_9427");
   await expect(page.getByText(/已保存在本机 · 25 字/)).toBeVisible();
-  await page.getByRole("link",{name:"我的收藏与笔记",exact:true}).click();
+  await page.getByRole("button",{name:"更多导航",exact:true}).click();
+  await page.getByRole("dialog",{name:"更多导航",exact:true}).getByRole("link",{name:"我的收藏与笔记",exact:true}).click();
   await expect(page.getByText("PRIVATE_LIBRARY_NOTE_9427",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:"打开 AI 助教"}).click();
   await page.getByRole("textbox",{name:"向 AI 助教提问"}).fill("我可以怎样整理学习记录？");

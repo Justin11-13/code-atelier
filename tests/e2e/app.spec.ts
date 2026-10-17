@@ -462,26 +462,11 @@ for (const viewport of [
       fullPage: true,
       animations: "disabled",
     });
-    if (viewport.width <= 760) {
-      await page.getByRole("button", { name: "打开导航" }).click();
-      await expect(
-        page.getByRole("navigation", { name: "主要导航" }),
-      ).toBeVisible();
-      await page
-        .getByRole("button", { name: "关闭导航", exact: true })
-        .last()
-        .click();
-      await expect(
-        page.getByRole("navigation", { name: "主要导航" }),
-      ).not.toBeVisible();
-    } else {
-      await expect(
-        page.getByRole("button", { name: "关闭导航", exact: true }),
-      ).not.toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "打开导航" }),
-      ).not.toBeVisible();
-    }
+    const navigation = page.getByRole("navigation", { name: "主要导航" });
+    await expect(navigation).toBeVisible();
+    await expect(navigation.getByRole("link")).toHaveCount(4);
+    await expect(navigation.getByRole("button", { name: "更多导航", exact: true })).toBeVisible();
+    await expect(page.locator("[data-workspace-sidebar]")).toHaveCount(0);
   });
 }
 test("all browser lesson examples, related examples and reference solutions run with real runtimes", async ({

@@ -66,7 +66,10 @@ test("short desktop windows retain usable scroll panes and mobile restores its n
   const reading = page.locator("#lesson-reading");
   const code = page.locator("#lesson-code");
   await expect(page.locator(".editorMode")).toBeVisible();
-  expect((await reading.boundingBox())!.height).toBeGreaterThanOrEqual(400);
+  expect((await reading.boundingBox())!.height).toBeGreaterThanOrEqual(280);
+  const dockTop = (await page.locator("[data-floating-dock]").boundingBox())!.y;
+  const bounds = (await reading.boundingBox())!;
+  expect(bounds.y + bounds.height).toBeLessThan(dockTop);
   expect(Math.abs((await reading.boundingBox())!.height - (await code.boundingBox())!.height)).toBeLessThanOrEqual(1);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(reading).toHaveCSS("overflow-y", "visible");

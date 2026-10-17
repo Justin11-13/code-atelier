@@ -37,7 +37,7 @@
     display: flex;
     gap: 4px;
     position: sticky;
-    top: 0;
+    top: var(--app-top-space, 0px);
     z-index: 10;
     margin: 16px 20px 0;
     padding: 4px;
@@ -540,8 +540,8 @@
   .lessonShell {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 70px);
-    min-height: 580px;
+    height: calc(100dvh - var(--app-top-space, 70px) - var(--app-bottom-space, 0px));
+    min-height: 400px;
     padding-bottom: 0;
   }
   .lessonToolbar {
@@ -598,6 +598,10 @@
 .mobileTabs {
   display: none;
 }
+.lessonShell .mobileTabs {
+  position: sticky;
+  top: var(--app-top-space, 0px);
+}
 .backdrop {
   position: fixed;
   inset: 0;
@@ -614,7 +618,7 @@
 }
 .courseDrawer {
   position: fixed;
-  inset: 12px auto 12px 236px;
+  inset: 12px auto 12px 24px;
   z-index: 80;
   width: 355px;
   max-width: calc(100vw - 24px);
@@ -753,7 +757,7 @@
   .mobileTabs {
     display: flex;
     position: sticky;
-    top: 0;
+    top: var(--app-top-space, 0px);
     z-index: 10;
     width: calc(100% - 40px);
     margin: 16px 20px 0;
@@ -1080,25 +1084,25 @@
 }
 @media (max-width: 1000px) {
   .sectionNav {
-    top: 68px;
+    top: calc(var(--app-top-space, 0px) + 68px);
   }
   .workbenchGrid {
-    scroll-margin-top: 68px;
+    scroll-margin-top: calc(var(--app-top-space, 0px) + 68px);
   }
   :is(.sectionHeading, .exercise, .quiz, .notes, .quizQuestion) {
-    scroll-margin-top: 133px;
+    scroll-margin-top: calc(var(--app-top-space, 0px) + 133px);
   }
 }
 @media (min-width: 1280px) and (max-width: 1799px) {
   .assistantDocked .sectionNav {
-    top: 68px;
+    top: calc(var(--app-top-space, 0px) + 68px);
   }
   .assistantDocked .workbenchGrid {
-    scroll-margin-top: 68px;
+    scroll-margin-top: calc(var(--app-top-space, 0px) + 68px);
   }
   .assistantDocked
     :is(.sectionHeading, .exercise, .quiz, .notes, .quizQuestion) {
-    scroll-margin-top: 133px;
+    scroll-margin-top: calc(var(--app-top-space, 0px) + 133px);
   }
 }
 @media (max-width: 480px) {

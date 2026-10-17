@@ -469,7 +469,7 @@
   .detail {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 142px);
+    height: calc(100dvh - var(--app-top-space, 70px) - var(--app-bottom-space, 0px) - 72px);
     min-height: 660px;
   }
   .detail > .backLink {

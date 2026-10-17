@@ -97,36 +97,30 @@ test("a completed route offers a review instead of a fake next lesson", async ({
   ).toHaveAttribute("href", "/projects/python/python-guided");
 });
 
-test("focus mode expands the workspace, persists and keeps navigation available outside lessons", async ({
-  page,
-}) => {
+test("focus mode expands reading height, persists and keeps navigation available outside lessons", async ({ page }) => {
   await page.goto("/learn/python/1");
+  await expect(page.locator(".editorMode")).toBeAttached();
   const main = page.locator("[data-workspace-main]");
-  const before = (await main.boundingBox())!.width;
+  const reading = page.locator("#lesson-reading");
+  const before = (await reading.boundingBox())!.height;
   const focus = page.getByRole("button", { name: "专注模式", exact: true });
   await focus.click();
   await expect(focus).toHaveAttribute("aria-pressed", "true");
   await expect(main).toHaveCSS("margin-left", "0px");
-  await expect
-    .poll(async () => (await main.boundingBox())!.width)
-    .toBeGreaterThan(before);
-  await expect(page.locator("[data-workspace-sidebar]")).toBeHidden();
+  await expect.poll(async () => (await reading.boundingBox())!.height).toBeGreaterThan(before);
+  await expect(page.locator("[data-floating-dock]")).toHaveAttribute("data-compact", "true");
   await page.getByRole("button", { name: "纯文本模式", exact: true }).click();
-  await page
-    .getByRole("textbox", { name: "代码编辑器", exact: true })
-    .fill('print("focused draft")');
+  await page.getByRole("textbox", { name: "代码编辑器", exact: true }).fill('print("focused draft")');
   await page.reload();
   await expect(focus).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "纯文本模式", exact: true }).click();
-  await expect(
-    page.getByRole("textbox", { name: "代码编辑器", exact: true }),
-  ).toHaveValue('print("focused draft")');
-  await page.getByRole("link", { name: "学习空间", exact: true }).click();
-  await expect(page.locator("[data-workspace-sidebar]")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "代码编辑器", exact: true })).toHaveValue('print("focused draft")');
+  await page.getByRole("navigation", { name: "主要导航" }).getByRole("link", { name: "学习概览", exact: true }).click();
+  await expect(page.locator("[data-floating-dock]")).toHaveAttribute("data-compact", "false");
   await expect(focus).toHaveCount(0);
   await page.goto("/learn/python/1");
   await focus.click();
-  await expect(page.locator("[data-workspace-sidebar]")).toBeVisible();
+  await expect(page.locator("[data-floating-dock]")).toHaveAttribute("data-compact", "false");
 });
 
 test("collapsed stdin, real Monaco shortcuts and output copying work together", async ({
@@ -216,19 +210,13 @@ for (const width of [1440, 768, 390, 320]) {
       animations: "disabled",
     });
     await focus.click();
-    if (width <= 760) {
-      await page.getByRole("button", { name: "打开导航", exact: true }).click();
-      await expect(
-        page.getByRole("navigation", { name: "主要导航" }),
-      ).toBeVisible();
-      await page
-        .getByRole("dialog", { name: "学习导航" })
-        .getByRole("button", { name: "关闭导航", exact: true })
-        .click();
-      await expect(
-        page.getByRole("navigation", { name: "主要导航" }),
-      ).not.toBeVisible();
-    }
+    await expect(page.locator("[data-floating-dock]")).toHaveAttribute("data-compact", "false");
+    await expect(page.getByRole("navigation", { name: "主要导航" })).toBeVisible();
+    await page.getByRole("button", { name: "更多导航", exact: true }).click();
+    const more = page.getByRole("dialog", { name: "更多导航", exact: true });
+    await expect(more).toBeVisible();
+    await more.getByRole("button", { name: "关闭更多导航", exact: true }).click();
+    await expect(more).not.toBeVisible();
     expect(errors).toEqual([]);
   });
 }
