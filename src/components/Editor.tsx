@@ -185,8 +185,10 @@ export default function Editor({
             overviewRulerLanes: 0,
             hideCursorInOverviewRuler: true,
             scrollbar: {
-              verticalScrollbarSize: 6,
-              horizontalScrollbarSize: 6,
+              vertical: "hidden",
+              horizontal: "hidden",
+              verticalScrollbarSize: 0,
+              horizontalScrollbarSize: 0,
               alwaysConsumeMouseWheel: false,
             },
             contextmenu: false,
