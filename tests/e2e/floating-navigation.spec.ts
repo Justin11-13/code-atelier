@@ -59,16 +59,14 @@ test("the dock reaches every destination and keeps a single document, history an
     await expect(navigation.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.locator("main h1").first()).toBeVisible();
   }
-  const more = navigation.getByRole("button", { name: "更多导航", exact: true });
+  await expect(navigation.getByRole("link")).toHaveCount(7);
   for (const [label, path] of [["跨语言对照", "/compare"], ["我的收藏与笔记", "/library"], ["设置与数据", "/settings"]]) {
-    await more.click();
-    const dialog = page.getByRole("dialog", { name: "更多导航", exact: true });
-    await expect(page.locator("[data-workspace-main]")).toHaveAttribute("inert", "");
-    await dialog.getByRole("link", { name: label }).click();
+    const link = navigation.getByRole("link", { name: label, exact: true });
+    await expect(link).toBeInViewport();
+    await link.click();
     await expect(page).toHaveURL(path);
-    await expect(dialog).not.toBeVisible();
     await expect(page.locator("main h1").first()).toBeVisible();
-    await expect(more).toHaveAttribute("aria-pressed", "true");
+    await expect(link).toHaveAttribute("aria-current", "page");
   }
   await page.goBack();
   await expect(page).toHaveURL("/library");
@@ -76,30 +74,28 @@ test("the dock reaches every destination and keeps a single document, history an
   expect(documents).toHaveLength(1);
 });
 
-test("more sheet supports dismissal, focus return, progress and reduced motion", async ({ page }) => {
-  await page.goto("/tracks/python");
-  const trigger = page.getByRole("button", { name: "更多导航", exact: true });
-  await trigger.click();
-  const dialog = page.getByRole("dialog", { name: "更多导航", exact: true });
-  const close = dialog.getByRole("button", { name: "关闭更多导航", exact: true });
-  await expect(close).toBeFocused();
-  await expect(dialog.getByText("已完成 0 / 288 节课程")).toBeVisible();
-  await page.keyboard.press("Shift+Tab");
-  await expect(dialog.getByRole("link").last()).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(close).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(dialog).not.toBeVisible();
-  await expect(trigger).toBeFocused();
-  await trigger.click();
-  await page.mouse.click(8, 100);
-  await expect(dialog).not.toBeVisible();
-  await expect(trigger).toBeFocused();
+test("all seven labels remain visible in focus mode and every phone destination is keyboard accessible", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto("/learn/python/1");
+  await page.getByRole("button", { name: "专注模式", exact: true }).click();
+  const navigation = page.getByRole("navigation", { name: "主要导航" });
+  const links = navigation.getByRole("link");
+  await expect(links).toHaveCount(7);
+  await expect(page.getByRole("button", { name: "更多导航", exact: true })).toHaveCount(0);
+  await links.first().focus();
+  const items = await links.all();
+  for (const [index, link] of items.entries()) {
+    await expect(link).toBeFocused();
+    await expect(link.locator("span")).toBeVisible();
+    await expect(link).toBeInViewport();
+    if (index < items.length - 1) await page.keyboard.press("Tab");
+  }
+  await navigation.getByRole("link", { name: "设置与数据", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/settings");
+  await expect(page.locator("[data-workspace-main]")).not.toHaveAttribute("inert");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await trigger.click();
-  expect(await dialog.evaluate(element => getComputedStyle(element).animationName)).toBe("none");
-  await close.click();
-  await expect(dialog).toHaveCount(0);
+  expect(await navigation.locator("[data-visible]").evaluate(element => getComputedStyle(element).transitionDuration)).toBe("0s");
 });
 
 test("navigation selection animates between destinations and remains aligned after resizing", async ({ page }) => {

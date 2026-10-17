@@ -464,8 +464,8 @@ for (const viewport of [
     });
     const navigation = page.getByRole("navigation", { name: "主要导航" });
     await expect(navigation).toBeVisible();
-    await expect(navigation.getByRole("link")).toHaveCount(4);
-    await expect(navigation.getByRole("button", { name: "更多导航", exact: true })).toBeVisible();
+    await expect(navigation.getByRole("link")).toHaveCount(7);
+    await expect(navigation.getByRole("link", { name: "设置与数据", exact: true })).toBeInViewport();
     await expect(page.locator("[data-workspace-sidebar]")).toHaveCount(0);
   });
 }

@@ -132,30 +132,19 @@ test("save failure is visible and never presented as saved", async ({
   ).toBeEnabled();
 });
 
-test("more navigation traps focus, supports Escape and remains usable after resizing", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("all navigation destinations are visible on phones and remain reachable after resizing", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
   await page.goto("/");
-  const open = page.getByRole("button", { name: "更多导航", exact: true });
-  await open.click();
-  const dialog = page.getByRole("dialog", { name: "更多导航", exact: true });
-  const close = dialog.getByRole("button", { name: "关闭更多导航", exact: true });
-  await expect(close).toBeFocused();
-  await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
-  await page.keyboard.press("Shift+Tab");
-  await expect(dialog.getByRole("link").last()).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(close).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(dialog).not.toBeVisible();
-  await expect(open).toBeFocused();
+  const navigation = page.getByRole("navigation", { name: "主要导航", exact: true });
+  await expect(navigation.getByRole("link")).toHaveCount(7);
+  for (const link of await navigation.getByRole("link").all()) await expect(link).toBeInViewport();
+  await navigation.getByRole("link", { name: "我的收藏与笔记", exact: true }).click();
+  await expect(page).toHaveURL("/library");
   await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
-  await open.click();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("link", { name: "设置与数据" }).click();
+  await navigation.getByRole("link", { name: "设置与数据", exact: true }).click();
   await expect(page).toHaveURL("/settings");
-  await expect(dialog).not.toBeVisible();
-  await expect(page.getByRole("navigation", { name: "主要导航" })).toBeVisible();
+  await expect(navigation).toBeVisible();
 });
 
 test("search filters survive back navigation and typing does not fill history", async ({

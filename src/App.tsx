@@ -30,7 +30,6 @@ const nav = workspaceLinks;
 export function App() {
   const location = useLocation();
   const store = useStore();
-  const [navigationOpen, setNavigationOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const previousPath = useRef(location.pathname);
   const [focusMode, setFocusMode] = useState(() => {
@@ -90,9 +89,6 @@ export function App() {
       /* View preferences are optional when storage is unavailable. */
     }
   }, [focusMode]);
-  const finished = Object.values(store.data.lessons).filter(
-    (r) => r.completion,
-  ).length;
   return (
     <div
       className={`${styles.shell} ${chrome.shell} ${workbench ? styles.workbenchShell : ""}`}
@@ -104,7 +100,6 @@ export function App() {
       <div
         className={styles.mainWrap}
         data-workspace-main
-        inert={navigationOpen || undefined}
       >
         <FloatingHeader
           title={pageTitle}
@@ -200,7 +195,7 @@ export function App() {
           </footer>
         )}
       </div>
-      <FloatingDock finished={finished} focused={focused} onMenuChange={setNavigationOpen} />
+      <FloatingDock focused={focused} />
     </div>
   );
 }

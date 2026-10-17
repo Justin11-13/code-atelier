@@ -212,11 +212,7 @@ for (const width of [1440, 768, 390, 320]) {
     await focus.click();
     await expect(page.locator("[data-floating-dock]")).toHaveAttribute("data-compact", "false");
     await expect(page.getByRole("navigation", { name: "主要导航" })).toBeVisible();
-    await page.getByRole("button", { name: "更多导航", exact: true }).click();
-    const more = page.getByRole("dialog", { name: "更多导航", exact: true });
-    await expect(more).toBeVisible();
-    await more.getByRole("button", { name: "关闭更多导航", exact: true }).click();
-    await expect(more).not.toBeVisible();
+    await expect(page.getByRole("navigation", { name: "主要导航" }).getByRole("link")).toHaveCount(7);
     expect(errors).toEqual([]);
   });
 }

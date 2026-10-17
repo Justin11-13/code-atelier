@@ -11,7 +11,6 @@
 }
 .shell[data-focus-mode="true"] {
   --app-top-space: 72px;
-  --app-bottom-space: calc(78px + env(safe-area-inset-bottom, 0px));
 }
 :global(html) { scroll-padding-block: 84px calc(94px + env(safe-area-inset-bottom, 0px)); }
 .header {
@@ -130,12 +129,9 @@
 }
 .selection {
   position: absolute;
-  left: var(--dock-padding);
-  top: var(--dock-padding);
-  width: calc((100% - var(--dock-padding) * 2 - var(--dock-gap) * 4) / 5);
-  height: calc(100% - var(--dock-padding) * 2);
-  transform: translateX(calc(var(--dock-index) * (100% + var(--dock-gap))));
-  transition: transform 280ms var(--ease-standard), opacity 160ms ease;
+  left: 0;
+  top: 0;
+  transition: transform 280ms var(--ease-standard), width 280ms var(--ease-standard), height 280ms var(--ease-standard), opacity 160ms ease;
   pointer-events: none;
   border-radius: 20px;
   background: var(--ice);
@@ -160,51 +156,8 @@
 .destination:is([aria-current], [aria-pressed="true"]) { color: var(--blue); }
 .destination:hover { color: var(--blue); background: color-mix(in srgb, var(--ice) 50%, transparent); }
 .destination span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-.destination i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
-.dockPosition[data-compact="true"] .destination { min-height: 44px; width: 68px; }
-.dockPosition[data-compact="true"] .destination > span { display: none; }
-.menuLayer { position: fixed; inset: 0; z-index: 85; }
-.backdrop { position: absolute; inset: 0; width: 100%; background: #0003; backdrop-filter: blur(3px); opacity: 1; transition: opacity 220ms ease; }
-/* The full-screen dismiss target must not shrink away from an edge click. */
-.menuLayer .backdrop:active { transform: none !important; scale: 1 !important; }
-.sheet {
-  position: absolute;
-  left: 50%;
-  bottom: calc(94px + env(safe-area-inset-bottom, 0px));
-  translate: -50% 0;
-  width: min(380px, calc(100% - 24px));
-  max-height: calc(100dvh - 120px - env(safe-area-inset-bottom, 0px));
-  overflow: auto;
-  padding: 20px 12px 12px;
-  border: 1px solid var(--border);
-  border-radius: 26px;
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
-  backdrop-filter: blur(24px);
-  box-shadow: 0 18px 80px #0003, inset 0 1px 0 #ffffff15;
-  opacity: 1;
-  transform: none;
-  transition: opacity 220ms ease, transform 220ms var(--ease-standard);
-}
-.sheetHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px 14px 12px; }
-.sheetHeading small { color: var(--blue); font-size: 8px; letter-spacing: 1.7px; }
-.sheetHeading h2 { margin: 6px 0 0; font-size: 18px; font-weight: 550; letter-spacing: -.5px; }
-.sheet nav { display: grid; gap: 4px; }
-.sheet nav a { display: flex; align-items: center; gap: 12px; min-height: 70px; padding: 12px; border-radius: 17px; font-size: 13px; transition: background 160ms ease; }
-.sheet nav a:is(:hover, [aria-current]) { background: var(--ice); }
-.sheet nav a > svg { margin-left: auto; color: var(--blue); }
-.toolIcon { display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 12px; color: var(--blue); }
-.sheet nav a small { display: block; margin-top: 5px; font-size: 10px; color: var(--muted); }
-.progress { display: flex; align-items: center; gap: 8px; padding: 16px 12px 4px; margin-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 10px; }
-.progress strong { color: var(--text); font-weight: 550; }
-.progress > small { margin-left: auto; font-size: 9px; }
-.menuLayer[data-closing="true"] .sheet { opacity: 0; transform: translateY(10px) scale(.98); }
-.menuLayer[data-closing="true"] .backdrop { opacity: 0; }
 :global([data-theme="dark"]) .header { box-shadow: 0 6px 28px #0004, inset 0 1px 0 #ffffff0b; }
 :global([data-theme="dark"]) .dock { box-shadow: 0 10px 36px #0007, inset 0 1px 0 #ffffff12; }
-@starting-style {
-  .backdrop { opacity: 0; }
-  .sheet { opacity: 0; transform: translateY(10px) scale(.98); }
-}
 @media (max-width: 1000px) {
   .header { gap: 16px; }
   .context { padding-left: 16px; }
@@ -220,18 +173,22 @@
   .actions { gap: 0; }
   .control { min-width: 44px; min-height: 44px; }
   .actions > div > button { min-width: 44px; min-height: 44px; }
-  .dockPosition { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(370px, calc(100% - 24px)); }
+  .dockPosition { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 24px)); }
   .dock { --dock-gap: 2px; --dock-padding: 5px; gap: 2px; padding: 5px; border-radius: 25px; }
-  .destination { width: auto; flex: 1; min-width: 0; min-height: 54px; padding: 7px 8px; }
-  .dockPosition[data-compact="true"] { width: min(310px, calc(100% - 24px)); }
-  .dockPosition[data-compact="true"] .destination { width: auto; }
+  .destination { width: auto; flex: 1; min-width: 0; min-height: 54px; padding: 7px 3px; }
   .header[data-compact="true"] .context { display: flex; font-size: 11px; }
-  .sheet { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 374px) {
+  .shell { --app-bottom-space: calc(148px + env(safe-area-inset-bottom, 0px)); }
+  :global(html) { scroll-padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)); }
+  .dock { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px 2px; }
+  .destination { grid-column: span 3; }
+  .destination:nth-of-type(n + 5) { grid-column: span 4; }
 }
 @media (max-width: 359px) {
   .brand > span:last-child { display: none; }
   .header { gap: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .header, .dockPosition, .control, .destination, .selection, .sheet, .backdrop, .sheet nav a { transition: none; animation: none; }
+  .header, .dockPosition, .control, .destination, .selection { transition: none; animation: none; }
 }
