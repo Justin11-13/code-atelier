@@ -1,136 +1,84 @@
 :root {
-  --ease-standard: cubic-bezier(0.2, 0.75, 0.25, 1);
-  --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.1);
+  --ease-standard: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.2, .85, .25, 1);
+  --ease-exit: cubic-bezier(.4, 0, 1, 1);
+  --motion-press: 90ms;
   --motion-fast: 160ms;
-  --motion-normal: 260ms;
-  --motion-slow: 380ms;
+  --motion-normal: 280ms;
+  --motion-slow: 360ms;
+  --motion-exit: 220ms;
 }
-html {
-  scroll-behavior: smooth;
-}
-button,
-a,
-input,
-select,
-textarea,
-summary {
-  transition:
-    background-color var(--motion-fast) ease,
-    border-color var(--motion-fast) ease,
-    color var(--motion-fast) ease,
-    box-shadow var(--motion-normal) var(--ease-standard),
-    opacity var(--motion-fast) ease,
-    transform var(--motion-normal) var(--ease-spring);
-}
-button:not(:disabled):active,
-.button:active {
-  transform: scale(0.965) !important;
-  transition-duration: 80ms;
-}
-a:not(.button):active {
-  opacity: 0.76;
-}
-input:focus,
-textarea:focus,
-select:focus {
-  border-color: #87b8eb;
-  box-shadow: 0 0 0 3px #74b6ff15;
-}
-button:not(:disabled):hover > svg:last-child,
-.button:hover > svg:last-child {
-  translate: 2px 0;
-}
-button > svg,
-a > svg {
-  transition:
-    translate var(--motion-normal) var(--ease-standard),
+html { scroll-behavior: smooth; }
+
+/* Individual scale composes with card hover transforms and draggable positions. */
+:root body :is(button, a, summary), :where(input, select, textarea, [role="separator"]) {
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease, box-shadow var(--motion-fast) ease,
+    opacity var(--motion-fast) ease, scale var(--motion-fast) var(--ease-standard),
     transform var(--motion-normal) var(--ease-standard);
+  -webkit-tap-highlight-color: transparent;
 }
-.iconButton:not(:disabled):hover {
-  transform: translateY(-1px);
+:where(button, a, summary):not(:disabled):active { scale: .975; transition-duration: var(--motion-press); }
+:where(input, textarea, select):focus-visible {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 12%, transparent);
 }
-.iconButton:active > svg {
-  transform: scale(0.9);
+:where(button, a, summary):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+:where(button, a) > svg { transition: transform var(--motion-fast) var(--ease-standard), opacity var(--motion-fast) ease; }
+@media (hover: hover) and (pointer: fine) {
+  :where(button, summary):not(:disabled):hover { filter: brightness(1.035); }
+  .iconButton:not(:disabled):hover > svg { transform: scale(1.06); }
 }
-input[type="checkbox"] {
-  transition:
-    filter var(--motion-fast),
-    transform var(--motion-fast);
+button:disabled { scale: 1; cursor: not-allowed; }
+[data-dragging], [data-resizing], [role="separator"]:active { scale: 1 !important; transition: none !important; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--blue); transition: scale var(--motion-fast) var(--ease-standard); }
+input:is([type="checkbox"], [type="radio"]):active { scale: .88; }
+input:is([type="checkbox"], [type="radio"]):checked { animation: check-pop var(--motion-normal) var(--ease-standard); }
+input[type="range"] { accent-color: var(--blue); }
+input[type="range"]::-webkit-slider-thumb { transition: scale var(--motion-fast) var(--ease-standard); }
+input[type="range"]:active::-webkit-slider-thumb { scale: 1.15; }
+
+/* One measured highlight supports unequal labels, wrapped rows and responsive groups. */
+[data-motion-group] { position: relative; isolation: isolate; }
+[data-motion-indicator] {
+  position: absolute; pointer-events: none; z-index: -1; opacity: 0;
+  border-radius: 9px; background: var(--ice); transform-origin: top left;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 10%, transparent);
 }
-input[type="checkbox"]:checked {
-  animation: check-pop 250ms var(--ease-spring);
-}
-input[type="range"] {
-  accent-color: #79abe0;
-}
-details {
-  interpolate-size: allow-keywords;
-}
+[data-motion-group][data-motion-group] > :is(button, a)[aria-pressed="true"],
+[data-motion-group][data-motion-group] > :is(button, a)[aria-selected="true"],
+[data-motion-group][data-motion-group] > a[aria-current] { background: transparent; box-shadow: none; }
+[data-motion-group]::before { content: none !important; }
+[data-motion-list] { position: relative; }
+
+/* Disclosures keep native semantics and reverse cleanly during rapid toggles. */
+details { interpolate-size: allow-keywords; }
 details::details-content {
-  block-size: 0;
-  opacity: 0;
-  overflow: clip;
-  transition:
-    block-size var(--motion-normal) var(--ease-standard),
-    content-visibility var(--motion-normal) allow-discrete,
-    opacity var(--motion-normal);
+  block-size: 0; opacity: 0; overflow: clip;
+  transition: block-size var(--motion-normal) var(--ease-standard),
+    content-visibility var(--motion-normal) allow-discrete, opacity var(--motion-fast) ease;
 }
-details[open]::details-content {
-  block-size: auto;
-  opacity: 1;
-}
-summary::marker {
-  color: #8faac7;
-}
-@keyframes check-pop {
-  0% {
-    transform: scale(0.9);
-  }
-  60% {
-    transform: scale(1.13);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes content-appear {
-  from {
-    opacity: 0;
-    transform: translateY(9px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes feedback-appear {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+details[open]::details-content { block-size: auto; opacity: 1; }
+summary::marker { color: var(--muted); }
+
+/* Only the new heading moves on navigation; the document and reading frame stay opaque. */
+[data-motion-route] h1 { animation: heading-arrive var(--motion-normal) var(--ease-standard); }
+:where([role="status"], [role="alert"]):not(:empty) { animation: feedback-appear var(--motion-fast) var(--ease-standard); }
+[data-motion-feedback="success"] > svg { animation: check-pop var(--motion-normal) var(--ease-standard); }
+@keyframes heading-arrive { from { translate: 0 5px; } to { translate: 0 0; } }
+@keyframes check-pop { 0% { scale: .88; } 60% { scale: 1.06; } 100% { scale: 1; } }
+@keyframes content-appear { from { opacity: .5; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
+@keyframes feedback-appear { from { opacity: .4; translate: 0 3px; } to { opacity: 1; translate: 0 0; } }
+
+/* Theme changes dissolve colors without a full-screen snapshot or white flash. */
+html[data-theme-changing] :where(body, main, header, aside, section, footer, nav, article, pre, [data-motion-group]) {
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
-  button:not(:disabled):active,
-  .button:active,
-  .iconButton:not(:disabled):hover {
-    transform: none !important;
-  }
-  button:hover > svg,
-  a:hover > svg {
-    translate: none !important;
-  }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  :where(button, a, summary, input):active, .iconButton:not(:disabled):hover > svg { scale: 1 !important; transform: none !important; }
+  :root body :is(button, a, summary):hover { scale: 1 !important; transform: none !important; }
+  input[type="range"]::-webkit-slider-thumb { transition: none !important; scale: 1 !important; }
+  details::details-content { block-size: auto; opacity: 1; }
 }

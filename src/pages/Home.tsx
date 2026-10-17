@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { MotionGroup, MotionList } from "../components/MotionSurface";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -211,31 +212,33 @@ export function HomePage() {
           </Link>
         </div>
         <div className={styles.filterTabs}>
-          <div className={styles.segmentedControl} data-selection={tab}>
+          <MotionGroup activeKey={tab} className={styles.segmentedControl} role="group" aria-label="学习路线范围">
             <button
               className={tab === "priority" ? styles.activeFilter : ""}
+              aria-pressed={tab === "priority"}
               onClick={() => setTab("priority")}
             >
               优先学习
             </button>
             <button
               className={tab === "all" ? styles.activeFilter : ""}
+              aria-pressed={tab === "all"}
               onClick={() => setTab("all")}
             >
               全部路线 <span>12</span>
             </button>
-          </div>
+          </MotionGroup>
           <span className={styles.filterNote}>
             基础、进阶，再到一个完整作品。
           </span>
         </div>
-        <div className={styles.trackGrid} key={tab}>
+        <MotionList activeKey={tab} className={styles.trackGrid}>
           {(tab === "priority" ? tracks.filter((t) => t.priority) : tracks).map(
             (track) => (
               <TrackCard key={track.id} track={track} />
             ),
           )}
-        </div>
+        </MotionList>
       </section>
       <section className={styles.bottomNote}>
         <ShieldCheck size={25} />

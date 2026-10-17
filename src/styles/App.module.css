@@ -4958,10 +4958,10 @@
     transform var(--motion-normal);
 }
 .navItem:hover {
-  transform: translateX(2px);
+  transform: none;
 }
 .navItem:active {
-  transform: translateX(2px) scale(0.98);
+  transform: none;
 }
 .continueLink:hover > svg {
   transform: translateX(3px);
@@ -5014,18 +5014,26 @@
   box-shadow: none;
 }
 .backdrop {
-  animation: backdropEnter 220ms ease both;
+  opacity: 1;
+  transition: opacity var(--motion-exit) ease;
 }
 .backdrop[data-closing="true"] {
-  animation: backdropLeave 220ms ease both;
+  opacity: 0;
   pointer-events: none;
 }
 .courseDrawer {
-  animation: drawerEnter 270ms var(--ease-standard) both;
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--motion-exit) ease, transform var(--motion-exit) var(--ease-standard);
 }
 .courseDrawer[data-closing="true"] {
-  animation: drawerLeave 220ms var(--ease-standard) both;
+  opacity: 0;
+  transform: translate3d(-14px, 0, 0);
   pointer-events: none;
+}
+@starting-style {
+  .backdrop { opacity: 0; }
+  .courseDrawer { opacity: 0; transform: translate3d(-14px, 0, 0); }
 }
 .courseDrawer > a {
   transition:
@@ -5065,7 +5073,7 @@
   display: block;
   height: 3px;
   background: linear-gradient(90deg, transparent, #83b7ee, transparent);
-  background-size: 200% 100%;
+  width: 40%;
   margin: -20px -17px 17px;
   animation: loadingSweep 1.2s linear infinite;
 }
@@ -5196,10 +5204,10 @@
 }
 @keyframes loadingSweep {
   from {
-    background-position: 200% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: -200% 0;
+    transform: translateX(350%);
   }
 }
 @media (max-width: 760px) {
@@ -5211,7 +5219,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pageTransition,
   .trackCard,
   .backdrop,
   .courseDrawer,

@@ -31,6 +31,7 @@ import { matchesOutput } from "../store/data";
 import { useStore } from "../store/Store";
 import { download } from "./common";
 import { OutputComparison } from "./OutputComparison";
+import { MotionGroup } from "./MotionSurface";
 import { ScenePreview, type ScenePreviewHandle } from "./ScenePreview";
 import styles from "../styles/Playground.module.css";
 const Editor = lazy(() => import("./Editor"));
@@ -274,6 +275,7 @@ export function Playground({
       className={styles.playground}
       aria-label="代码工作区"
       data-view={view}
+      data-console={lesson.runtime === "python" || lesson.runtime === "javascript"}
       data-running={running}
       onKeyDownCapture={(event) => {
         if (
@@ -322,14 +324,19 @@ export function Playground({
                 : "保存中…"}
           </span>
         </div>
-      <div className={styles.editorTabs} role="group" aria-label="代码模式" data-exercise={exercise}>
+      <MotionGroup activeKey={exercise}
+          className={styles.editorTabs}
+          role="group"
+          aria-label="代码模式"
+          data-exercise={exercise}
+        >
           <button aria-pressed={!exercise} onClick={() => switchMode(false)}>
             示例
           </button>
           <button aria-pressed={exercise} onClick={() => switchMode(true)}>
             动手练习
           </button>
-      </div>
+      </MotionGroup>
         {exercise && (
           <p className={styles.exercisePrompt}>{lesson.exercise.prompt}</p>
         )}

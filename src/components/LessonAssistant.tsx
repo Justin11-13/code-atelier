@@ -32,7 +32,7 @@ import type {
 } from "../assistant/protocol";
 import type { PlaygroundHandle } from "./Playground";
 import { useDialogFocus } from "./useDialogFocus";
-import { usePresence } from "./motion";
+import { animateSurface, usePresence } from "./motion";
 import styles from "../styles/Assistant.module.css";
 import { AssistantAnswer } from "./AssistantAnswer";
 import { useMediaQuery } from "./useMediaQuery";
@@ -44,6 +44,7 @@ import { useFloatingWindow } from "./useFloatingWindow";
 import { BackendRecovery } from "./BackendRecovery";
 import { readEditorContext } from "../assistant/editor-context";
 import { AssistantLauncher } from "./AssistantLauncher";
+import { MotionContent } from "./MotionSurface";
 
 export interface AssistantHandle {
   ask: (question: string) => void;
@@ -114,9 +115,11 @@ export function LessonAssistant({
   const [dockPreference, setDockPreference] = useState(
     () => { try { return localStorage.getItem("atelier-assistant-docked") === "true"; } catch { return false; } },
   );
-  const docked = open && wide && dockPreference;
+  // Keep the layout stable until usePresence finishes the exit animation.
+  const dockMode = wide && dockPreference;
+  const docked = open && dockMode;
   const canFloat = useMediaQuery("(min-width: 761px)");
-  const floatMode = canFloat && !(wide && dockPreference);
+  const floatMode = canFloat && !dockMode;
   const floating = open && floatMode;
   const openRef = useRef(open);
   useEffect(() => {
@@ -139,18 +142,51 @@ export function LessonAssistant({
   const generation = useRef(0);
   const visible = usePresence(open);
   const dialog = useRef<HTMLElement>(null);
-  const { reset: resetFloatingWindow, resizeHandlers, ...floatingHandlers } = useFloatingWindow(dialog, visible && floatMode);
+  const dockAnimation = useRef<Animation | undefined>(undefined);
+  const { reset: resetFloatingWindow, resizeHandlers, ...floatingHandlers } = useFloatingWindow(dialog, visible && floatMode, () => {
+    const bounds = dialog.current?.getBoundingClientRect();
+    dockAnimation.current?.cancel();
+    return bounds;
+  });
+  const moveFloatingWindow = (move: () => void) => {
+    const before = dialog.current?.getBoundingClientRect();
+    dockAnimation.current?.cancel();
+    move();
+    if (dialog.current && before) {
+      const after = dialog.current.getBoundingClientRect();
+      dockAnimation.current = animateSurface(dialog.current, [
+        { translate: `${before.x - after.x}px ${before.y - after.y}px` },
+        { translate: "0 0" },
+      ]);
+    }
+  };
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const inputMeasure = useRef<HTMLTextAreaElement | null>(null);
   const resizeInput = useCallback(() => {
     const element = input.current;
     if (!element) return;
-    element.style.height = "auto";
+    // Measure outside the visible composer so its current numeric height can transition.
+    let measure = inputMeasure.current;
+    if (!measure) {
+      measure = document.createElement("textarea");
+      measure.setAttribute("aria-hidden", "true");
+      measure.setAttribute("data-assistant-root", "");
+      measure.tabIndex = -1;
+      measure.disabled = true;
+      Object.assign(measure.style, { position: "fixed", top: "0", left: "0", height: "0", minHeight: "0", maxHeight: "none", visibility: "hidden", overflow: "hidden", pointerEvents: "none", transition: "none", margin: "0" });
+      document.body.appendChild(measure);
+      inputMeasure.current = measure;
+    }
+    const computed = getComputedStyle(element);
+    Object.assign(measure.style, { width: `${element.clientWidth}px`, font: computed.font, lineHeight: computed.lineHeight, letterSpacing: computed.letterSpacing, padding: computed.padding, border: "0", boxSizing: "border-box", overflowWrap: computed.overflowWrap, wordBreak: computed.wordBreak, whiteSpace: computed.whiteSpace });
+    measure.value = element.value;
     const availableHeight = Math.min(window.visualViewport?.height ?? innerHeight, dialog.current?.clientHeight ?? innerHeight);
-    const height = Math.min(144, Math.max(72, availableHeight * 0.25), Math.max(30, element.scrollHeight));
+    const height = Math.min(144, Math.max(72, availableHeight * 0.25), Math.max(30, measure.scrollHeight));
     element.style.height = `${height}px`;
-    element.style.overflowY = element.scrollHeight > height ? "auto" : "hidden";
+    element.style.overflowY = measure.scrollHeight > height ? "auto" : "hidden";
   }, []);
+  useEffect(() => () => { inputMeasure.current?.remove(); inputMeasure.current = null; dockAnimation.current?.cancel(); }, []);
   const end = useRef<HTMLDivElement>(null);
   const close = useCallback(() => {
     setOpen(false);
@@ -385,15 +421,16 @@ export function LessonAssistant({
           <div
             className={styles.layer}
             data-closing={!open}
-            data-docked={wide && dockPreference}
+            data-docked={dockMode}
             data-floating={floatMode}
             data-assistant-root
             inert={!open}
             aria-hidden={!open}
           >
-            {!docked && !floating && (
+            {!dockMode && !floatMode && (
               <button
                 className={styles.backdrop}
+                tabIndex={-1}
                 aria-label="关闭 AI 助教"
                 onClick={close}
               />
@@ -402,7 +439,7 @@ export function LessonAssistant({
               ref={dialog}
               className={styles.panel}
               role="dialog"
-              aria-modal={docked || floating ? undefined : true}
+              aria-modal={dockMode || floatMode ? undefined : true}
               aria-labelledby="assistant-title"
               onKeyDown={(event) => {
                 if ((docked || floating) && event.key === "Escape") {
@@ -412,7 +449,11 @@ export function LessonAssistant({
                 }
               }}
             >
-              <header className={styles.header} {...floatingHandlers} tabIndex={floating ? 0 : undefined} role={floating ? "group" : undefined} aria-label={floating ? "拖动助教窗口，方向键移动" : undefined}>
+              <header className={styles.header} {...floatingHandlers} onKeyDown={event => {
+                if (floatMode && event.target === event.currentTarget && event.key.startsWith("Arrow"))
+                  moveFloatingWindow(() => floatingHandlers.onKeyDown(event));
+                else floatingHandlers.onKeyDown(event);
+              }} tabIndex={floatMode ? 0 : undefined} role={floatMode ? "group" : undefined} aria-label={floatMode ? "拖动助教窗口，方向键移动" : undefined}>
                 <span className={styles.emblem}>
                   <Sparkles size={22} />
                 </span>
@@ -424,7 +465,7 @@ export function LessonAssistant({
                       : "把问题留在学习现场"}
                   </p>
                 </div>
-                {floating && <button className="iconButton" aria-label="重置助教窗口位置" title="拖动标题栏移动；方向键微调；点击回到右侧" onClick={resetFloatingWindow}><Move size={16} /></button>}
+                {floatMode && <button className="iconButton" aria-label="重置助教窗口位置" title="拖动标题栏移动；方向键微调；点击回到右侧" onClick={() => moveFloatingWindow(resetFloatingWindow)}><Move size={16} /></button>}
                 <button
                   className="iconButton"
                   aria-label="模型连接设置"
@@ -440,31 +481,40 @@ export function LessonAssistant({
                   <button
                     className={styles.dockToggle}
                     data-dock-toggle
-                    aria-label={docked ? "切换浮层模式" : "并排学习"}
-                    title={docked ? "切回浮层" : "边看代码，边问助教"}
-                    aria-pressed={docked}
+                    aria-label={dockMode ? "切换浮层模式" : "并排学习"}
+                    title={dockMode ? "切回浮层" : "边看代码，边问助教"}
+                    aria-pressed={dockMode}
                     onClick={() => {
+                      const before = dialog.current?.getBoundingClientRect();
+                      dockAnimation.current?.cancel();
                       const next = !dockPreference;
                       setDockPreference(next);
                       try { localStorage.setItem(
                         "atelier-assistant-docked",
                         String(next),
                       ); } catch { /* Layout preferences are optional when storage is unavailable. */ }
-                      requestAnimationFrame(() =>
+                      requestAnimationFrame(() => {
+                        if (dialog.current && before) {
+                          const after = dialog.current.getBoundingClientRect();
+                          dockAnimation.current = animateSurface(dialog.current, [
+                            { translate: `${before.x - after.x}px ${before.y - after.y}px` },
+                            { translate: "0 0" },
+                          ]);
+                        }
                         dialog.current
                           ?.querySelector<HTMLButtonElement>(
                             "[data-dock-toggle]",
                           )
-                          ?.focus(),
-                      );
+                          ?.focus();
+                      });
                     }}
                   >
-                    {docked ? (
+                    {dockMode ? (
                       <PanelRightClose size={17} />
                     ) : (
                       <PanelRightOpen size={17} />
                     )}
-                    <span>{docked ? "浮层" : "并排"}</span>
+                    <span>{dockMode ? "浮层" : "并排"}</span>
                   </button>
                 )}
                 <button
@@ -482,7 +532,7 @@ export function LessonAssistant({
                   {contextLabel ?? (lesson ? `第 ${lesson.number} 课 · ${lesson.title}` : document.title)}
                 </span>
               </div>
-              <div className={styles.scrollArea}>
+              <MotionContent activeKey={settings} className={styles.scrollArea}>
                 <div
                   ref={scroller}
                   className={styles.scroll}
@@ -731,7 +781,7 @@ export function LessonAssistant({
                     回到最新回答
                   </button>
                 )}
-              </div>
+              </MotionContent>
               {!settings && (
                 <footer className={styles.composer}>
                   {question && (
@@ -810,7 +860,7 @@ export function LessonAssistant({
                   {screenshot && <details className={styles.screenshotPreview}><summary>查看页面截图 · {screenshot.width}×{screenshot.height} · {new Date(screenshot.capturedAt).toLocaleTimeString()}</summary><img src={screenshot.dataUrl} alt="当前 App 页面截图预览" /><p>截图仅在勾选后随问题发送；助手窗口与笔记输入会隐藏。发送时重新截取当前画面。</p><button type="button" onClick={() => setScreenshot(null)}>移除预览</button></details>}
                 </footer>
               )}
-              {floating && (["sw", "se"] as const).map(corner => <button
+              {floatMode && (["sw", "se"] as const).map(corner => <button
                 key={corner}
                 type="button"
                 className={styles.resizeHandle}

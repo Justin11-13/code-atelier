@@ -16,6 +16,7 @@ import { getTrack } from "../content/catalog";
 import { useCourse, download, CodeBlock } from "../components/common";
 import { CodeWalkthrough } from "../components/CodeWalkthrough";
 import { graphicsWalkthrough } from "../content/explanations/graphics";
+import { MotionGroup } from "../components/MotionSurface";
 import {
   ScenePreview,
   type ScenePreviewHandle,
@@ -53,7 +54,7 @@ export default function GraphicsLab({ theme }: { theme: string }) {
         <Link to="/tracks/three">Three.js 学习路线 <ArrowUpRight size={15} /></Link>
       </div>
       <div className={styles.workbenchBar}>
-        <div className={styles.engine} role="group" aria-label="图形引擎">
+        <MotionGroup activeKey={mode} className={styles.engine} role="group" aria-label="图形引擎">
           <button
             aria-pressed={mode === "three"}
             onClick={() => setParams({ engine: "three" })}
@@ -66,7 +67,7 @@ export default function GraphicsLab({ theme }: { theme: string }) {
           >
             WebGL 2 <small>GLSL 与管线</small>
           </button>
-        </div>
+        </MotionGroup>
         <p className={styles.shortcut}><kbd>Ctrl</kbd> + <kbd>Enter</kbd><span>运行场景 · Mac 使用 ⌘</span></p>
       </div>
       {course ? (

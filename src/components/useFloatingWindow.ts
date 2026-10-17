@@ -3,7 +3,7 @@ const key = "atelier-assistant-position", sizeKey = "atelier-assistant-size";
 type Geometry = { x: number; y: number; width: number; height: number };
 type Corner = "se" | "sw";
 type Gesture = { pointerId: number; x: number; y: number; start: Geometry; corner?: Corner };
-export function useFloatingWindow(panel: RefObject<HTMLElement | null>, enabled: boolean) {
+export function useFloatingWindow(panel: RefObject<HTMLElement | null>, enabled: boolean, onGestureStart?: () => DOMRect | undefined) {
   const geometry = useRef<Geometry>({ x: 0, y: 0, width: 470, height: 700 });
   const gesture = useRef<Gesture | null>(null), frame = useRef(0);
   const clamp = (value: Geometry): Geometry => {
@@ -17,6 +17,13 @@ export function useFloatingWindow(panel: RefObject<HTMLElement | null>, enabled:
     Object.assign(panel.current.style, { width: `${width}px`, height: `${height}px`, transform: `translate3d(${x}px,${y}px,0)` });
   };
   const schedule = () => { if (!frame.current) frame.current = requestAnimationFrame(() => { frame.current = 0; paint(); }); };
+  const beginGesture = () => {
+    const bounds = onGestureStart?.();
+    if (bounds) {
+      geometry.current = clamp({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height });
+      paint();
+    }
+  };
   const save = () => {
     try { const { x, y, width, height } = geometry.current; localStorage.setItem(key, JSON.stringify({ x, y })); localStorage.setItem(sizeKey, JSON.stringify({ width, height })); }
     catch { /* Geometry remains usable without preference storage. */ }
@@ -60,6 +67,7 @@ export function useFloatingWindow(panel: RefObject<HTMLElement | null>, enabled:
   return {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (!enabled || !event.isPrimary || event.button !== 0 || (event.target as Element).closest("button,input,select,a")) return;
+      beginGesture();
       event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
       gesture.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, start: { ...geometry.current } };
       panel.current?.setAttribute("data-dragging", "true");
@@ -77,6 +85,7 @@ export function useFloatingWindow(panel: RefObject<HTMLElement | null>, enabled:
     resizeHandlers: (corner: Corner) => ({
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
         if (!enabled || !event.isPrimary || event.button !== 0) return;
+        beginGesture();
         event.preventDefault(); event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId);
         gesture.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, start: { ...geometry.current }, corner };
         panel.current?.setAttribute("data-resizing", "true");

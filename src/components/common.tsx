@@ -140,7 +140,7 @@ export const CodeBlock = memo(function CodeBlock({
         <span>{language ? `${language} · ${label}` : label}</span>
         <button
           aria-label={`复制${label}`}
-
+          data-motion-feedback={copied === "已复制" ? "success" : undefined}
           onClick={() => {
             navigator.clipboard
               .writeText(code)

@@ -26,6 +26,7 @@ function AnswerCode({ code, language }: { code: string; language: string }) {
         <span>{language}</span>
         <button
           aria-label="复制助教代码"
+          data-motion-feedback={copied ? "success" : undefined}
           onClick={() => {
             void navigator.clipboard
               .writeText(code)

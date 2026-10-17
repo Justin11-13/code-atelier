@@ -17,11 +17,11 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  transition: box-shadow 180ms ease, border-color 180ms ease, opacity 160ms ease;
+  transition: box-shadow var(--motion-fast) ease, border-color var(--motion-fast) ease, opacity var(--motion-fast) ease, scale var(--motion-fast) var(--ease-standard), visibility 0s;
 }
 .orb:hover { border-color: var(--blue); box-shadow: 0 8px 28px #194c8538, inset 0 1px 0 #ffffff70; }
 .orb[data-dragging] { cursor: grabbing; box-shadow: 0 12px 32px #194c8540; will-change: translate; }
-.orb[data-open="true"] { visibility: hidden; pointer-events: none; }
+.orb[data-open="true"] { visibility: hidden; opacity: 0; pointer-events: none; transition: opacity var(--motion-fast) ease, visibility 0s var(--motion-fast); }
 .face { display: flex; flex-direction: column; align-items: center; gap: 1px; pointer-events: none; }
 .face > span { font: 650 9px/1.1 system-ui, sans-serif; letter-spacing: .1em; padding-left: .1em; }
 .dot { position: absolute; width: 9px; height: 9px; right: 1px; top: 3px; border: 2px solid var(--surface); border-radius: 50%; background: var(--blue); }

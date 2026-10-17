@@ -29,6 +29,7 @@ import {
 import type { PracticeQuestion } from "../content/practice/types";
 import type { Lesson } from "../content/types";
 import { CodeBlock, download, TrackMark } from "../components/common";
+import { MotionList } from "../components/MotionSurface";
 import {
   LessonAssistant,
   type AssistantHandle,
@@ -168,7 +169,7 @@ export default function PracticePage({ theme }: { theme: string }) {
       <p className={styles.resultCount} aria-live="polite">
         {visible.length} 道匹配训练 · 每题 10 分 · 按评分要点自评
       </p>
-      <div className={styles.questionGrid}>
+      <MotionList activeKey={visible.map(item => item.id).join(",")} className={styles.questionGrid}>
         {visible.map((question) => {
           const track = getTrack(question.trackId)!;
           const record = store.data.practice?.[question.id];
@@ -208,7 +209,7 @@ export default function PracticePage({ theme }: { theme: string }) {
             </Link>
           );
         })}
-      </div>
+      </MotionList>
       {!visible.length && (
         <div className={app.empty}>
           <Search size={30} />

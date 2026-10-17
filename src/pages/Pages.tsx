@@ -31,6 +31,7 @@ import styles from "../styles/App.module.css";
 import discovery from "../styles/Discovery.module.css";
 import study from "../styles/StudyPages.module.css";
 import { ComparisonTeaching } from "../components/ReferenceTeaching";
+import { MotionContent, MotionGroup, MotionList } from "../components/MotionSurface";
 export { HomePage } from "./Home";
 export function CoursesPage() {
   const [params, setParams] = useSearchParams();
@@ -198,7 +199,7 @@ export function CoursesPage() {
               ? "正在载入搜索索引…"
               : `${results.length} 节匹配课程`}
           </p>
-          <div className={styles.lessonList}>
+          <MotionList activeKey={results.map(item => item.lesson.id).join(",")} className={styles.lessonList} aria-busy={searchLoading || normalizedQuery !== searchQuery}>
             {results.map(({ track, lesson }) => (
               <Link key={lesson.id} to={`/learn/${track.id}/${lesson.number}`}>
                 <TrackMark track={track} />
@@ -212,7 +213,7 @@ export function CoursesPage() {
                 <ArrowRight size={18} />
               </Link>
             ))}
-          </div>
+          </MotionList>
           {!searchLoading && !error && results.length === 0 && (
             <div className={styles.empty}>
               <Search size={28} />
@@ -231,11 +232,11 @@ export function CoursesPage() {
           )}
         </>
       ) : (
-        <div className={styles.trackGrid}>
+        <MotionList activeKey={language} className={styles.trackGrid}>
           {selected.map((t) => (
             <TrackCard key={t.id} track={t} />
           ))}
-        </div>
+        </MotionList>
       )}
       <p className={styles.sourceNote}>
         语言榜单固定采用{" "}
@@ -274,7 +275,7 @@ export function ComparePage() {
         </h1>
         <p>比较语法，更比较它背后的规则。示例用于阅读，请在对应路线执行。</p>
       </div>
-      <div className={study.conceptBar} role="group" aria-label="选择对照概念">
+      <MotionGroup activeKey={concept} className={study.conceptBar} role="group" aria-label="选择对照概念">
         {concepts.map((key) => (
           <button
             aria-pressed={concept === key}
@@ -284,7 +285,7 @@ export function ComparePage() {
             {key}
           </button>
         ))}
-      </div>
+      </MotionGroup>
       <div className={study.comparisonToolbar}>
         <span aria-live="polite">
           {getTrack(a)?.name} <span>与</span> {getTrack(b)?.name}{" "}
@@ -303,7 +304,7 @@ export function ComparePage() {
           交换语言
         </button>
       </div>
-      <div className={`${styles.compareGrid} ${study.compareGrid}`}>
+      <MotionContent activeKey={`${a}:${b}:${concept}`} className={`${styles.compareGrid} ${study.compareGrid}`}>
         {[a, b].map((id, index) => {
           const track = getTrack(id)!;
           const item = comparisons[id][concept];
@@ -348,7 +349,7 @@ export function ComparePage() {
             </section>
           );
         })}
-      </div>
+      </MotionContent>
       <div className={styles.bottomNote}>
         <Layers3 size={23} />
         <div>
@@ -441,7 +442,11 @@ export function LibraryPage() {
         <p>收藏知识点，记录自己的解释。它们都保存在这个浏览器里。</p>
       </div>
       <div className={study.libraryToolbar}>
-        <div className={study.conceptBar} role="group" aria-label="筛选收藏与笔记">
+        <MotionGroup activeKey={filter}
+          className={study.conceptBar}
+          role="group"
+          aria-label="筛选收藏与笔记"
+        >
           {categories.map((item) => (
             <button
               key={item.id}
@@ -452,7 +457,7 @@ export function LibraryPage() {
               <span>{item.count}</span>
             </button>
           ))}
-        </div>
+        </MotionGroup>
         <div className={`${discovery.searchField} ${study.librarySearch}`}>
           <Search size={17} />
           <input
@@ -497,7 +502,7 @@ export function LibraryPage() {
           <p className={study.collectionCount} aria-live="polite">
             {visible.length} 条学习线索 · 最近更新优先
           </p>
-          <div className={`${styles.libraryGrid} ${study.libraryGrid}`}>
+          <MotionList activeKey={visible.map(item => item.id).join(",")} className={`${styles.libraryGrid} ${study.libraryGrid}`}>
             {visible.map((l) => (
               <Link
                 className={`${styles.panel} ${study.libraryCard}`}
@@ -529,7 +534,7 @@ export function LibraryPage() {
                 </div>
               </Link>
             ))}
-          </div>
+          </MotionList>
         </>
       ) : selected.length ? (
         <div className={styles.empty}>

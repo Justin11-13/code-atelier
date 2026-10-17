@@ -14,6 +14,7 @@ import styles from "../styles/App.module.css";
 import layout from "../styles/Project.module.css";
 import { CodeWalkthrough } from "../components/CodeWalkthrough";
 import { ProjectConcepts, ReferenceStatus, useReferenceGuides } from "../components/ReferenceTeaching";
+import { MotionContent, MotionGroup } from "../components/MotionSurface";
 const Editor = lazy(() => import("../components/Editor"));
 export function ProjectPage({ theme }: { theme: string }) {
   const { trackId = "", projectId = "" } = useParams();
@@ -140,36 +141,36 @@ function ProjectWorkbench({
                 下载当前文件
               </button>
             </div>
-            <div className={styles.fileTabs}>
+            <MotionGroup activeKey={fileIndex} className={styles.fileTabs} role="group" aria-label="项目文件">
               {project.files.map((f, index) => (
                 <button
                   className={index === fileIndex ? styles.selectedFile : ""}
                   key={f.name}
-
+                  aria-pressed={index === fileIndex}
                   onClick={() => setFileIndex(index)}
                 >
                   <FileCode2 size={14} />
                   {f.name}
                 </button>
               ))}
-            </div>
-            <div className={styles.referenceSwitch}>
+            </MotionGroup>
+            <MotionGroup activeKey={reference} className={styles.referenceSwitch} role="group" aria-label="项目代码模式">
               <button
                 className={!reference ? styles.activeFilter : ""}
-
+                aria-pressed={!reference}
                 onClick={() => setReference(false)}
               >
                 我的实现
               </button>
               <button
                 className={reference ? styles.activeFilter : ""}
-
+                aria-pressed={reference}
                 onClick={() => setReference(true)}
               >
                 完整参考实现
               </button>
-            </div>
-            <div className={layout.source}>
+            </MotionGroup>
+            <MotionContent activeKey={`${fileIndex}:${reference}`} className={layout.source}>
               {reference ? (
                 <div className={layout.reference}>
                   <CodeBlock code={code} label={file.name} language={language} />
@@ -206,7 +207,7 @@ function ProjectWorkbench({
                   />
                 </Suspense>
               )}
-            </div>
+            </MotionContent>
             <p className={`${styles.muted} ${layout.draftHint}`}>
               请分别下载全部文件，保持文件名；「我的实现」会自动保存，参考实现不会覆盖草稿。
             </p>

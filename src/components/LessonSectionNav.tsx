@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, Type } from "lucide-react";
 import styles from "../styles/Lesson.module.css";
+import { MotionGroup } from "./MotionSurface";
 const sections = [
   ["lesson-concept", "讲解"],
   ["lesson-walkthrough", "拆解"],
@@ -47,7 +48,7 @@ export function LessonSectionNav({
   }, []);
   return (
     <nav className={styles.sectionNav} aria-label="本课阅读导航">
-      <div>
+      <MotionGroup activeKey={current}>
         {sections.map(([id, label]) => (
           <a
             key={id}
@@ -69,7 +70,7 @@ export function LessonSectionNav({
             {label}
           </a>
         ))}
-      </div>
+      </MotionGroup>
       <details
         ref={readingMenu}
         className={styles.readingSettings}

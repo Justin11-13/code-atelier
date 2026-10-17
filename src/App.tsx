@@ -49,6 +49,7 @@ export function App() {
   });
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    const timer = setTimeout(() => delete document.documentElement.dataset.themeChanging, 240);
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", theme === "dark" ? "#000000" : "#f7f9fc");
@@ -57,6 +58,7 @@ export function App() {
     } catch {
       /* Store banner handles IndexedDB availability independently. */
     }
+    return () => clearTimeout(timer);
   }, [theme]);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -108,6 +110,7 @@ export function App() {
           focused={focused}
           onFocusChange={() => setFocusMode(!focusMode)}
           onThemeChange={() => {
+            document.documentElement.dataset.themeChanging = "";
             setTheme(theme === "light" ? "dark" : "light");
           }}
         />
@@ -125,7 +128,7 @@ export function App() {
           {!store.ready ? (
             <div className={styles.empty}>正在读取本机学习记录…</div>
           ) : (
-            <div className={styles.routeContent}>
+            <div className={styles.routeContent} data-motion-route>
               <PageBoundary resetKey={location.pathname}><Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/courses" element={<CoursesPage />} />

@@ -25,6 +25,7 @@ import {
 import { useStore } from "../store/Store";
 import type { LearningTrack, Lesson, Course } from "../content/types";
 import { usePresence } from "../components/motion";
+import { MotionGroup } from "../components/MotionSurface";
 import { LessonSectionNav } from "../components/LessonSectionNav";
 import { LessonTeaching } from "../components/LessonTeaching";
 import { CodeWalkthrough } from "../components/CodeWalkthrough";
@@ -200,11 +201,16 @@ function LessonWorkbench({
           </aside>
         </>
       )}
-      <div className={styles.mobileTabs} role="tablist" aria-label="学习区域" style={
+      <MotionGroup activeKey={tab}
+        className={styles.mobileTabs}
+        role="tablist"
+        aria-label="学习区域"
+        style={
           {
             "--tab-index": ["讲解", "代码", "结果"].indexOf(tab),
           } as CSSProperties
-        }>
+        }
+      >
         {["讲解", "代码", "结果"].map((name) => (
           <button
             id={`lesson-tab-${name}`}
@@ -241,7 +247,7 @@ function LessonWorkbench({
             {name}
           </button>
         ))}
-      </div>
+      </MotionGroup>
       <div
         ref={grid}
         className={styles.workbenchGrid}

@@ -77,9 +77,9 @@
   animation: feedback-appear 250ms ease;
 }
 @media (min-width: 1001px) {
-  .compact { --workbench-code-height: clamp(120px, var(--code-content-height), 24dvh); }
-  .compact :global(.editorMode) { min-height: 28px; padding: 4px 14px; }
-  .compact .editorFoot { padding: 4px 14px; line-height: 1.4; }
+  .compact { --workbench-code-height: var(--compact-code-height, clamp(120px, var(--code-content-height), 24dvh)); }
+  .compact :global(.editorMode) { min-height: var(--compact-mode-height, 28px); padding: var(--compact-mode-padding, 4px 14px); }
+  .compact .editorFoot { display: var(--compact-foot-display, flex); padding: 4px 14px; line-height: 1.4; }
   .compact :global(.plainEditor) { min-height: 0; height: var(--workbench-code-height); }
   .compact .loading { height: var(--workbench-code-height); }
 }

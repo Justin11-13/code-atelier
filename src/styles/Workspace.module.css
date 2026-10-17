@@ -1,5 +1,5 @@
 .workspace > [data-workspace-main] {
-  transition: margin-left 300ms var(--ease-standard);
+  transition: none;
 }
 @media (min-width: 761px) {
   .workspace > [data-workspace-sidebar] {
