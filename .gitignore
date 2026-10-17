@@ -5,6 +5,7 @@ public/runtime/
 test-results/
 playwright-report/
 .cache/
+.desktop-qa/
 *.tsbuildinfo
 .env
 .env.*

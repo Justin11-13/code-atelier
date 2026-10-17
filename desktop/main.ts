@@ -3,6 +3,7 @@ import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { startDesktopServer } from "./server";
+import { startLiveDesktopServer } from "./live-server";
 
 app.setName("Code Atelier");
 app.setAppUserModelId("com.codeatelier.learning");
@@ -13,19 +14,22 @@ const here = dirname(fileURLToPath(import.meta.url));
 const portArg = Number(app.commandLine.getSwitchValue("atelier-port") || 5186);
 const port = Number.isInteger(portArg) && portArg >= 1024 && portArg <= 65535 ? portArg : 5186;
 const origin = `http://127.0.0.1:${port}`;
+const liveRoot = app.commandLine.getSwitchValue("atelier-live-root");
 const recoveryURL = pathToFileURL(join(here, "recovery.html")).href;
 let recoveryTarget = origin + "/";
 let window: BrowserWindow | undefined;
-let local: Awaited<ReturnType<typeof startDesktopServer>> | undefined;
+let local: { origin: string; close: () => Promise<void> } | undefined;
 let exiting = false;
 let restarting: Promise<{ ready: boolean; origin: string }> | null = null;
 function restartBackend() {
   if (restarting) return restarting;
   restarting = (async () => {
     await local?.close(); local = undefined;
-    local = await startDesktopServer({ directory: join(here, "web"), workspace: join(data, "tutor-workspace"), port });
+    local = liveRoot
+      ? await startLiveDesktopServer({ directory: liveRoot, port, log })
+      : await startDesktopServer({ directory: join(here, "web"), workspace: join(data, "tutor-workspace"), port });
     if (window?.webContents.getURL() === recoveryURL) await window.loadURL(recoveryTarget);
-    await log("backend ready " + origin);
+    await log(`backend ready ${origin} mode=${liveRoot ? "live" : "packaged"}`);
     return { ready: true, origin };
   })().finally(() => { restarting = null; });
   return restarting;

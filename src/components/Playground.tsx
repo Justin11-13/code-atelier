@@ -215,7 +215,7 @@ export function Playground({
         theme === "dark"
           ? "color:#e0e0e0;background:#141414;color-scheme:dark"
           : "color:#294465;background:#f6faff;color-scheme:light";
-      iframe.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'"><style>body{font:16px/1.7 system-ui;padding:16px;${previewColors}}button{padding:8px 16px;border:1px solid #82b2df;border-radius:10px;background:#dff0ff;color:#225b99;cursor:pointer}button:active{transform:scale(.97)}button:focus-visible{outline:2px solid #367bc6;outline-offset:3px}</style><body><script>const key=${JSON.stringify(key)};let count=0;const send=(type,data={})=>parent.postMessage({key,type,...data},'*');const log=(...v)=>{const text=v.map(x=>typeof x==='string'?x:JSON.stringify(x)??String(x)).join(' ')+'\\n';count+=text.length;if(count>10000)throw new Error('输出过多');send('output',{text});};window.console={log,info:log,warn:log,error:log};window.onerror=(_m,_s,_l,_c,e)=>send('result',{error:String(e)});try{new Function(${encoded})();send('result');}catch(e){send('result',{error:String(e)});}</script>`;
+      iframe.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'"><style>*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none;width:0;height:0}body{font:16px/1.7 system-ui;padding:16px;${previewColors}}button{padding:8px 16px;border:1px solid #82b2df;border-radius:10px;background:#dff0ff;color:#225b99;cursor:pointer}button:active{transform:scale(.97)}button:focus-visible{outline:2px solid #367bc6;outline-offset:3px}</style><body><script>const key=${JSON.stringify(key)};let count=0;const send=(type,data={})=>parent.postMessage({key,type,...data},'*');const log=(...v)=>{const text=v.map(x=>typeof x==='string'?x:JSON.stringify(x)??String(x)).join(' ')+'\\n';count+=text.length;if(count>10000)throw new Error('输出过多');send('output',{text});};window.console={log,info:log,warn:log,error:log};window.onerror=(_m,_s,_l,_c,e)=>send('result',{error:String(e)});try{new Function(${encoded})();send('result');}catch(e){send('result',{error:String(e)});}</script>`;
       return;
     }
     const adapter = new WorkerRunner(lesson.runtime);
@@ -322,19 +322,14 @@ export function Playground({
                 : "保存中…"}
           </span>
         </div>
-        <div
-          className={styles.editorTabs}
-          role="group"
-          aria-label="代码模式"
-          data-exercise={exercise}
-        >
+      <div className={styles.editorTabs} role="group" aria-label="代码模式" data-exercise={exercise}>
           <button aria-pressed={!exercise} onClick={() => switchMode(false)}>
             示例
           </button>
           <button aria-pressed={exercise} onClick={() => switchMode(true)}>
             动手练习
           </button>
-        </div>
+      </div>
         {exercise && (
           <p className={styles.exercisePrompt}>{lesson.exercise.prompt}</p>
         )}
@@ -349,6 +344,7 @@ export function Playground({
           }
         >
           <Editor
+            compact
             focusRequest={focusRequest}
             value={code}
             language={track.editor}

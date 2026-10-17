@@ -200,6 +200,9 @@ for (const width of [1440, 768, 390, 320]) {
     const focus = page.getByRole("button", { name: "专注模式", exact: true });
     await focus.click();
     await expect(focus).toHaveAttribute("aria-pressed", "true");
+    // Course content is lazy; wait for the workbench before deciding whether its
+    // responsive tab is visible. A missing tab during loading is not desktop mode.
+    await expect(page.locator(".editorMode")).toBeAttached();
     const tab = page.getByRole("tab", { name: "代码", exact: true });
     if (await tab.isVisible()) await tab.click();
     await expect(page.locator(".editorMode")).toBeVisible();

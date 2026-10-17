@@ -53,13 +53,14 @@ async function gateway(
   timeoutMs?: number,
   missing = false,
   cwd = process.cwd(),
+  versionProbe?: () => void,
 ) {
   const chatExecutor =
     execute ?? vi.fn<CliExecutor>().mockResolvedValue(result("codex"));
-  const runner: CliExecutor = (command, args, input, signal, cwd) =>
-    args[0] === "--version"
-      ? Promise.resolve({ code: 0, stdout: "test-cli 1.0", stderr: "" })
-      : chatExecutor(command, args, input, signal, cwd);
+  const runner: CliExecutor = (command, args, input, signal, cwd) => {
+    if (args[0] === "--version") { versionProbe?.(); return Promise.resolve({ code: 0, stdout: "test-cli 1.0", stderr: "" }); }
+    return chatExecutor(command, args, input, signal, cwd);
+  };
   const middleware = createAssistantMiddleware({
     execute: runner,
     resolve: (provider) =>
@@ -100,6 +101,16 @@ async function gateway(
   };
 }
 describe("local CLI assistant gateway", () => {
+  it("shares concurrent CLI detection and reuses it when changing the selected model", async () => {
+    let probes = 0;
+    const request = await gateway(undefined, undefined, false, process.cwd(), () => { probes++; });
+    const statuses = await Promise.all([request("config"), request("config"), request("config")]);
+    expect(statuses.every(response => response.body.configured)).toBe(true);
+    expect(probes).toBe(2);
+    await request("config", { provider: "codex", model: "study-model" });
+    await request("config", { provider: "claude", model: "" });
+    expect(probes).toBe(2);
+  });
   const image = { dataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6itQAAAAASUVORK5CYII=", width: 1, height: 1, capturedAt: "2026-10-17T00:00:00.000Z" };
   it("validates image size and MIME and discards extra screenshot fields", () => {
     expect(() => validateChat({ ...chat, context: { ...context, screenshot: { ...image, dataUrl: "data:image/svg+xml;base64,AAAA" } } })).toThrow();
@@ -172,6 +183,7 @@ describe("local CLI assistant gateway", () => {
     ["rate limit reached", 429],
     ["unexpected argument", 502],
     ["unknown error", 502],
+    ["The requested model is not supported with this login", 400],
     ["拒绝访问 (os error 5)", 503],
   ])(
     "maps CLI errors without echoing process internals: %s",
@@ -278,6 +290,7 @@ describe("CLI adapters", () => {
     const codex = cliArguments("codex", "", "Tutor");
     expect(codex).toContain("--ephemeral");
     expect(codex).toContain("read-only");
+    expect(codex).toContain('model_reasoning_effort="low"');
     expect(codex).toContain("shell_tool");
     expect(codex).not.toContain("--dangerously-bypass-approvals-and-sandbox");
     const claude = cliArguments("claude", "", "Tutor");

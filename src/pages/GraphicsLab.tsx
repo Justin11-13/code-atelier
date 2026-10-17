@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import { graphicsExamples } from "../content/graphics";
 import { getTrack } from "../content/catalog";
-import { useCourse, download } from "../components/common";
+import { useCourse, download, CodeBlock } from "../components/common";
+import { CodeWalkthrough } from "../components/CodeWalkthrough";
+import { graphicsWalkthrough } from "../content/explanations/graphics";
 import {
   ScenePreview,
   type ScenePreviewHandle,
@@ -268,6 +270,12 @@ function GraphicsWorkbench({
         </div>
       </div>
       <section className={styles.theory}>
+        <details>
+          <summary>完整示例与逐段讲解 · {mode === "three" ? "Three.js" : "WebGL / GLSL"}</summary>
+          <p>以下行号对应初始完整示例，可与当前草稿对照。先理解初始化与每帧执行的区别，再修改参数观察画面。</p>
+          <CodeBlock code={graphicsExamples[mode]} language="javascript" label="实验室完整示例" />
+          <CodeWalkthrough code={graphicsExamples[mode]} steps={graphicsWalkthrough[mode]} language="javascript" />
+        </details>
         <div className={styles.theoryHeading}>
           <div><BookOpen size={18} /><h2>理解画面背后的原理</h2></div>
           <span>三个关键概念，连接代码与图形。</span>

@@ -243,7 +243,7 @@ test("small-screen touch targets and essential text contrast remain readable", a
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.width).toBeGreaterThanOrEqual(44);
   }
-  await expect(page.locator("#lesson-reading > p").first()).toHaveCSS(
+  await expect(page.locator("#lesson-theory > p").first()).toHaveCSS(
     "font-size",
     "16px",
   );

@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/rust";
 import { rustProjects } from "../native-projects";
 const r = (body: string, helpers = "") =>
   `${helpers}\nfn main() {\n${body}\n}\n`;
@@ -252,4 +253,5 @@ export default makeCourse(
     ),
   ],
   rustProjects,
+  guides,
 );

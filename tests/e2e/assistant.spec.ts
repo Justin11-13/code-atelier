@@ -203,7 +203,15 @@ for (const width of [1440, 768, 390, 320])
     await dialog.getByRole("button", { name: "发送问题" }).focus();
     if (width <= 760) {
       await page.keyboard.press("Tab");
+      await expect(dialog.locator("summary").filter({ hasText: "随问题附带的上下文" })).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(dialog.getByRole("checkbox", { name: "发送时自动截图", exact: true })).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(dialog.getByRole("button", { name: "截图预览", exact: true })).toBeFocused();
+      await page.keyboard.press("Tab");
       await expect(dialog.getByRole("button", { name: "模型连接设置" })).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(dialog.getByRole("button", { name: "截图预览", exact: true })).toBeFocused();
     } else {
       await expect(dialog).not.toHaveAttribute("aria-modal", "true");
       await dialog.getByRole("group", { name: "拖动助教窗口，方向键移动" }).focus();

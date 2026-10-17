@@ -905,6 +905,8 @@
   flex: 1;
   min-width: 0;
   gap: 3px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 .sectionNav a {
   display: flex;

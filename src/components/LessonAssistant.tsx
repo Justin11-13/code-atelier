@@ -107,6 +107,7 @@ export function LessonAssistant({
   const [capturing, setCapturing] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
+  const [requestPhase, setRequestPhase] = useState<"capture" | "waiting">("waiting");
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const wide = useMediaQuery("(min-width: 1280px)");
@@ -138,9 +139,18 @@ export function LessonAssistant({
   const generation = useRef(0);
   const visible = usePresence(open);
   const dialog = useRef<HTMLElement>(null);
-  const { reset: resetFloatingWindow, ...floatingHandlers } = useFloatingWindow(dialog, visible && floatMode);
+  const { reset: resetFloatingWindow, resizeHandlers, ...floatingHandlers } = useFloatingWindow(dialog, visible && floatMode);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const resizeInput = useCallback(() => {
+    const element = input.current;
+    if (!element) return;
+    element.style.height = "auto";
+    const availableHeight = Math.min(window.visualViewport?.height ?? innerHeight, dialog.current?.clientHeight ?? innerHeight);
+    const height = Math.min(144, Math.max(72, availableHeight * 0.25), Math.max(30, element.scrollHeight));
+    element.style.height = `${height}px`;
+    element.style.overflowY = element.scrollHeight > height ? "auto" : "hidden";
+  }, []);
   const end = useRef<HTMLDivElement>(null);
   const close = useCallback(() => {
     setOpen(false);
@@ -163,11 +173,27 @@ export function LessonAssistant({
     return () => onDockChange?.(false);
   }, [docked, onDockChange]);
   useLayoutEffect(() => {
-    if (!open || !input.current) return;
-    input.current.style.height = "auto";
-    input.current.style.height =
-      Math.min(144, Math.max(52, input.current.scrollHeight)) + "px";
-  }, [prompt, open, settings]);
+    if (open) resizeInput();
+  }, [prompt, open, settings, resizeInput]);
+  useEffect(() => {
+    if (!open || settings || !input.current) return;
+    let width = input.current.clientWidth;
+    let panelHeight = dialog.current?.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (input.current && (width !== input.current.clientWidth || panelHeight !== dialog.current?.clientHeight)) {
+        width = input.current.clientWidth;
+        panelHeight = dialog.current?.clientHeight;
+        resizeInput();
+      }
+    });
+    observer.observe(input.current);
+    if (dialog.current) observer.observe(dialog.current);
+    window.visualViewport?.addEventListener("resize", resizeInput);
+    return () => {
+      observer.disconnect();
+      window.visualViewport?.removeEventListener("resize", resizeInput);
+    };
+  }, [open, settings, resizeInput]);
   useEffect(() => {
     if (!busy) return;
     const timer = setInterval(
@@ -224,7 +250,10 @@ export function LessonAssistant({
       lesson:
         contextLabel ??
         (lesson && track ? `${track.name} · 第 ${lesson.number} 课 · ${lesson.title}` : document.title),
-      explanation: lesson?.explanation.join("\n").slice(0, 6000) ?? "结合当前页面帮助学习者理解编程内容。",
+      explanation: lesson ? [
+        ...lesson.explanation,
+        ...(lesson.guide ? [lesson.guide.overview, ...(lesson.guide.terms ?? []).map(item => `${item.term}：${item.explanation}`), ...lesson.guide.walkthrough.map(step => `第${step.from}–${step.to}行：${step.explanation}`), ...lesson.guide.theory] : []),
+      ].join("\n").slice(0, 6000) : "结合当前页面帮助学习者理解编程内容。",
       exercise: lesson?.exercise.prompt.slice(0, 3000) ?? "解释当前页面内容并提供可执行的学习建议。",
       ...((includePage || fullPreview) ? readPageContext() : {}),
       ...(question ? { question: question.slice(0, 6000) } : {}),
@@ -267,10 +296,14 @@ export function LessonAssistant({
           };
     pending.current = next;
     setMessages(next.messages);
-    if (!retry) setPrompt("");
+    if (!retry) {
+      setPrompt("");
+      input.current?.focus({ preventScroll: true });
+    }
     setError("");
     setStatus("");
     setBusy(true);
+    setRequestPhase(includeScreenshot ? "capture" : "waiting");
     setElapsed(0);
     requestStarted.current = Date.now();
     stickToBottom.current = true;
@@ -283,6 +316,7 @@ export function LessonAssistant({
         if (token !== generation.current) return;
         next.context.screenshot = image; setScreenshot(image);
       }
+      setRequestPhase("waiting");
       // Bound history independently from the visible conversation, preserving the latest question.
       let budget = 24000;
       const history: Message[] = [];
@@ -321,6 +355,7 @@ export function LessonAssistant({
     controller.current?.abort();
     setBusy(false);
     setStatus("已取消等待，可以重试上一问题。");
+    input.current?.focus({ preventScroll: true });
   }
   function goLatest() {
     stickToBottom.current = true;
@@ -661,7 +696,7 @@ export function LessonAssistant({
                       {busy && (
                         <div className={styles.thinking} role="status">
                           <LoaderCircle size={15} className={styles.spinner} />
-                          正在结合本课思考…
+                          {requestPhase === "capture" ? "正在准备当前页面截图…" : "正在等待助教回答…"}
                           <small aria-hidden="true">{elapsed} 秒</small>
                         </div>
                       )}
@@ -710,65 +745,80 @@ export function LessonAssistant({
                       </button>
                     </div>
                   )}
-                  <AssistantContextPreview
-                    capture={() => captureContext(true)}
-                    includeCode={includeCode}
-                    includeOutput={includeOutput}
-                    onCodeChange={setIncludeCode}
-                    onOutputChange={setIncludeOutput}
-                    includePage={includePage}
-                    onPageChange={setIncludePage}
-                  />
-                  <div className={styles.captureControls}>
-                    <label><input type="checkbox" checked={includeScreenshot} onChange={(event) => setIncludeScreenshot(event.target.checked)} disabled={busy || capturing} />发送时自动截图</label>
-                    <button type="button" disabled={busy || capturing} onClick={() => { void previewScreenshot(); }}><Camera size={13} />{capturing ? "正在截图…" : "截图预览"}</button>
+                  <div className={styles.inputBox} role="group" aria-label="问题输入区">
+                    <div className={styles.inputRow}>
+                      <textarea
+                        ref={input}
+                        aria-label="向 AI 助教提问"
+                        aria-description="Enter 发送，Shift+Enter 换行；支持粘贴代码。"
+                        title="Enter 发送 · Shift+Enter 换行"
+                        value={prompt}
+                        maxLength={8000}
+                        placeholder={busy ? "可以先写下一个问题…" : "输入问题，或粘贴不理解的代码…"}
+                        enterKeyHint="send"
+                        spellCheck={false}
+                        onChange={(event) => setPrompt(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (
+                            event.key === "Enter" &&
+                            !busy &&
+                            !capturing &&
+                            !event.shiftKey &&
+                            !event.nativeEvent.isComposing &&
+                            event.keyCode !== 229
+                          ) {
+                            event.preventDefault();
+                            void submit();
+                          }
+                        }}
+                        rows={1}
+                      />
+                      <button
+                        type="button"
+                        className={styles.send}
+                        data-busy={busy}
+                        aria-label={busy ? "停止 AI 回答" : "发送问题"}
+                        title={busy ? "停止回答，保留下一问题的草稿" : capturing ? "正在准备截图…" : !connection?.configured ? "请先连接 AI 助教" : !prompt.trim() ? "输入问题后发送" : "发送问题 · Enter"}
+                        disabled={capturing || (!busy && (!connection?.configured || !prompt.trim()))}
+                        onClick={() => (busy ? stop() : void submit())}
+                      >
+                        {busy ? <Square size={16} fill="currentColor" /> : <ArrowUp size={20} strokeWidth={2.5} />}
+                      </button>
+                    </div>
+                    {prompt.length >= 7600 && <small className={styles.inputLimit} role="status">{prompt.length.toLocaleString()} / 8,000 字</small>}
+                    <div className={styles.composerTools}>
+                      <AssistantContextPreview
+                        capture={() => captureContext(true)}
+                        includeCode={includeCode}
+                        includeOutput={includeOutput}
+                        onCodeChange={setIncludeCode}
+                        onOutputChange={setIncludeOutput}
+                        includePage={includePage}
+                        onPageChange={setIncludePage}
+                      >
+                        <p className={styles.contextNote}>
+                          {connection?.configured ? `由 ${connection.provider === "codex" ? "Codex" : "Claude Code"} CLI 发送至其模型服务，使用其账号额度。` : "Enter 发送，Shift+Enter 换行。"}
+                          当前页对话仅存内存，AI 回答需结合运行结果判断。
+                        </p>
+                      </AssistantContextPreview>
+                      <div className={styles.captureControls}>
+                        <label title="发送时自动截图；会增加等待时间，纯代码问题可关闭。"><input aria-label="发送时自动截图" type="checkbox" checked={includeScreenshot} onChange={(event) => setIncludeScreenshot(event.target.checked)} disabled={busy || capturing} /><span>自动截图</span></label>
+                        <button type="button" disabled={busy || capturing} onClick={() => { void previewScreenshot(); }}><Camera size={14} /><span>{capturing ? "正在截图…" : "截图预览"}</span></button>
+                      </div>
+                    </div>
                   </div>
                   {screenshot && <details className={styles.screenshotPreview}><summary>查看页面截图 · {screenshot.width}×{screenshot.height} · {new Date(screenshot.capturedAt).toLocaleTimeString()}</summary><img src={screenshot.dataUrl} alt="当前 App 页面截图预览" /><p>截图仅在勾选后随问题发送；助手窗口与笔记输入会隐藏。发送时重新截取当前画面。</p><button type="button" onClick={() => setScreenshot(null)}>移除预览</button></details>}
-                  <div className={styles.inputBox}>
-                    <textarea
-                      ref={input}
-                      aria-label="向 AI 助教提问"
-                      value={prompt}
-                      maxLength={8000}
-                      placeholder={
-                        busy ? "可以先写下一个问题…" : "哪里不明白？直接问…"
-                      }
-                      onChange={(event) => setPrompt(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (
-                          event.key === "Enter" &&
-                          !busy &&
-                          !capturing &&
-                          !event.shiftKey &&
-                          !event.nativeEvent.isComposing &&
-                          event.keyCode !== 229
-                        ) {
-                          event.preventDefault();
-                          void submit();
-                        }
-                      }}
-                      rows={3}
-                    />
-                    <button
-                      className={styles.send}
-                      aria-label={busy ? "停止 AI 回答" : "发送问题"}
-                      disabled={
-                        capturing || (!busy && (!connection?.configured || !prompt.trim()))
-                      }
-                      onClick={() => (busy ? stop() : void submit())}
-                    >
-                      {busy ? <Square size={17} /> : <ArrowUp size={20} />}
-                    </button>
-                  </div>
-                  <small className={styles.footnote}>
-                    {connection?.configured
-                      ? `由 ${connection.provider === "codex" ? "Codex" : "Claude Code"} CLI 发送至其模型服务 · 使用其账号额度`
-                      : "Enter 发送 · Shift+Enter 换行"}
-                    <br />
-                    当前页对话仅存内存 · AI 回答需结合运行结果判断
-                  </small>
                 </footer>
               )}
+              {floating && (["sw", "se"] as const).map(corner => <button
+                key={corner}
+                type="button"
+                className={styles.resizeHandle}
+                data-corner={corner}
+                aria-label={`从${corner === "sw" ? "左" : "右"}下角调整助教窗口大小`}
+                title="拖动缩放；方向键调整宽高，Shift 加速"
+                {...resizeHandlers(corner)}
+              />)}
             </section>
           </div>,
           document.body,

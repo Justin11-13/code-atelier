@@ -508,6 +508,26 @@
     box-shadow: 0 0 0 4px #61aff314;
   }
 }
+@media (min-width: 1001px) {
+  .playground { display: flex; flex-direction: column; }
+  .editorPane, .editorActions, .stdinLabel, .outputHeader, .expected, .localSetup, .undoRestore { flex-shrink: 0; }
+  .editorHeader { padding: 10px 14px; }
+  .fileIcon { width: 30px; height: 32px; border-radius: 9px; }
+  .editorTabs { margin: 0 12px 8px; padding: 3px; }
+  .editorTabs button { padding: 6px 5px; }
+  .editorTabs::before { inset: 3px auto 3px 3px; width: calc((100% - 6px) / 2); }
+  .exercisePrompt { padding: 8px 14px; max-height: 80px; overflow: auto; }
+  .editorActions { padding: 6px 10px; gap: 4px; }
+  .editorActions :global(.button) { padding: 7px 10px; }
+  .stdinLabel summary { padding: 7px 14px; }
+  .stdinLabel > div { max-height: 130px; overflow: auto; }
+  .outputHeader { padding: 5px 14px; gap: 8px; }
+  .outputTools { gap: 7px; }
+  .outputTools :global(.button) { padding: 5px 8px; font-size: 10px; }
+  .output { flex: 1; min-height: 120px; max-height: none; padding: 12px 14px; }
+  .output .staleOutput { padding: 6px 9px; margin-bottom: 8px; }
+  .expected { padding: 8px 14px; max-height: 160px; overflow: auto; }
+}
 @media (max-width: 1000px) {
   .runShortcut {
     display: none;

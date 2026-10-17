@@ -12,6 +12,8 @@ import { useStore } from "../store/Store";
 import type { LearningTrack, Project } from "../content/types";
 import styles from "../styles/App.module.css";
 import layout from "../styles/Project.module.css";
+import { CodeWalkthrough } from "../components/CodeWalkthrough";
+import { ProjectConcepts, ReferenceStatus, useReferenceGuides } from "../components/ReferenceTeaching";
 const Editor = lazy(() => import("../components/Editor"));
 export function ProjectPage({ theme }: { theme: string }) {
   const { trackId = "", projectId = "" } = useParams();
@@ -44,6 +46,8 @@ function ProjectWorkbench({
   const [fileIndex, setFileIndex] = useState(0);
   const [reference, setReference] = useState(false);
   const [notice, setNotice] = useState("");
+  const { guides, error: guideError, retry } = useReferenceGuides(track.id);
+  const guide = guides?.projects[project.id];
   const file = project.files[fileIndex];
   const code = reference
     ? file.solution
@@ -97,6 +101,7 @@ function ProjectWorkbench({
                 </span>
               </label>
             ))}
+            {guide ? <ProjectConcepts guide={guide} /> : <ReferenceStatus error={guideError} retry={retry} />}
           </div>
           <div className={`${styles.panel} ${layout.panel}`}>
             <h2>验收要求</h2>
@@ -140,6 +145,7 @@ function ProjectWorkbench({
                 <button
                   className={index === fileIndex ? styles.selectedFile : ""}
                   key={f.name}
+
                   onClick={() => setFileIndex(index)}
                 >
                   <FileCode2 size={14} />
@@ -150,12 +156,14 @@ function ProjectWorkbench({
             <div className={styles.referenceSwitch}>
               <button
                 className={!reference ? styles.activeFilter : ""}
+
                 onClick={() => setReference(false)}
               >
                 我的实现
               </button>
               <button
                 className={reference ? styles.activeFilter : ""}
+
                 onClick={() => setReference(true)}
               >
                 完整参考实现
@@ -165,6 +173,7 @@ function ProjectWorkbench({
               {reference ? (
                 <div className={layout.reference}>
                   <CodeBlock code={code} label={file.name} language={language} />
+                  {guide && <section aria-label={`${file.name} 参考代码解析`}><h3>这份文件如何工作</h3><CodeWalkthrough code={file.solution} steps={guide.files[file.name]} language={language} /></section>}
                 </div>
               ) : (
                 <Suspense
@@ -209,6 +218,7 @@ function ProjectWorkbench({
               label="运行步骤"
               language="shell"
             />
+            {guide && <CodeWalkthrough code={project.command} steps={guide.commandWalkthrough} language="shell" compact />}
             <p>{track.setup}</p>
           </div>
         </section>

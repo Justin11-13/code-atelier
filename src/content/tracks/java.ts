@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/java";
 import { javaProjects } from "../native-projects";
 const j = (body: string, helpers = "") =>
   `import java.util.*;\nimport java.util.stream.*;\nimport java.nio.file.*;\nimport java.util.concurrent.*;\npublic class Main {\n${helpers}\npublic static void main(String[] args) throws Exception {\n${body}\n}\n}\n`;
@@ -265,4 +266,5 @@ export default makeCourse(
     ),
   ],
   javaProjects,
+  guides,
 );

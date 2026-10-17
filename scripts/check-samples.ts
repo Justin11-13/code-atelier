@@ -5,11 +5,13 @@ import { allCourses } from "./courses";
 import { matchesOutput } from "../src/store/data";
 const root = resolve(".cache/samples");
 await mkdir(root, { recursive: true });
+await mkdir(join(root, "tmp"), { recursive: true });
 const courses = await allCourses();
 let passed = 0;
 let failed = 0;
 const trackIndex = process.argv.indexOf("--track");
 const onlyTrack = trackIndex < 0 ? undefined : process.argv[trackIndex + 1];
+const withGuides = process.argv.includes("--guides");
 if (trackIndex >= 0 && !courses.some((c) => c.lessons[0].trackId === onlyTrack))
   throw new Error("Unknown --track value");
 const available = (cmd: string) =>
@@ -27,6 +29,8 @@ const tools = {
 console.log("Detected tools:", tools);
 const env = {
   ...process.env,
+  TEMP: join(root, "tmp"),
+  TMP: join(root, "tmp"),
   DOTNET_CLI_HOME: join(root, "dotnet-home"),
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1",
   DOTNET_CLI_TELEMETRY_OPTOUT: "1",
@@ -73,12 +77,17 @@ for (const course of courses) {
     );
   }
   for (const lesson of course.lessons) {
-    for (const mode of ["example", "solution"] as const) {
-      let code = mode === "example" ? lesson.code : lesson.exercise.solution;
-      const expected =
-        mode === "example" ? lesson.expected : lesson.exercise.expected;
+    const cases = [
+      { mode: "example", code: lesson.code, expected: lesson.expected, stdin: lesson.stdin },
+      { mode: "solution", code: lesson.exercise.solution, expected: lesson.exercise.expected, stdin: lesson.exercise.stdin },
+      ...(withGuides ? (lesson.guide?.variations ?? []).map((example, index) => ({ mode: `guide-${index + 1}`, code: example.code, expected: example.expected, stdin: example.stdin ?? "" })) : []),
+    ];
+    for (const sample of cases) {
+      const { mode, expected, stdin } = sample;
+      if (expected === undefined) { failed++; console.error(`FAIL ${lesson.id} ${mode}: missing expected output`); continue; }
+      let code = sample.code;
       const signature =
-        id + "\n" + code + "\n" + expected + "\n" + lesson.stdin;
+        id + "\n" + code + "\n" + expected + "\n" + stdin;
       if (verified.has(signature)) {
         reused++;
         continue;
@@ -156,7 +165,7 @@ for (const course of courses) {
       try {
         const raw = execFileSync(command, args, {
           cwd: dir,
-          input: id === "sql" ? code : lesson.stdin,
+          input: id === "sql" ? code : stdin,
           encoding: "utf8",
           timeout: 60000,
           env,

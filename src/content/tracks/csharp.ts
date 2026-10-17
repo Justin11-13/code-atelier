@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/csharp";
 import { csharpProjects } from "../projects";
 export default makeCourse(
   "csharp",
@@ -221,4 +222,5 @@ export default makeCourse(
     ),
   ],
   csharpProjects,
+  guides,
 );

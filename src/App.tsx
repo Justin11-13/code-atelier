@@ -333,8 +333,8 @@ export function App() {
           {!store.ready ? (
             <div className={styles.empty}>正在读取本机学习记录…</div>
           ) : (
-            <div className={styles.pageTransition} key={location.pathname}>
-              <PageBoundary key={location.pathname}><Routes>
+            <div className={styles.routeContent}>
+              <PageBoundary resetKey={location.pathname}><Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/courses" element={<CoursesPage />} />
                 <Route path="/tracks/:trackId" element={<TrackPage />} />

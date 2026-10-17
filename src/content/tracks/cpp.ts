@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/cpp";
 import { cppProjects } from "../native-projects";
 const c = (body: string, helpers = "") =>
   `#include <iostream>\n#include <vector>\n#include <string>\n#include <map>\n#include <set>\n#include <algorithm>\n#include <numeric>\n#include <memory>\n#include <optional>\n#include <fstream>\n#include <sstream>\n#include <stdexcept>\n#include <functional>\n${helpers}\nint main(){\n${body}\n}\n`;
@@ -265,4 +266,5 @@ export default makeCourse(
     ),
   ],
   cppProjects,
+  guides,
 );

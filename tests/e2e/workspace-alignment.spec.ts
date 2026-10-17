@@ -91,7 +91,7 @@ test("lesson reading preferences stay usable when localStorage is blocked", asyn
   const nav = page.getByRole("navigation", { name: "本课阅读导航" });
   await nav.getByLabel("阅读字号设置").click();
   await nav.getByRole("button", { name: "增大阅读字号", exact: true }).click();
-  await expect(page.locator("#lesson-reading > p").first()).toHaveCSS("font-size", "17px");
+  await expect(page.locator("#lesson-theory > p").first()).toHaveCSS("font-size", "17px");
   expect(errors).toEqual([]);
 });
 

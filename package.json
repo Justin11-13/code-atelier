@@ -18,6 +18,7 @@
     "desktop": "node scripts/launch-app.mjs",
     "desktop:build": "pnpm build && node scripts/build-desktop.mjs",
     "check:desktop": "node scripts/check-desktop.mjs",
+    "check:desktop:live": "node scripts/check-desktop-live.mjs",
     "check:build": "node scripts/check-build.mjs",
     "check:assistant": "tsx scripts/check-assistant.ts",
     "check:assistant:vision": "tsx scripts/check-assistant-vision.ts"

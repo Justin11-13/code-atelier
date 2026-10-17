@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/javascript";
 import { javascriptProjects } from "../projects";
 export default makeCourse(
   "javascript",
@@ -229,4 +230,5 @@ export default makeCourse(
     ),
   ],
   javascriptProjects,
+  guides,
 );

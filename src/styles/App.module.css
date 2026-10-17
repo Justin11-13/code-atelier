@@ -1,6 +1,8 @@
 .shell {
   display: flex;
   min-height: 100vh;
+  /* Layout transitions may translate a full-width pane beyond the viewport. */
+  overflow-x: clip;
 }
 .sidebar {
   width: 235px;
@@ -4922,27 +4924,13 @@
 }
 
 /* Interaction motion stays on compositor properties; reading and editing retain focus. */
-.pageTransition {
-  animation: pageEnter var(--motion-slow) var(--ease-standard) both;
+.routeContent {
   min-width: 0;
 }
 .trackCard {
   transition:
     transform var(--motion-normal) var(--ease-spring),
     box-shadow var(--motion-normal) var(--ease-standard);
-  animation: cardEnter var(--motion-slow) var(--ease-standard) backwards;
-}
-.trackCard:nth-child(2) {
-  animation-delay: 35ms;
-}
-.trackCard:nth-child(3) {
-  animation-delay: 65ms;
-}
-.trackCard:nth-child(4) {
-  animation-delay: 90ms;
-}
-.trackCard:nth-child(n + 5) {
-  animation-delay: 115ms;
 }
 .trackCard:hover .cardArrow {
   transform: translate(2px, -2px);
@@ -5136,26 +5124,6 @@
   transition:
     background-color var(--motion-normal),
     color var(--motion-normal);
-}
-@keyframes pageEnter {
-  from {
-    opacity: 0;
-    transform: translateY(7px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes cardEnter {
-  from {
-    opacity: 0;
-    transform: translateY(9px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 @keyframes feedbackEnter {
   from {

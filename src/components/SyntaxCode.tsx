@@ -1,6 +1,6 @@
-import { lazy, Suspense } from "react";
+import { lazy, memo, Suspense } from "react";
 const HighlightedCode = lazy(() => import("./HighlightedCode"));
-export function SyntaxCode({
+export const SyntaxCode = memo(function SyntaxCode({
   code,
   language = "text",
 }: {
@@ -12,4 +12,4 @@ export function SyntaxCode({
       <HighlightedCode code={code} language={language} />
     </Suspense>
   );
-}
+});

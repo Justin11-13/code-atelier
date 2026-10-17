@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/vb";
 import { vbProjects } from "../native-projects";
 const v = (body: string, helpers = "") =>
   `Option Strict On\nImports System\nImports System.Collections.Generic\nImports System.Linq\nImports System.IO\nImports System.Threading.Tasks\nModule Program\n${helpers}\nSub Main()\n${body}\nEnd Sub\nEnd Module\n`;
@@ -273,4 +274,5 @@ export default makeCourse(
     ),
   ],
   vbProjects,
+  guides,
 );

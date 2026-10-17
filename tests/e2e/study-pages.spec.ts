@@ -95,6 +95,9 @@ test("library searches notes, filters bookmarks, preserves URL state and handles
   await expect(cards.first()).toContainText("更新时间未知");
   await page.getByRole("button", { name: "笔记 2", exact: true }).click();
   await expect(cards).toHaveCount(2);
+  // Assert the settled layout, after the filtered cards finish moving to their
+  // new cells. The alignment contract remains one pixel at both boundaries.
+  await cards.evaluateAll(elements => Promise.all(elements.flatMap(element => element.getAnimations().map(animation => animation.finished))));
   const bounds = await cards.evaluateAll((elements) =>
     elements.map((element) => {
       const r = element.getBoundingClientRect();

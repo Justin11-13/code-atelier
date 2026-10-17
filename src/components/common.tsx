@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { memo, useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -9,7 +9,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import type { Course, LearningTrack } from "../content/types";
-import { loadCourse } from "../content/loader";
+import { getCachedCourse, loadCourse, subscribeCourseUpdates } from "../content/loader";
 import { useStore } from "../store/Store";
 import styles from "../styles/App.module.css";
 import { SyntaxCode } from "./SyntaxCode";
@@ -30,9 +30,12 @@ export function useCourse(id: string) {
     id: string;
     course?: Course;
     error?: string;
-  }>({ id });
+  }>(() => ({ id, course: getCachedCourse(id) }));
   useEffect(() => {
     let active = true;
+    const unsubscribe = subscribeCourseUpdates(updatedId => {
+      if (active && updatedId === id) setState({ id, course: getCachedCourse(id) });
+    });
     loadCourse(id)
       .then((course) => {
         if (active) setState({ id, course });
@@ -42,9 +45,10 @@ export function useCourse(id: string) {
       });
     return () => {
       active = false;
+      unsubscribe();
     };
   }, [id]);
-  return state.id === id ? state : { id };
+  return state.id === id ? state : { id, course: getCachedCourse(id) };
 }
 export function CourseStatus({ error }: { error?: string }) {
   return (
@@ -120,7 +124,7 @@ export function TrackCard({ track }: { track: LearningTrack }) {
     </Link>
   );
 }
-export function CodeBlock({
+export const CodeBlock = memo(function CodeBlock({
   code,
   label = "示例代码",
   language,
@@ -136,6 +140,7 @@ export function CodeBlock({
         <span>{language ? `${language} · ${label}` : label}</span>
         <button
           aria-label={`复制${label}`}
+
           onClick={() => {
             navigator.clipboard
               .writeText(code)
@@ -152,4 +157,4 @@ export function CodeBlock({
       </pre>
     </div>
   );
-}
+});

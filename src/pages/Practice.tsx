@@ -40,6 +40,8 @@ import { useStore } from "../store/Store";
 import app from "../styles/App.module.css";
 import discovery from "../styles/Discovery.module.css";
 import styles from "../styles/Practice.module.css";
+import { CodeWalkthrough } from "../components/CodeWalkthrough";
+import { ReferenceStatus, useReferenceGuides } from "../components/ReferenceTeaching";
 const Editor = lazy(() => import("../components/Editor"));
 export default function PracticePage({ theme }: { theme: string }) {
   const { questionId } = useParams();
@@ -237,6 +239,8 @@ function PracticeDetail({
   back: string;
 }) {
   const track = getTrack(question.trackId)!;
+  const { guides, error: guideError, retry } = useReferenceGuides(track.id);
+  const guide = guides?.practice[question.id];
   const theory = practiceTracks.find(
     (item) => item.trackId === track.id,
   )!.theory;
@@ -465,13 +469,15 @@ function PracticeDetail({
               {question.answer.map((text) => (
                 <p key={text}>{text}</p>
               ))}
-              {question.solution && (
+              {question.solution && <>
+                {guide ? <section aria-label="起始代码的问题解析"><h3>起始代码为什么不满足要求</h3><CodeWalkthrough code={question.starter!} steps={guide.starterWalkthrough} language={track.editor} /></section> : <ReferenceStatus error={guideError} retry={retry} />}
                 <CodeBlock
                   code={question.solution}
                   language={track.editor}
                   label="进阶参考实现"
                 />
-              )}
+                {guide && <section aria-label="进阶参考代码逐段解析"><h3>修复与实现逐段讲解</h3><CodeWalkthrough code={question.solution} steps={guide.solutionWalkthrough} language={track.editor} /><h3>跟着参考实现走一遍</h3><ol>{guide.trace.map((item, i) => <li key={i}>{item}</li>)}</ol></section>}
+              </>}
               {question.expected && (
                 <div className={styles.expected}>
                   <strong>验收参考</strong>

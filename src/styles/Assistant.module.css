@@ -48,9 +48,27 @@
 .layer[data-floating="true"] .panel[data-dragging] { will-change: transform; }
 .layer[data-floating="true"] .panel[data-dragging] .header { cursor: grabbing; }
 .layer[data-floating="true"][data-closing="true"] .panel { animation: floatingOut 180ms ease both; }
-.captureControls { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; color: var(--muted); margin: 8px 0; }
-.captureControls label, .captureControls button { display: flex; gap: 6px; align-items: center; min-height: 32px; }
-.captureControls button { color: var(--blue); padding: 4px 8px; border-radius: 8px; }
+.resizeHandle { position: absolute; bottom: 0; width: 24px; height: 24px; z-index: 3; touch-action: none; padding: 0; color: var(--muted); }
+.resizeHandle[data-corner="se"] { right: 0; cursor: nwse-resize; }
+.resizeHandle[data-corner="sw"] { left: 0; cursor: nesw-resize; }
+.resizeHandle::after { content: ""; position: absolute; right: 6px; bottom: 6px; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; opacity: .55; }
+.resizeHandle[data-corner="sw"]::after { right: auto; left: 6px; transform: rotate(90deg); }
+.resizeHandle:hover, .resizeHandle:focus-visible { color: var(--blue); }
+.layer[data-floating="true"] .resizeHandle:active { transform: none !important; }
+.panel[data-resizing] { user-select: none; }
+.composerTools { display: flex; align-items: start; gap: 2px 8px; flex-wrap: wrap; padding: 2px 8px 4px; border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }
+.composerTools > .context { flex: 1; min-width: 140px; margin: 0; }
+.composerTools > .context > summary { gap: 8px; border-radius: 8px; padding: 4px 6px; }
+.composerTools > .context > summary:hover { color: var(--text); background: var(--surface-alt); }
+.composerTools > .context[open] { flex-basis: 100%; }
+.captureControls { display: flex; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); margin: 0 0 0 auto; }
+.captureControls label, .captureControls button { display: flex; gap: 5px; align-items: center; min-height: 32px; padding: 4px 6px; border-radius: 8px; white-space: nowrap; }
+.captureControls label { cursor: pointer; }
+.captureControls label:has(input:checked) { color: var(--blue); background: var(--ice); }
+.captureControls label:has(input:disabled) { cursor: not-allowed; }
+.captureControls input { width: 14px; height: 14px; margin: 0; accent-color: var(--blue); }
+.captureControls button { color: var(--muted); }
+.captureControls label:hover, .captureControls button:not(:disabled):hover { color: var(--text); background: var(--surface-alt); }
 .screenshotPreview { font-size: 10px; color: var(--muted); margin: 8px 0; }
 .screenshotPreview img { max-height: 110px; width: 100%; object-fit: contain; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
 .screenshotPreview p { line-height: 1.7; }
@@ -323,7 +341,11 @@
   padding: 0 2px;
 }
 .composer {
-  padding: 12px 20px 16px;
+  padding: 10px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
   border-top: 1px solid var(--border);
   background: var(--surface);
   flex-shrink: 0;
@@ -332,11 +354,11 @@
 }
 .inputBox {
   border: 1px solid var(--border);
-  border-radius: 17px;
+  border-radius: 18px;
   display: flex;
-  align-items: flex-end;
-  padding: 9px;
-  gap: 5px;
+  flex-direction: column;
+  min-width: 0;
+  flex-shrink: 0;
   background: var(--bg);
   transition:
     border-color 0.2s,
@@ -344,41 +366,66 @@
 }
 .inputBox:focus-within {
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 12%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 12%, transparent);
+}
+.inputRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
 }
 .inputBox textarea {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   resize: none;
   border: 0;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
-  line-height: 1.65;
-  padding: 4px 5px;
+  font-size: 14px;
+  line-height: 22px;
+  padding: 4px 0;
+  margin: 5px 0;
+  border-radius: 0;
   outline: none;
+  overflow-wrap: anywhere;
+}
+.inputBox textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.inputBox textarea:focus,
+.inputBox textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.inputLimit {
+  align-self: flex-end;
+  padding: 0 12px 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 .send {
   border: 0;
   border-radius: 12px;
   background: var(--blue);
-  color: white;
-  width: 38px;
-  height: 38px;
+  color: var(--surface);
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
+.send:not(:disabled):hover { background: var(--blue-dark); color: white; }
+.send > svg { translate: none !important; }
+.send[data-busy="true"] { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+.send[data-busy="true"]:hover { background: var(--border); color: var(--text); }
 .send:disabled {
-  opacity: 0.4;
-}
-.footnote {
-  display: block;
-  text-align: center;
+  background: var(--surface-alt);
   color: var(--muted);
-  font-size: 10px;
-  margin-top: 9px;
+  opacity: 1;
 }
 .context {
   margin-bottom: 10px;
@@ -388,6 +435,7 @@
 .context summary {
   cursor: pointer;
   padding: 5px 0;
+  min-height: 32px;
 }
 .context summary {
   display: flex;
@@ -683,6 +731,10 @@
     height: 44px;
   }
   .context summary {
+    min-height: 44px;
+  }
+  .captureControls button,
+  .captureControls label {
     min-height: 44px;
   }
   .copyAnswer,

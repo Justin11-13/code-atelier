@@ -228,7 +228,7 @@ test("motion, keyboard navigation and reduced-motion preference", async ({
     page.getByRole("heading", { name: "Python 课程目录" }),
   ).not.toBeVisible();
 });
-test("all 24 Three.js lessons reach their first rendered frame", async ({
+test("all 24 Three.js lessons and related examples reach their first rendered frame", async ({
   page,
 }) => {
   test.setTimeout(120000);
@@ -241,13 +241,15 @@ test("all 24 Three.js lessons reach their first rendered frame", async ({
     const { WorkerRunner } = await import(/* @vite-ignore */ path);
     const errors: string[] = [];
     for (const lesson of lessons) {
+      const cases = [{ code: lesson.code, expected: lesson.expected }, ...(lesson.guide?.variations ?? [])];
+      for (const [index, sample] of cases.entries()) {
       const element = document.createElement("canvas");
       element.width = 400;
       element.height = 300;
       document.body.append(element);
       const runner = new WorkerRunner("three");
       const result = await runner.run({
-        code: lesson.code,
+        code: sample.code,
         stdin: "",
         baseURL: location.origin + "/",
         canvas: element.transferControlToOffscreen(),
@@ -256,11 +258,12 @@ test("all 24 Three.js lessons reach their first rendered frame", async ({
       });
       if (
         result.status !== "success" ||
-        result.stdout.trimEnd() !== lesson.expected.trimEnd()
+        result.stdout.trimEnd() !== sample.expected?.trimEnd()
       )
-        errors.push(`${lesson.id}: ${result.stderr} / ${result.stdout}`);
+        errors.push(`${lesson.id} example ${index}: ${result.stderr} / ${result.stdout}`);
       runner.stop();
       element.remove();
+      }
     }
     return errors;
   }, lessons);
@@ -481,7 +484,7 @@ for (const viewport of [
     }
   });
 }
-test("all browser lesson examples and reference solutions run with real runtimes", async ({
+test("all browser lesson examples, related examples and reference solutions run with real runtimes", async ({
   page,
 }) => {
   test.setTimeout(300000);
@@ -497,15 +500,18 @@ test("all browser lesson examples and reference solutions run with real runtimes
     const failures: string[] = [];
     let checked = 0;
     for (const lesson of lessons) {
-      for (const mode of ["example", "solution"]) {
+      const cases = [
+        { mode: "example", code: lesson.code, stdin: lesson.stdin, expected: lesson.expected },
+        { mode: "solution", code: lesson.exercise.solution, stdin: lesson.exercise.stdin, expected: lesson.exercise.expected },
+        ...(lesson.guide?.variations ?? []).map((example, index) => ({ mode: `related ${index+1}`, code: example.code, stdin: example.stdin ?? "", expected: example.expected ?? "" })),
+      ];
+      for (const { mode, code, stdin, expected } of cases) {
         const runner = new Runner(lesson.runtime);
         const result = await runner.run({
-          code: mode === "example" ? lesson.code : lesson.exercise.solution,
-          stdin: lesson.stdin,
+          code,
+          stdin,
           baseURL: location.origin + "/",
         });
-        const expected =
-          mode === "example" ? lesson.expected : lesson.exercise.expected;
         if (
           result.status !== "success" ||
           result.stdout.trimEnd() !== expected.trimEnd()
@@ -520,5 +526,6 @@ test("all browser lesson examples and reference solutions run with real runtimes
     return { failures, checked };
   }, lessons);
   expect(results.failures).toEqual([]);
-  expect(results.checked).toBe(90);
+  expect(lessons.length).toBe(45);
+  expect(results.checked).toBe(lessons.reduce((total, lesson) => total + 2 + (lesson.guide?.variations.length ?? 0), 0));
 });

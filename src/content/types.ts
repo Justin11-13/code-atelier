@@ -33,6 +33,22 @@ export interface Exercise {
   hints: string[];
   explanation: string;
 }
+/** Inclusive, 1-based source ranges; explanations are authored for this exact code. */
+export interface CodeStep {
+  from: number;
+  to: number;
+  explanation: string;
+}
+/** Authored against the complete example, its variations, and the exercise answer. */
+export interface TopicGuide {
+  overview: string;
+  terms: { term: string; explanation: string }[];
+  walkthrough: CodeStep[];
+  variations: { title: string; code: string; explanation: string; expected?: string; stdin?: string; walkthrough: CodeStep[] }[];
+  solutionWalkthrough?: CodeStep[];
+  trace: string[];
+  theory: string[];
+}
 export interface Lesson {
   id: string;
   trackId: string;
@@ -50,6 +66,7 @@ export interface Lesson {
   exercise: Exercise;
   quizzes: Quiz[];
   source: string;
+  guide?: TopicGuide;
 }
 export interface ProjectFile {
   name: string;

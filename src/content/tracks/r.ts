@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/r";
 import { rProjects } from "../native-projects";
 export default makeCourse(
   "r",
@@ -221,4 +222,5 @@ export default makeCourse(
     ),
   ],
   rProjects,
+  guides,
 );

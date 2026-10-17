@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { recordDesktopVerification } from "./desktop-verification.mjs";
 const { executable } = JSON.parse(
   await readFile(".cache/desktop/latest.json", "utf8"),
 );
@@ -260,3 +261,4 @@ try {
 } finally {
   await desktop?.close();
 }
+await recordDesktopVerification(executable, "packaged");

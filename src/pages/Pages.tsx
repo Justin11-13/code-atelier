@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { tracks, getTrack } from "../content/catalog";
-import { loadCourse } from "../content/loader";
+import { getCachedCourse, loadCourse } from "../content/loader";
 import type { Course, Lesson } from "../content/types";
 import {
   CodeBlock,
@@ -30,6 +30,7 @@ import { comparisons } from "../content/comparisons";
 import styles from "../styles/App.module.css";
 import discovery from "../styles/Discovery.module.css";
 import study from "../styles/StudyPages.module.css";
+import { ComparisonTeaching } from "../components/ReferenceTeaching";
 export { HomePage } from "./Home";
 export function CoursesPage() {
   const [params, setParams] = useSearchParams();
@@ -41,6 +42,8 @@ export function CoursesPage() {
   const language = tracks.some((track) => track.id === params.get("language"))
     ? params.get("language")!
     : "all";
+  const searching = Boolean(normalizedQuery) || level !== "全部难度";
+  const searchQuery = useDeferredValue(normalizedQuery);
   const searchInput = useRef<HTMLInputElement>(null);
   const updateFilter = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -48,15 +51,20 @@ export function CoursesPage() {
     else next.delete(key);
     setParams(next, { replace: true });
   };
-  const [all, setAll] = useState<Record<string, Course>>({});
+  const [all, setAll] = useState<Record<string, Course>>(() => Object.fromEntries(
+    tracks.flatMap(track => { const course = getCachedCourse(track.id); return course ? [[track.id, course]] : []; }),
+  ));
   const [error, setError] = useState("");
   useEffect(() => {
+    if (!searching) return;
     let alive = true;
+    setError("");
     Promise.all(
-      tracks.map(async (t) => [t.id, await loadCourse(t.id)] as const),
+      tracks.filter(t => language === "all" || t.id === language)
+        .map(async (t) => [t.id, await loadCourse(t.id)] as const),
     )
       .then((entries) => {
-        if (alive) setAll(Object.fromEntries(entries));
+        if (alive) setAll(previous => ({ ...previous, ...Object.fromEntries(entries) }));
       })
       .catch((e) => {
         if (alive) setError(String(e));
@@ -64,23 +72,23 @@ export function CoursesPage() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [searching, language]);
   const selected = tracks.filter(
     (t) => language === "all" || language === t.id,
   );
-  const results = selected.flatMap((t) =>
+  const results = useMemo(() => !searching ? [] : tracks.filter(t => language === "all" || language === t.id).flatMap((t) =>
     (all[t.id]?.lessons ?? [])
       .filter(
         (l) =>
           (level === "全部难度" || l.level === level) &&
-          (!normalizedQuery ||
+          (!searchQuery ||
             `${t.name} ${l.title} ${l.terms.join(" ")} ${l.explanation[0]}`
               .toLowerCase()
-              .includes(normalizedQuery)),
+              .includes(searchQuery)),
       )
       .map((l) => ({ track: t, lesson: l })),
-  );
-  const searching = Boolean(normalizedQuery) || level !== "全部难度";
+  ), [all, language, level, searching, searchQuery]);
+  const searchLoading = searching && !error && selected.some(track => !all[track.id]);
   return (
     <>
       <div className={styles.pageHeading}>
@@ -186,7 +194,7 @@ export function CoursesPage() {
             aria-live="polite"
             aria-atomic="true"
           >
-            {Object.keys(all).length === 0
+            {searchLoading
               ? "正在载入搜索索引…"
               : `${results.length} 节匹配课程`}
           </p>
@@ -205,7 +213,7 @@ export function CoursesPage() {
               </Link>
             ))}
           </div>
-          {Object.keys(all).length > 0 && results.length === 0 && (
+          {!searchLoading && !error && results.length === 0 && (
             <div className={styles.empty}>
               <Search size={28} />
               <h2>换个关键词，再试一次。</h2>
@@ -332,6 +340,7 @@ export function ComparePage() {
                   language={track.editor}
                   label={`${track.name} ${concept}示例`}
                 />
+                <ComparisonTeaching trackId={id} concept={concept} code={item.code} language={track.editor} />
               </div>
               <Link className={styles.inlineLink} to={`/tracks/${id}`}>
                 在路线中深入学习 <ArrowRight size={16} />
@@ -370,9 +379,12 @@ export function LibraryPage() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const savedTrackKey = useMemo(() => tracks.filter(track => Object.entries(data.lessons).some(
+    ([id, record]) => id.startsWith(track.id + "-") && (record.bookmarked || record.notes?.trim()),
+  )).map(track => track.id).join(","), [data.lessons]);
   useEffect(() => {
     let alive = true;
-    Promise.all(tracks.map((t) => loadCourse(t.id)))
+    Promise.all((savedTrackKey ? savedTrackKey.split(",") : []).map(id => loadCourse(id)))
       .then((c) => {
         if (alive) {
           setLessons(c.flatMap((x) => x.lessons));
@@ -388,7 +400,7 @@ export function LibraryPage() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [savedTrackKey]);
   const selected = lessons.filter(
     (l) => data.lessons[l.id]?.bookmarked || data.lessons[l.id]?.notes?.trim(),
   );
@@ -429,11 +441,7 @@ export function LibraryPage() {
         <p>收藏知识点，记录自己的解释。它们都保存在这个浏览器里。</p>
       </div>
       <div className={study.libraryToolbar}>
-        <div
-          className={study.conceptBar}
-          role="group"
-          aria-label="筛选收藏与笔记"
-        >
+        <div className={study.conceptBar} role="group" aria-label="筛选收藏与笔记">
           {categories.map((item) => (
             <button
               key={item.id}

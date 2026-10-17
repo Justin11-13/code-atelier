@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/three";
 import { threeProjects } from "../projects";
 const scene = (body: string, animation = "") =>
   `const scene = new THREE.Scene();\nscene.background = new THREE.Color("#172c48");\nconst camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);\ncamera.position.z = 5;\nconst renderer = new THREE.WebGLRenderer({canvas, antialias:true});\nrenderer.setSize(width, height, false);\n${body}\nonFrame((time) => {\n${animation}\n  renderer.render(scene, camera);\n});`;
@@ -252,4 +253,5 @@ export default makeCourse(
       ),
   ),
   threeProjects,
+  guides,
 );

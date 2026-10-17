@@ -26,6 +26,9 @@ import { useStore } from "../store/Store";
 import type { LearningTrack, Lesson, Course } from "../content/types";
 import { usePresence } from "../components/motion";
 import { LessonSectionNav } from "../components/LessonSectionNav";
+import { LessonTeaching } from "../components/LessonTeaching";
+import { CodeWalkthrough } from "../components/CodeWalkthrough";
+import { exerciseWalkthrough } from "../content/walkthrough";
 import styles from "../styles/Lesson.module.css";
 export function LessonPage({ theme }: { theme: string }) {
   const { trackId = "", lessonNumber = "1" } = useParams();
@@ -151,6 +154,9 @@ function LessonWorkbench({
         <>
           <button
             data-closing={!drawer}
+            inert={!drawer}
+            aria-hidden={!drawer}
+            tabIndex={-1}
             className={styles.backdrop}
             aria-label="关闭课程目录"
             onClick={() => setDrawer(false)}
@@ -194,16 +200,11 @@ function LessonWorkbench({
           </aside>
         </>
       )}
-      <div
-        className={styles.mobileTabs}
-        role="tablist"
-        aria-label="学习区域"
-        style={
+      <div className={styles.mobileTabs} role="tablist" aria-label="学习区域" style={
           {
             "--tab-index": ["讲解", "代码", "结果"].indexOf(tab),
           } as CSSProperties
-        }
-      >
+        }>
         {["讲解", "代码", "结果"].map((name) => (
           <button
             id={`lesson-tab-${name}`}
@@ -300,13 +301,10 @@ function LessonWorkbench({
             tabIndex={-1}
             className={styles.sectionHeading}
           >
-            <span>01</span>先理解，再动手
+            <span>01</span>从完整代码开始
             <BookOpen size={17} />
           </h2>
-          {lesson.explanation.map((paragraph, i) => (
-            <p key={i}>{paragraph}</p>
-          ))}
-          <CodeBlock code={lesson.code} language={track.editor} />
+          <LessonTeaching lesson={lesson} track={track} />
           <div className={styles.pitfall}>
             <strong>常见误区</strong>
             <p>“{lesson.mistake}”</p>
@@ -364,6 +362,7 @@ function LessonWorkbench({
                   language={track.editor}
                 />
                 <p>{lesson.exercise.explanation}</p>
+                {lesson.guide && <CodeWalkthrough code={lesson.exercise.solution} language={track.editor} steps={exerciseWalkthrough(lesson)} />}
               </div>
             </details>
           </section>

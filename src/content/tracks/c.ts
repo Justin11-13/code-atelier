@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/c";
 import { cProjects } from "../native-projects";
 const c = (body: string, helpers = "") =>
   `#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <stdbool.h>\n#include <stdint.h>\n#include <assert.h>\n#include <ctype.h>\n#include <errno.h>\n${helpers}\nint main(void) {\n${body}\nreturn 0;\n}\n`;
@@ -255,4 +256,5 @@ export default makeCourse(
     ),
   ],
   cProjects,
+  guides,
 );

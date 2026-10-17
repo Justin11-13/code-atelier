@@ -187,6 +187,8 @@ export function cliArguments(
     "-c",
     "project_doc_max_bytes=0",
     "-c",
+    'model_reasoning_effort="low"',
+    "-c",
     "developer_instructions=" + JSON.stringify(instruction),
     ...(model ? ["--model", model] : []),
     ...(imagePath ? ["--image", imagePath, "--"] : []),

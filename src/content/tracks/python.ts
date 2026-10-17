@@ -1,5 +1,6 @@
 import { makeCourse, topic as t } from "../builder";
 import { pythonProjects } from "../projects";
+import guides from "../guides/python";
 export default makeCourse(
   "python",
   [
@@ -227,4 +228,5 @@ export default makeCourse(
     ),
   ],
   pythonProjects,
+  guides,
 );

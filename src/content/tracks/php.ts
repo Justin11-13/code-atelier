@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/php";
 import { phpProjects } from "../projects";
 const p = (code: string) => `<?php\ndeclare(strict_types=1);\n${code}\n`;
 export default makeCourse(
@@ -262,4 +263,5 @@ export default makeCourse(
     ),
   ],
   phpProjects,
+  guides,
 );

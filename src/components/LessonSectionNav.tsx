@@ -3,6 +3,8 @@ import { Minus, Plus, Type } from "lucide-react";
 import styles from "../styles/Lesson.module.css";
 const sections = [
   ["lesson-concept", "讲解"],
+  ["lesson-walkthrough", "拆解"],
+  ["lesson-theory", "Theory"],
   ["lesson-exercise", "练习"],
   ["lesson-quiz", "检查"],
   ["lesson-notes", "笔记"],

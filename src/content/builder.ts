@@ -1,10 +1,11 @@
 import { getTrack } from "./catalog";
-import type { Course, Project, Topic } from "./types";
+import type { Course, Project, Topic, TopicGuide } from "./types";
 import { extraQuizzes } from "./quizzes";
 export function makeCourse(
   trackId: string,
   topics: Topic[],
   projects: Project[],
+  guides?: TopicGuide[],
 ): Course {
   const track = getTrack(trackId)!;
   return {
@@ -14,6 +15,8 @@ export function makeCourse(
       const id = `${trackId}-${String(number).padStart(2, "0")}`;
       const expected = t.answer ?? t.output;
       const solution = t.solution ?? t.code;
+      const guide = guides?.[index];
+      const execution = guide?.trace.join(" ") ?? t.concept;
       const good = {
         text: t.concept,
         explanation: `正确。${t.concept} 示例通过 ${t.term} 展示这个规则。`,
@@ -54,7 +57,7 @@ export function makeCourse(
             `本题的关键是 ${t.term}：${t.concept}`,
             "把问题拆为初始化、核心操作与输出，再对照参考实现逐行检查边界。",
           ],
-          explanation: `${t.concept} 参考实现先建立所需数据，再执行本课的核心操作。${t.task}；完成后还应尝试空输入、零值或单个元素，区分适用的边界。`,
+          explanation: guide ? solution === t.code ? `${guide.overview} ${execution}` : `${guide.overview} ${guide.solutionWalkthrough?.map(step => step.explanation).join(" ") ?? t.concept}` : t.concept,
         },
         quizzes: [
           {
@@ -70,13 +73,13 @@ export function makeCourse(
                   },
                   {
                     text: t.output || "空输出",
-                    explanation: `逐行执行得到这个结果。${t.concept}`,
+                    explanation: execution,
                   },
                 ]
               : [
                   {
                     text: t.output || "空输出",
-                    explanation: `逐行执行得到这个结果。${t.concept}`,
+                    explanation: execution,
                   },
                   {
                     text: alternative,
@@ -93,6 +96,7 @@ export function makeCourse(
           ...extraQuizzes(id, trackId, index, topics),
         ],
         source: track.source,
+        guide: guides?.[index],
       };
     }),
   };

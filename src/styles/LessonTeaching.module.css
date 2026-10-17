@@ -1,0 +1,31 @@
+.teaching { min-width: 0; }
+.teaching > p:not(.readingOrder),
+.teaching section > p,
+.steps p,
+.terms dd,
+.trace li { font-size: var(--reading-size, 16px); line-height: 1.95; }
+.readingOrder { color: var(--blue); font-size: 11px; line-height: 1.9; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--ice); }
+.teaching section { scroll-margin-top: 64px; outline-offset: 4px; }
+.teaching h3 { font-size: 17px; margin: 28px 0 10px; letter-spacing: -.02em; }
+.teaching h4 { font-size: 14px; margin: 22px 0 10px; }
+.variation { padding-top: 2px; }
+.input { font-size: 12px; color: var(--muted); }
+.input code { white-space: pre-wrap; }
+.expected { color: var(--muted); font-size: 12px; margin: 12px 0 24px; }
+.expected summary { cursor: pointer; padding: 7px 0; }
+.expected pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--border); padding: 12px; border-radius: 10px; background: var(--bg); color: var(--text); }
+.steps { padding: 0; list-style: none; display: grid; gap: 14px; }
+.steps li { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+.lineRange { display: block; color: var(--blue); font-size: 11px; font-weight: 600; margin-bottom: 10px; }
+.steps pre { margin: 0; overflow: auto; padding: 10px 0; font-size: 12px; line-height: 1.8; background: transparent; border-top: 1px solid var(--border); }
+.steps p { margin: 8px 0 0; }
+.compactSteps { gap: 8px; margin-bottom: 18px; }
+.compactSteps li { border-left: 2px solid var(--blue); border-radius: 0 10px 10px 0; }
+.terms { margin: 14px 0 22px; display: grid; gap: 0; }
+.terms > div { padding: 13px 0; border-bottom: 1px solid var(--border); }
+.terms dt { color: var(--blue); font-family: var(--font-mono, monospace); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.terms dd { margin: 6px 0 0; line-height: 1.9; overflow-wrap: anywhere; }
+.trace { padding-left: 25px; }
+.trace li { padding: 5px 0 5px 6px; }
+.trace li::marker { color: var(--blue); font-weight: 600; }
+@media (max-width: 600px) { .steps li { padding: 12px; } .expected summary { min-height: 44px; display: flex; align-items: center; } }

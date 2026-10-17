@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown, RefreshCw } from "lucide-react";
 import type { AssistantContext } from "../assistant/protocol";
 import styles from "../styles/Assistant.module.css";
@@ -10,6 +10,7 @@ export function AssistantContextPreview({
   onOutputChange,
   includePage,
   onPageChange,
+  children,
 }: {
   capture: () => AssistantContext;
   includeCode: boolean;
@@ -18,6 +19,7 @@ export function AssistantContextPreview({
   onOutputChange: (value: boolean) => void;
   includePage: boolean;
   onPageChange: (value: boolean) => void;
+  children?: ReactNode;
 }) {
   const [snapshot, setSnapshot] = useState<AssistantContext | null>(null);
   return (
@@ -58,6 +60,7 @@ export function AssistantContextPreview({
         <p className={styles.contextNote}>
           发送时读取当前页面与最新草稿；页面文字不读取笔记、输入框或其他页面。可分别关闭页面、代码与输出，较长内容会截断。
         </p>
+        {children}
         {snapshot && (
           <div className={styles.contextPreview}>
             <header>

@@ -1,4 +1,5 @@
 import { makeCourse, topic as t } from "../builder";
+import guides from "../guides/sql";
 import { sqlProjects } from "../native-projects";
 const seed =
   "CREATE TABLE items(id INTEGER PRIMARY KEY,name TEXT NOT NULL,price INTEGER,qty INTEGER);\nINSERT INTO items VALUES(1,'pen',3,2),(2,'book',7,1),(3,'bag',20,0);\n";
@@ -248,4 +249,5 @@ export default makeCourse(
     ),
   ],
   sqlProjects,
+  guides,
 );

@@ -41,7 +41,8 @@ async function launch() {
   if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
     throw new Error("Invalid desktop app location");
   await access(executable);
-  const child = spawn(executable, [], {
+  const args = process.argv.includes("--packaged") ? [] : [`--atelier-live-root=${root}`];
+  const child = spawn(executable, args, {
     cwd: dirname(executable),
     windowsHide: false,
     detached: true,

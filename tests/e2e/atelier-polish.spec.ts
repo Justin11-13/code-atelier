@@ -191,14 +191,15 @@ test("reading navigation and font preferences remain accessible, and quiz progre
   await nav.getByLabel("阅读字号设置").click();
   await nav.getByRole("button", { name: "增大阅读字号", exact: true }).click();
   await nav.getByRole("button", { name: "增大阅读字号", exact: true }).click();
-  await expect(page.locator("#lesson-reading > p").first()).toHaveCSS(
+  await expect(page.locator("#lesson-theory > p").first()).toHaveCSS(
     "font-size",
     "18px",
   );
+  await expect(page.getByRole("region", { name: "代码逐段讲解" }).locator("li p").first()).toHaveCSS("font-size", "18px");
   await page.keyboard.press("Escape");
   await expect(nav.getByLabel("阅读字号设置")).toBeFocused();
   await page.reload();
-  await expect(page.locator("#lesson-reading > p").first()).toHaveCSS(
+  await expect(page.locator("#lesson-theory > p").first()).toHaveCSS(
     "font-size",
     "18px",
   );
