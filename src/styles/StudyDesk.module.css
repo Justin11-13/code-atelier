@@ -127,3 +127,19 @@
 .home :global([data-motion-list]) { --muted: #bcc9d4; }
 .home button[aria-pressed="true"] { color: #94ebcc; }
 .home button[aria-pressed="false"] { color: #c6cdd4; }
+
+@media (min-width: 1050px) {
+  .heading a { order: 2; margin-left: 0; }
+  /* Fit the drawing between the localized date and link without adding a row. */
+  .heading::after {
+    content: "";
+    order: 1;
+    flex: 1;
+    max-width: 540px;
+    height: 76px;
+    margin: -38px auto;
+    pointer-events: none;
+    background: url("/atelier-desk.svg") center / contain no-repeat;
+    opacity: .78;
+  }
+}

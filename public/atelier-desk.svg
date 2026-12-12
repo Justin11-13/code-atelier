@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 40" fill="none" shape-rendering="crispEdges">
+  <defs>
+    <path id="spark" d="M0 2h2V0h1v2h2v1H3v2H2V3H0z"/>
+    <path id="paw" d="M1 3H0V1h1zm2-1H2V0h1zm2 0H4V0h1zm2 1H6V1h1zM1 6V4h1V3h3v1h1v2z"/>
+  </defs>
+  <!-- The workbench is a pair of circuit traces. -->
+  <g stroke="#598e89">
+    <path d="M0 30h25v3h15v2h200v-2h16v-3h24M23 38h36m6 0h27m92 0h41m4 0h20"/>
+    <path d="M8 26h21v3h5m212 0h5v-3h19" stroke-dasharray="2 2"/>
+  </g>
+  <g fill="#94eaca"><use href="#spark" x="40" y="14"/><use href="#spark" x="218" y="10"/><path d="M63 7h2v2h-2zm133 9h2v2h-2zm-94-7h2v2h-2z"/></g>
+  <g fill="#b1a2e6"><use href="#paw" x="17" y="12"/><use href="#paw" x="28" y="6"/><use href="#paw" x="244" y="6"/><use href="#paw" x="255" y="13"/></g>
+  <!-- Tiny succulent and two manuals -->
+  <path fill="#83ddba" d="M54 25v-4h-5v-3h-2v-4h4v2h2v2h2v-7h4v7h2v-3h5v4h-2v2h-4v4z"/>
+  <path fill="#dbad77" d="M50 24h14v3h-2v6H52v-6h-2z"/>
+  <path fill="#946a5b" d="M53 27h9v2h-9z"/>
+  <path fill="#ab9cdb" d="M69 28h26v5H69zm5-12h20v5H74z"/>
+  <path fill="#7dbeb6" d="M71 22h27v5H71z"/>
+  <path fill="#202532" d="M73 30h22v1H73zm5-12h16v1H78zm-7 6h23v1H71z"/>
+  <path fill="#fdba73" d="M79 29h2v5h-2z"/>
+  <!-- Keyboard, CRT, syntax highlighting and prompt -->
+  <path fill="#a599c7" d="M118 6h36v2h4v3h2v16h-6v2h-36z"/>
+  <path fill="#d7ccaf" d="M115 8h2V6h33v2h2v19h-2v2h-33v-2h-2z"/>
+  <rect x="118" y="9" width="31" height="16" fill="#182f36"/>
+  <path fill="#8bfad1" d="M121 12h2v1h2v1h1v2h-1v1h-2v1h-2v-2h2v-2h-2zm7 4h5v2h-5zm-6 4h7v2h-7zm14 0h6v2h-6z"/>
+  <path fill="#b5a8ff" d="M130 20h5v2h-5zm7-8h8v2h-8z"/>
+  <path fill="#768896" d="M116 30h34v1h2v2h-38v-2h2zm38-1h5v1h2v3h-8v-3h1z"/>
+  <path stroke="#21303a" d="M118 31.5h30" stroke-dasharray="2 1"/>
+  <!-- The terminal cat chases a bug -->
+  <path fill="#b9a4ed" d="M175 33v-2h-7v-2h-3v-8h-2v-3h5v2h1v6h2v-3h2v-3h6v-9h2v2h2v2h5v-2h2v-2h2v11h-2v2h-3v2h7v3h-9v2h3v2h-7v-3h-2v3z"/>
+  <path fill="#7566a8" d="M174 21h2v4h-2zm4 0h2v3h-2zm5-6h2v2h-2z"/>
+  <path fill="#152033" d="M184 19h2v2h-2zm6 0h2v2h-2zm-3 3h2v1h-2z"/>
+  <path fill="#f0b36d" d="M203 19h1v2h3v-2h1v2h-1v1h2v1h-1v2h1v1h-2v1h-3v-1h-2v-1h1v-2h-1v-1h2v-1h-1z"/>
+  <path stroke="#daa868" d="M210 20h2v-2h6v3h7v-4h8" stroke-dasharray="2 2"/>
+  <!-- Mug and steam -->
+  <path fill="#85d7c2" fill-rule="evenodd" d="M226 23h15v2h3v5h-3v1h-3v2h-10v-2h-2zm12 3v3h4v-3z"/>
+  <path stroke="#a2b6bf" d="M230 20v-4h-2v-3h2V9m5 10v-5h-2v-3"/>
+  <path stroke="#96b7c7" d="M110 16h-2v2h-2v2h-2v1h2v2h2v2h2m51-17h2v2h2v2h2v1h-2v2h-2v2h-2"/>
+</svg>

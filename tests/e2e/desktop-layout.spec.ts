@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.use({ viewport: {width: 1920, height: 1100}, reducedMotion: "reduce" });
 
-test("desktop pages share wide margins, rounded cards and the plotting background", async ({page}) => {
+test("desktop pages share wide margins, rounded cards and the pixel workshop background", async ({page}) => {
   for (const path of ["/", "/courses", "/tracks/python", "/projects/python/python-guided",
     "/practice", "/practice/python-intern", "/lab/graphics", "/compare", "/library", "/settings"]) {
     await page.goto(path);
@@ -28,4 +28,21 @@ test("desktop pages share wide margins, rounded cards and the plotting backgroun
       await expect.poll(() => page.locator('img[src="/atelier-terminal.svg"]').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     }
   }
+});
+
+test("the pixel desk loads without crowding the English date or navigation", async ({page}) => {
+  await page.setViewportSize({width: 1050, height: 800});
+  await page.addInitScript(() => localStorage.setItem("atelier-language", "en"));
+  const response = page.waitForResponse(r => r.url().endsWith("/atelier-desk.svg"));
+  await page.goto("/");
+  expect((await response).ok()).toBe(true);
+  const heading = page.locator("main header").first();
+  await expect(heading.locator("h1")).toHaveText("My learning");
+  const space = await heading.evaluate(el => {
+    const date = el.querySelector("span")!.getBoundingClientRect();
+    const link = el.querySelector("a")!.getBoundingClientRect();
+    return link.left - date.right - parseFloat(getComputedStyle(el, "::after").width);
+  });
+  expect(space).toBeGreaterThanOrEqual(40);
+  await expect(page.locator("html")).toHaveJSProperty("scrollWidth", 1050);
 });

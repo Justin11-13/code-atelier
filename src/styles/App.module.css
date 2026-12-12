@@ -5362,3 +5362,22 @@
   .trackGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
   .lessonList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
+
+@media (min-width: 1050px) {
+  /* Use the empty end of the heading, without adding a banner row. */
+  .pageHeading { position: relative; }
+  .pageHeading::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    top: 0;
+    right: 0;
+    width: min(34%, 560px);
+    aspect-ratio: 7;
+    background: url("/atelier-desk.svg") center / contain no-repeat;
+    opacity: .54;
+  }
+  .pageHeading h1, .pageHeading .eyebrow { max-width: 64%; }
+  .pageHeading p { max-width: min(64%, 760px); }
+  .shell:has(.workbenchMain)::before { top: 96px; }
+}

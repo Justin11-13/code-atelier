@@ -12,14 +12,10 @@
   z-index: -1;
   pointer-events: none;
   background: url("/plotter.svg") center / 100% 100% no-repeat,
-    radial-gradient(circle, #91b9d2 0.85px, transparent 1px) center / 23px 23px;
-  opacity: .32;
-  /* Keep the plots vivid in the margins and quiet behind lesson text. */
-  --gutter: max(var(--page-gutter), 50vw - 1050px);
-  mask-image: linear-gradient(to right,
-    #000, #000e calc(var(--gutter) - 42px), #0003 var(--gutter),
-    #0004 50%, #0003 calc(100% - var(--gutter)), #000e calc(100% - var(--gutter) + 42px), #000);
+    radial-gradient(circle, #91b9d22b .8px, transparent 1px) center / 23px 23px;
+  opacity: .4;
 }
+.shell[data-focus-mode="true"]::before { opacity: .16; }
 .header, .dock {
   background: #1a2027;
   border: 1px solid #39434e;
