@@ -15,10 +15,6 @@
     "check:samples": "tsx scripts/check-samples.ts",
     "check:projects": "tsx scripts/check-projects.ts",
     "check:practice": "tsx scripts/check-practice.ts",
-    "desktop": "node scripts/launch-app.mjs",
-    "desktop:build": "pnpm build && node scripts/build-desktop.mjs",
-    "check:desktop": "node scripts/check-desktop.mjs",
-    "check:desktop:live": "node scripts/check-desktop-live.mjs",
     "check:build": "node scripts/check-build.mjs",
     "check:assistant": "tsx scripts/check-assistant.ts",
     "check:assistant:vision": "tsx scripts/check-assistant-vision.ts"
@@ -36,7 +32,6 @@
     "three": "^0.186.0"
   },
   "devDependencies": {
-    "@electron/packager": "20.3.0",
     "@eslint/js": "^9.39.0",
     "@playwright/test": "^1.58.0",
     "@types/node": "^24.0.0",
@@ -44,7 +39,6 @@
     "@types/react-dom": "^19.2.0",
     "@types/three": "^0.183.0",
     "@vitejs/plugin-react": "^6.0.0",
-    "electron": "44.8.0",
     "eslint": "^9.39.0",
     "eslint-plugin-react-hooks": "^7.0.0",
     "globals": "^17.0.0",

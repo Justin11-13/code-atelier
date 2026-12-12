@@ -1,7 +1,6 @@
 import { pathToFileURL } from "node:url";
 
-// Invoked only by the native App over a private IPC channel, using its bundled Node runtime.
-if (!process.send || !process.argv[3]) throw new Error("Start the live server from Code Atelier.");
+if (!process.send || !process.argv[3]) throw new Error("Expected the test runner IPC channel.");
 const port = Number(process.argv[2]);
 let server;
 let closing = false;

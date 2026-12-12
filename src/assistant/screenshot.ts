@@ -1,4 +1,4 @@
-import type { PageScreenshot } from "../desktop";
+import type { PageScreenshot } from "./protocol";
 import { captureScene } from "./scene-capture";
 const dataURL = (blob: Blob) => new Promise<string>((done, fail) => { const reader = new FileReader(); reader.onload = () => done(String(reader.result)); reader.onerror = () => fail(new Error("读取画布截图失败。")); reader.readAsDataURL(blob); });
 let captureQueue: Promise<void> = Promise.resolve();
@@ -10,15 +10,8 @@ export function capturePageScreenshot(): Promise<PageScreenshot> {
   return capture;
 }
 async function captureViewport(): Promise<PageScreenshot> {
-  const nodes = [...document.querySelectorAll<HTMLElement>('[data-assistant-root],[data-assistant-private],input[type="password"],textarea[aria-label="课程笔记"]')];
-  const previous = nodes.map((node) => node.style.visibility);
   const restore: (() => void)[] = [];
   try {
-    if (window.atelierDesktop) {
-      nodes.forEach((node) => { node.style.visibility = "hidden"; });
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      return await window.atelierDesktop.capturePage();
-    }
     // The browser capture filters its clone; keep the live assistant visible so
     // the learner sees progress and can cancel a pending question.
     const canvases = [...document.querySelectorAll<HTMLCanvasElement>("main canvas")];
@@ -39,5 +32,5 @@ async function captureViewport(): Promise<PageScreenshot> {
       filter: (element) => !(element instanceof Element) || !element.matches('[data-assistant-root],[data-assistant-private],iframe,input[type="password"],textarea[aria-label="课程笔记"]'),
     });
     return { dataUrl: image.toDataURL("image/jpeg",.82), width: image.width, height: image.height, capturedAt: new Date().toISOString() };
-  } finally { restore.forEach((reset) => reset()); nodes.forEach((node,index) => { node.style.visibility = previous[index]; }); }
+  } finally { restore.forEach((reset) => reset()); }
 }

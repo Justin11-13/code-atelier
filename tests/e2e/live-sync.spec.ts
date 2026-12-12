@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { startLiveDesktopServer } from "../../desktop/live-server";
+import { startLiveServer } from "../live-server";
 
 test("live service applies frontend HMR and backend source updates, then reconnects on the same origin", async ({ page }) => {
   const directory = resolve(".cache/live-browser-qa", crypto.randomUUID());
   await mkdir(resolve(directory, "scripts"), { recursive: true });
-  await copyFile("scripts/desktop-live-server.mjs", resolve(directory, "scripts/desktop-live-server.mjs"));
+  await copyFile("tests/vite-child.mjs", resolve(directory, "scripts/vite-child.mjs"));
   await writeFile(resolve(directory, "package.json"), '{"name":"code-atelier","type":"module","private":true}');
   await writeFile(resolve(directory, "index.html"), '<meta charset="utf-8"><meta name="application-name" content="Code Atelier"><h1>Live QA</h1><input aria-label="持久草稿"><script type="module" src="/main.js"></script>');
   const moduleCode = (value: string) => `document.documentElement.dataset.live = "${value}"; if (import.meta.hot) import.meta.hot.accept();`;
@@ -14,7 +14,7 @@ test("live service applies frontend HMR and backend source updates, then reconne
   await writeFile(resolve(directory, "backend.mjs"), 'export const version = "before";');
   await writeFile(resolve(directory, "vite.config.mjs"), `import { version } from './backend.mjs';
 export default { optimizeDeps: { noDiscovery: true, include: [] }, plugins: [{name:'live-qa-backend', configureServer(server) {server.middlewares.use((request,response,next) => {if(request.url !== '/api/version') return next(); response.setHeader('Content-Type','application/json'); response.end(JSON.stringify({version}));});}}] };`);
-  let local = await startLiveDesktopServer({ directory, port: 5192 });
+  let local = await startLiveServer({ directory, port: 5192 });
   try {
     await page.goto(local.origin);
     await expect(page.locator("html")).toHaveAttribute("data-live", "before");
@@ -30,7 +30,7 @@ export default { optimizeDeps: { noDiscovery: true, include: [] }, plugins: [{na
     }).toBe("after");
     await local.close();
     await expect(fetch(local.origin)).rejects.toThrow();
-    local = await startLiveDesktopServer({ directory, port: 5192 });
+    local = await startLiveServer({ directory, port: 5192 });
     await page.goto(local.origin);
     await expect(page.locator("html")).toHaveAttribute("data-live", "after");
     expect((await (await fetch(local.origin + "/api/version")).json()).version).toBe("after");
@@ -44,7 +44,7 @@ test("authored course and reference edits replace cached content without losing 
   await mkdir(resolve(directory, "src/content/tracks"), { recursive: true });
   await mkdir(resolve(directory, "src/content/guides"), { recursive: true });
   await mkdir(resolve(directory, "src/content/explanations"), { recursive: true });
-  await copyFile("scripts/desktop-live-server.mjs", resolve(directory, "scripts/desktop-live-server.mjs"));
+  await copyFile("tests/vite-child.mjs", resolve(directory, "scripts/vite-child.mjs"));
   await copyFile("src/content/loader.ts", resolve(directory, "src/content/loader.ts"));
   await copyFile("src/content/explanations/loader.ts", resolve(directory, "src/content/explanations/loader.ts"));
   await writeFile(resolve(directory, "package.json"), '{"name":"code-atelier","type":"module","private":true}');
@@ -63,7 +63,7 @@ import {loadReferenceGuides,getCachedReferenceGuides,subscribeReferenceUpdates} 
 const render=()=>{document.querySelector('h1').textContent=getCachedCourse('python')?.lessons[0].title;};
 const reference=()=>{document.querySelector('#reference').textContent=getCachedReferenceGuides('python')?.projects.fixture.overview;};
 await Promise.all([loadCourse('python'),loadReferenceGuides('python')]);render();reference();subscribeCourseUpdates(render);subscribeReferenceUpdates(reference);`);
-  const local = await startLiveDesktopServer({ directory, port: 5193 });
+  const local = await startLiveServer({ directory, port: 5193 });
   try {
     await page.goto(local.origin);
     await expect(page.getByRole("heading")).toHaveText("更新前的课程");

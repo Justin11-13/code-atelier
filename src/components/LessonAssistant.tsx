@@ -39,7 +39,7 @@ import { useMediaQuery } from "./useMediaQuery";
 import { AssistantContextPreview } from "./AssistantContextPreview";
 import { readPageContext } from "../assistant/page-context";
 import { capturePageScreenshot } from "../assistant/screenshot";
-import type { PageScreenshot } from "../desktop";
+import type { PageScreenshot } from "../assistant/protocol";
 import { useFloatingWindow } from "./useFloatingWindow";
 import { BackendRecovery } from "./BackendRecovery";
 import { readEditorContext } from "../assistant/editor-context";
@@ -309,9 +309,8 @@ export function LessonAssistant({
         : {}),
     };
   }
-  async function reconnect(restarted = false) {
-    let value = await api<Connection>("config", undefined, AbortSignal.timeout(10000));
-    if (restarted && connection?.configured && value.providers.some((item) => item.id === connection.provider && item.installed)) value = await api<Connection>("config", { provider: connection.provider, model: connection.model });
+  async function reconnect() {
+    const value = await api<Connection>("config", undefined, AbortSignal.timeout(10000));
     setConnection(value); setProvider(value.provider); setModel(value.model); setError("");
   }
   async function previewScreenshot() {

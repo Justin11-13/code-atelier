@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 
 /** Own one hidden development server; readiness arrives over private IPC, never from an occupied port. */
-export async function startLiveDesktopServer(options: {
+export async function startLiveServer(options: {
   directory: string;
   port: number;
   log?: (message: string) => Promise<void>;
@@ -12,16 +12,14 @@ export async function startLiveDesktopServer(options: {
   const root = await realpath(options.directory);
   const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   if (pkg.name !== "code-atelier") throw new Error("实时更新目录不是 Code Atelier 项目。");
-  const entry = join(root, "scripts", "desktop-live-server.mjs");
+  const entry = join(root, "scripts", "vite-child.mjs");
   await access(entry);
-  // Resolve against this source checkout, rather than the packaged App's ASAR.
   const require = createRequire(join(root, "package.json"));
   const viteModule = require.resolve("vite");
   if (!Number.isInteger(options.port) || options.port < 1024 || options.port > 65535)
     throw new Error("实时服务端口无效。");
   const child = spawn(process.execPath, [entry, String(options.port), viteModule], {
     cwd: root,
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
     windowsHide: true,
     detached: process.platform !== "win32",
     stdio: ["ignore", "pipe", "pipe", "ipc"],

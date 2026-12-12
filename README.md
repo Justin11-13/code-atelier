@@ -1,6 +1,6 @@
 # Code Atelier · 码间
 
-个人编程学习工作台。使用 React、TypeScript、Vite 与 CSS Modules；首次访问默认黑灰暗色，显式主题选择保存在本机，React 加载前已应用主题以避免白闪。浅色采用冰蓝与白色，冰蓝用于操作与重点提示。支持键盘操作和减少动态效果偏好。既可在浏览器使用，也可打包成自带运行时的 Windows 独立 App。学习记录存于当前浏览器或 App。可选的课内 AI 助教通过本机服务连接 Codex CLI / Claude Code CLI，沿用 CLI 登录，无需网站账号或数据库服务。
+个人编程学习工作台。使用 React、TypeScript、Vite 与 CSS Modules；首次访问默认黑灰暗色，显式主题选择保存在本机，React 加载前已应用主题以避免白闪。浅色采用冰蓝与白色，冰蓝用于操作与重点提示。支持键盘操作和减少动态效果偏好。可在浏览器或 Chrome 独立窗口中使用，学习记录保存在当前浏览器。可选的课内 AI 助教通过本机服务连接 Codex CLI / Claude Code CLI，沿用 CLI 登录，无需网站账号或数据库服务。
 
 ## 启动
 
@@ -13,25 +13,9 @@ pnpm dev --port 5174
 
 打开终端显示的本机地址。固定使用同一地址与端口，避免把不同浏览器存储空间误认为记录丢失。
 
-Windows 独立桌面 App：在项目目录构建并安装快捷方式。构建时下载锁定的 Electron 运行时；App 使用自带运行时，不依赖系统 Chrome 或全局 Node。安装命令只创建或更新本项目的 `Code Atelier.lnk`，不会添加开机启动项或更改系统认证、网络与环境变量。
+Windows 安装 Google Chrome 后，在项目目录运行 pnpm install 和 pnpm build，再运行 .\scripts\install-desktop-shortcut.ps1。双击桌面的 Code Atelier 快捷方式会启动或复用 http://127.0.0.1:5186 的本机 Vite 服务，并以 Chrome 独立窗口打开。请保留项目目录、依赖和 Node.js。移动目录后需重新安装快捷方式。
 
-```powershell
-pnpm desktop:build
-pnpm check:desktop:live
-.\scripts\install-desktop-shortcut.ps1
-```
-
-双击快捷方式会直接运行带自己图标的 `Code Atelier.exe`：独立窗口、原生最小化/最大化/关闭、无地址栏和浏览器标签、无 PowerShell 窗口。多次双击唤回同一窗口，记住窗口大小与最大化状态。关闭 App 会结束它自己的本机服务和未完成的 AI 请求。只有主动点击外部 HTTPS 教材链接时才调用系统浏览器。
-
-快捷方式与 `pnpm desktop` 默认采用实时更新模式：原生 App 自动隐藏启动项目的 Vite 服务，直接读取当前项目的界面、课程与 AI backend。保存源码后 Vite 自动更新；前端兼容的组件修改采用 HMR，入口或服务配置变化可能自动重载页面，进行中的运行和 AI 对话应在修改前结束。日常站内导航不重新加载文档。必须保留项目目录、`node_modules` 与整个桌面产物目录；不需要每次修改界面后重新打包。首次从旧静态版切换时正常退出旧 App，再双击快捷方式；原生外壳、preload 和服务管理器更新仍需重新构建、安装 shortcut 并重启 App。
-
-需要固定的离线课程快照时，先运行 `pnpm check:desktop`，再使用 `.\scripts\install-desktop-shortcut.ps1 -Packaged`；`pnpm desktop --packaged` 也可打开快照。它仅运行打包资源，无需源码目录。安装脚本要求对应模式的真实桌面检查通过，检查记录绑定当前构建；启动被 Windows 阻止或检查失败时保留现有 shortcut。产物位于忽略的 `desktop-dist/<构建时间>/Code Atelier-win32-x64/`；`.cache/desktop/latest.json` 指向最近构建，旧构建不自动删除。`node scripts/launch-app.mjs --check` 仅检查运行中的 App 服务。此个人本地构建未签名，没有远程自动更新或对外发布流程。Smart App Control 若拒绝该 EXE，不支持单个 App 放行，保留该保护时需使用受信任的代码签名；其他应用控制策略需由设备管理员按实际政策处理。
-
-App 启动时自动用 `http://127.0.0.1:5186` 提供页面及 CLI 助教，和开发网页的 5174 端口相互独立。实时模式使用受 App 管理的隐藏子进程，静态模式使用进程内服务；两者使用相同地址以保留 App 的 IndexedDB 记录。启动失败或服务中断后刷新页面，会打开本地恢复页，可点「重启并重新连接」，成功后返回原来的页面；已经打开的页面在助教连接设置或错误提示中提供「重新连接」「重启本机服务」。重启只处理这个 App 自己的服务，保留草稿和学习记录；端口被其他程序占用时说明原因，不终止对方。网页版仅重新连接，不能从已经关闭的网页服务启动操作系统进程，需先运行 `pnpm dev --port 5174`。
-
-界面采用隔离上下文与 renderer sandbox，不能访问 Node；preload 仅提供当前主页面截图和本 App backend 重启，IPC 校验所属窗口、主 frame 与 App 地址。外部窗口、webview、非 HTTPS 外部导航和额外权限默认关闭。打包依据 [Electron application distribution](https://www.electronjs.org/docs/latest/tutorial/application-distribution) 与 [security](https://www.electronjs.org/docs/latest/tutorial/security)。
-
-学习记录、主题和窗口偏好保存在 `%APPDATA%/Code Atelier/`，日志为其中的 `desktop.log`。App、Chrome 与 Codex 侧边浏览器各有自己的学习记录。转移时从设置页导出 JSON，再到 App 导入；不会自动读取其他浏览器的用户目录。实验室草稿需另外下载源码备份。
+关闭窗口后本机服务仍在后台运行。服务中断时可重新双击快捷方式。学习记录按浏览器配置和地址分别保存，5174 与 5186 端口的数据相互独立。迁移记录时请在设置中导出和导入 JSON。
 
 顶栏「刷新页面」完整重新加载当前地址，保留路径、引擎参数、主题和已保存记录。按钮先等待最新 IndexedDB 事务完成；保存失败或图形草稿未写入本机时暂停刷新，提示先备份。刷新会停止运行中的代码、重建画布，并清空仅存内存的 AI 对话与运行结果。
 
@@ -90,7 +74,7 @@ pnpm preview --port 5174
 
 自动重跑延续动画时间，手动运行重置时间。尺寸去重、指针移动按帧合并；切到后台暂停绘制但保留独立心跳，返回后继续。画布显示 FPS / P95 帧耗时，可切换「清晰 / 流畅」；流畅模式将渲染分辨率降至 75%，无需重建 Worker。首次编译和修改代码仍会初始化新场景，耗时受 GPU、场景复杂度及屏幕刷新率影响。
 
-渲染器使用 OffscreenCanvas 与 WebGL 2，在 App 内连续绘制，不打开浏览器页面。工作台注入 `THREE`、`canvas`、初始 `width` / `height`、归一化 `pointer`、`onFrame(time)` 与 `report(value)`；WebGL 可直接从 `canvas` 创建上下文。`time` 以秒计，原生 WebGL 缩放后在帧回调中读取 `canvas.width/height` 更新 viewport。不能在 Worker 中使用 `document` 或直接粘贴含 npm import 的完整网页；工程项目提供普通 Vite 版本。设备缺少必要图形能力时显示说明，保留教程和下载。
+渲染器使用 OffscreenCanvas 与 WebGL 2，在当前页面连续绘制。工作台注入 `THREE`、`canvas`、初始 `width` / `height`、归一化 `pointer`、`onFrame(time)` 与 `report(value)`；WebGL 可直接从 `canvas` 创建上下文。`time` 以秒计，原生 WebGL 缩放后在帧回调中读取 `canvas.width/height` 更新 viewport。不能在 Worker 中使用 `document` 或直接粘贴含 npm import 的完整网页；工程项目提供普通 Vite 版本。设备缺少必要图形能力时显示说明，保留教程和下载。
 
 代码执行为个人教学用途。Worker 和 iframe 用于隔离界面生命周期，不能作为运行来自陌生人的恶意程序的完整安全边界。首版没有服务器执行服务、云端同步、账户、支付或课程管理后台。
 
@@ -109,7 +93,7 @@ pnpm preview --port 5174
 3. 发送时会附带本课讲解、练习要求与选中的理解题，并默认读取当前页面可见文字。页面文字、代码与 stdin、运行输出与错误可分别勾选，发送前可展开上下文查看。自动读取排除笔记、表单输入、折叠参考答案和其他页面；页面文字最多 10,000 字符。运行后又修改代码或输入时，会标明结果来自上次运行；执行中或尚无完整结果也会注明。
 4. 网页对话仅保存在当前课程内存中，刷新或换课后清空。每次提供最近最多 12 条、合计 24,000 字符的对话；代码最多 16,000 字符，输入、输出、错误和题目各最多 6,000 字符。回答最多展示 16,000 字符，超出时提示继续提问。
 
-截图默认关闭。「截图预览」只生成预览；勾选「发送时自动截图」后，每次发送或重试都会重新捕捉当前 App 可视区域，随问题交给所选 CLI 的模型服务并使用其账号额度。截图时隐藏助手、密码输入及课程笔记输入；画面内其余可见内容会被包含，可先预览检查。桌面使用原生页面捕捉；网页版使用本地 DOM 转图片，并向渲染 Worker 获取实际 WebGL 帧，不请求屏幕录制权限。不会捕捉其他 App、浏览器标签或操作系统桌面。图片最大 1440×1000、JPEG，复杂页面可能达到请求大小上限而提示重新截图。截图不写入学习记录；Codex 接收临时图片文件，请求结束后清理，Claude 接收内存中的图像消息。
+截图默认关闭。「截图预览」只生成预览；勾选「发送时自动截图」后，每次发送或重试都会重新捕捉当前 App 可视区域，随问题交给所选 CLI 的模型服务并使用其账号额度。截图时隐藏助手、密码输入及课程笔记输入；画面内其余可见内容会被包含，可先预览检查。浏览器使用本地 DOM 转图片，并向渲染 Worker 获取实际 WebGL 帧，不请求屏幕录制权限。不会捕捉其他 App、浏览器标签或操作系统桌面。图片最大 1440×1000、JPEG，复杂页面可能达到请求大小上限而提示重新截图。截图不写入学习记录；Codex 接收临时图片文件，请求结束后清理，Claude 接收内存中的图像消息。
 
 本机接口由 `server/assistant.ts` 通过 Vite dev / preview 中间件提供，限制 loopback Host 与同源 JSON 请求，不提供任意命令接口。`server/cli.ts` 使用 `spawn` 的独立参数数组和 stdin，不经过 shell；Windows 优先定位 native CLI，npm wrapper 回退至 Node 入口，进程窗口保持隐藏。每次只运行一个回答，超时 120 秒，输出有上限，取消会终止该次子进程树。AI 返回的代码仅展示与复制，不自动运行或写入编辑器。
 
@@ -145,9 +129,6 @@ pnpm check:practice
 pnpm build
 pnpm check:build
 pnpm exec playwright test
-pnpm desktop:build
-pnpm check:desktop
-pnpm check:desktop:live
 # 可选，会消耗模型额度：使用测试生成的图片验证两种 CLI
 pnpm check:assistant:vision
 ```
@@ -158,7 +139,7 @@ pnpm check:assistant:vision
 - 样例检查检测本机工具链，执行可用语言的示例及参考答案；加 `--guides` 同时执行相关例子。完全相同的代码与输入复用已验证结果，缺少工具链明确输出 `UNVERIFIED`。可用 `pnpm check:samples --track sql --guides` 复测单条路线。SQLite 夹具使用与命令行相同的自动提交模式；浏览器测试实际执行 Python/JavaScript 变体、DOM iframe 和全部 Three.js 变体首帧。
 - 项目检查在 `.cache/project-checks/` 下的独立目录执行 Python、PHP、C#、VB、SQL 参考实现，包含非法输入；不会触碰真实数据库。
 - `check:practice` 在 `.cache/practice-checks/` 下执行进阶代码参考实现，比较实际输出；缺少工具链明确报告 `UNVERIFIED`。Python / JavaScript 另有浏览器真实运行检查，Three.js 检查实际动画、窗口缩放、减少动态效果和幂等资源释放。题库还检查 36 个详情入口、作答与自评保存、备份合并、AI 上下文和 320/768/1440px 明暗布局。
-- `check:desktop` 在独立 QA 用户目录和端口 5187/5188 启动真正打包的 EXE，不占用普通 App 的 5186。验证自动启动服务、服务中断后原生重启、启动时端口冲突的本地恢复页、原生截图、窗口、单实例、隔离设置、Python / Three.js、CLI 检测、进阶题及关闭重开后的草稿、笔记与主题；结束时只关闭 QA App。浏览器测试另验证悬浮拖动、键盘移动、页面文字排除规则、实际 WebGL 截图、自动截图、重新连接，以及动画时间连续性、画质切换复用 Worker 和后台心跳，不调用真实模型生成回答。
+- 浏览器测试验证悬浮拖动、键盘移动、页面文字排除规则、实际 WebGL 截图、自动截图、重新连接，以及动画时间连续性、画质切换复用 Worker 和后台心跳，不调用真实模型生成回答。
 - Playwright 使用已安装的 Chrome，覆盖导航、草稿、答题、错误、超时、停止、stdin、DOM、Three.js、备份、项目、PHP HTTP 表单、动效偏好与键盘，以及 1440×900、768×1024、390×844 和 320px 窄屏的溢出与卡片对齐。额外检查专注模式、快捷运行、复制输出、恢复撤销、真实保存失败反馈、搜索返回状态、导入文件竞争、触控尺寸及主要文字对比度。结果截图位于忽略的 `test-results/`。受限沙箱可能阻止 Chrome 将下载写入磁盘，应在有正常文件权限的本机终端运行下载测试。
 - `check:build` 临时在本机 5185 端口打开生产预览，验证首页、Monaco、Python WASM 与 Three.js Worker，并检查没有外部资源请求；检查结束会关闭服务。
 - C、C++、Java、R、Rust 的本地执行需要对应 GCC/Clang、JDK、R、Rust 工具链；未安装时不能声称已验证。

@@ -1,36 +1,22 @@
-param([switch]$Packaged)
 $ErrorActionPreference = 'Stop'
-$appRoot = Split-Path -Parent $PSScriptRoot
-$manifestPath = Join-Path $appRoot '.cache\desktop\latest.json'
-if (-not (Test-Path -LiteralPath $manifestPath)) { throw 'Run pnpm desktop:build first.' }
-$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-$executablePath = [IO.Path]::GetFullPath($manifest.executable)
-$outputRoot = [IO.Path]::GetFullPath((Join-Path $appRoot 'desktop-dist')) + [IO.Path]::DirectorySeparatorChar
-if (-not $executablePath.StartsWith($outputRoot, [StringComparison]::OrdinalIgnoreCase) -or
-    [IO.Path]::GetFileName($executablePath) -ne 'Code Atelier.exe' -or
-    -not (Test-Path -LiteralPath $executablePath -PathType Leaf)) {
-    throw 'The desktop app path is invalid. Run pnpm desktop:build again.'
+$root = Split-Path -Parent $PSScriptRoot
+$desk = [Environment]::GetFolderPath('Desktop')
+$path = Join-Path $desk 'Code Atelier.lnk'
+$node = (Get-Command node.exe).Source
+$chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+foreach ($file in @($chrome, "$root\node_modules\vite\bin\vite.js", "$root\public\favicon.ico")) {
+  if (!(Test-Path -LiteralPath $file)) { throw "Missing $file" }
 }
-$mode = if ($Packaged) { 'packaged' } else { 'live' }
-$verified = $manifest.PSObject.Properties['verifiedModes']
-if (-not $verified -or $verified.Value.$mode -ne $manifest.builtAt) {
-    $checkCommand = if ($Packaged) { 'pnpm check:desktop' } else { 'pnpm check:desktop:live' }
-    throw "This desktop build has not passed native $mode verification. Run $checkCommand first. The existing shortcut was not changed."
+New-Item -ItemType Directory -Force -Path "$root\.cache\desktop" | Out-Null
+if (Test-Path -LiteralPath $path) {
+  Copy-Item -LiteralPath $path -Destination "$root\.cache\desktop\shortcut-$([guid]::NewGuid()).lnk"
 }
-$desktopPath = [Environment]::GetFolderPath('DesktopDirectory')
-$shortcutPath = Join-Path $desktopPath 'Code Atelier.lnk'
-$shell = New-Object -ComObject WScript.Shell
-$shortcut = $shell.CreateShortcut($shortcutPath)
-$launcherPath = Join-Path $PSScriptRoot 'launch-hidden.vbs'
-if ((Test-Path -LiteralPath $shortcutPath) -and -not $shortcut.Arguments.Contains($launcherPath) -and
-    -not $shortcut.TargetPath.StartsWith($outputRoot, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "A different shortcut already exists at $shortcutPath. It was not changed."
-}
-$shortcut.TargetPath = $executablePath
-$shortcut.Arguments = if ($Packaged) { '' } else { '--atelier-live-root="' + $appRoot + '"' }
-$shortcut.WorkingDirectory = Split-Path -Parent $executablePath
-$shortcut.WindowStyle = 1
-$shortcut.Description = if ($Packaged) { 'Code Atelier - Packaged workspace' } else { 'Code Atelier - Live learning workspace' }
-$shortcut.IconLocation = $executablePath + ',0'
-$shortcut.Save()
-Write-Output "Created: $shortcutPath"
+$l = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+$l.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+$l.WorkingDirectory = $root
+$l.IconLocation = "$root\public\favicon.ico,0"
+$l.Arguments = @'
+-NoProfile -NonInteractive -WindowStyle Hidden -Command "try { $ErrorActionPreference='Stop'; $n='NODE_PATH'; function Ready { & $n scripts/launch-app.mjs | Out-Null; return $LASTEXITCODE -eq 0 }; if (!(Ready)) { Start-Process $n -ArgumentList 'node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5186 --strictPort' -WindowStyle Hidden -RedirectStandardError '.cache/desktop/web-error.log'; foreach ($i in 1..40) { Start-Sleep -Milliseconds 300; if (Ready) {break} } }; if (!(Ready)) {throw 'Check port 5186 and .cache/desktop/web-error.log'}; Start-Process 'CHROME_PATH' -ArgumentList '--app=http://127.0.0.1:5186' } catch { (New-Object -ComObject WScript.Shell).Popup($_.Exception.Message,0,'Code Atelier') }"
+'@
+$l.Arguments = $l.Arguments.Replace('NODE_PATH', $node.Replace("'", "''")).Replace('CHROME_PATH', $chrome)
+$l.Save()

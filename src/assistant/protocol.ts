@@ -1,9 +1,10 @@
+export interface PageScreenshot { dataUrl: string; width: number; height: number; capturedAt: string }
 export type AssistantProvider = "codex" | "claude";
 export interface AssistantModel { id: string; label: string }
 export interface AssistantContext {
   page?: string;
   pagePath?: string;
-  screenshot?: import("../desktop").PageScreenshot;
+  screenshot?: PageScreenshot;
   lesson: string;
   explanation: string;
   exercise: string;

@@ -109,23 +109,15 @@ test("Enter cannot submit while a screenshot preview is being generated", async 
   await expect(page.getByText(/^查看页面截图 ·/)).toBeVisible({timeout:20000});
   expect(requests).toBe(0);
 });
-test("overlapping native capture requests are serialized and restore the assistant visibility", async ({page}) => {
+test("overlapping browser captures leave the assistant visible", async ({page}) => {
   await page.goto("/courses");
-  const result=await page.evaluate(async()=>{
-    const target=document.createElement("div");target.setAttribute("data-assistant-root","");document.body.appendChild(target);
-    let active=0,maximum=0;const hidden:boolean[]=[];
-    const previous=window.atelierDesktop;
-    window.atelierDesktop={restartBackend:async()=>({ready:true,origin:location.origin}),capturePage:async()=>{
-      active++;maximum=Math.max(maximum,active);hidden.push(getComputedStyle(target).visibility==="hidden");
-      await new Promise((done)=>setTimeout(done,30));active--;
-      return {dataUrl:"data:image/jpeg;base64,/9j/",width:1,height:1,capturedAt:new Date().toISOString()};
-    }};
-    try {
-      const modulePath="/src/assistant/screenshot.ts";
-      const {capturePageScreenshot}=await import(/* @vite-ignore */ modulePath);
-      await Promise.all([capturePageScreenshot(),capturePageScreenshot()]);
-      return {maximum,hidden,visibility:target.style.visibility};
-    } finally {window.atelierDesktop=previous;target.remove();}
+  await page.getByRole("button", { name: "打开 AI 助教" }).click();
+  const images = await page.evaluate(async () => {
+    const modulePath = "/src/assistant/screenshot.ts";
+    const { capturePageScreenshot } = await import(/* @vite-ignore */ modulePath);
+    const shots = await Promise.all([capturePageScreenshot(), capturePageScreenshot()]);
+    return shots.map(shot => shot.dataUrl.startsWith("data:image/jpeg;"));
   });
-  expect(result).toEqual({maximum:1,hidden:[true,true],visibility:""});
+  expect(images).toEqual([true, true]);
+  await expect(page.getByRole("textbox", {name:"向 AI 助教提问"})).toBeVisible();
 });
