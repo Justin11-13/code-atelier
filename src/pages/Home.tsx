@@ -96,7 +96,7 @@ export function HomePage() {
       {course && lesson ? <>
         <div className={desk.workspace}>
           <section className={desk.board}>
-            <img src="/study-books.svg" alt="" />
+            <img src="/atelier-terminal.svg" alt="" />
             <div className={desk.copy}>
               <div className={desk.kicker}><BookOpen size={19} />{track.name}<span>/</span>{project ? "实战项目" : `第 ${next} 课 · ${lesson.level}`}</div>
               <h2>{project?.title ?? lesson.title}</h2>

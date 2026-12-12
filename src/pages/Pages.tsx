@@ -93,11 +93,11 @@ export function CoursesPage() {
   return (
     <>
       <div className={styles.pageHeading}>
-        <div className={styles.eyebrow}>EXPLORE / 课程中心</div>
+        <div className={styles.eyebrow}>COURSES</div>
         <h1>
-          找到适合你的学习路线<span className={styles.titleDot}>.</span>
+          编程课程
         </h1>
-        <p>系统学习一个语言，也可以从一个具体问题开始。</p>
+        <p>选择一条路线，或搜索语言、知识点和课程名称。</p>
       </div>
       <div className={discovery.searchBar}>
         <div className={discovery.searchField}>
@@ -269,11 +269,11 @@ export function ComparePage() {
   return (
     <>
       <div className={styles.pageHeading}>
-        <div className={styles.eyebrow}>CONNECT THE DOTS</div>
+        <div className={styles.eyebrow}>COMPARE</div>
         <h1>
-          同一个概念，不同的表达<span className={styles.titleDot}>.</span>
+          跨语言对照
         </h1>
-        <p>比较语法，更比较它背后的规则。示例用于阅读，请在对应路线执行。</p>
+        <p>选择两种语言，对照同一个概念的写法与运行结果。</p>
       </div>
       <MotionGroup activeKey={concept} className={study.conceptBar} role="group" aria-label="选择对照概念">
         {concepts.map((key) => (
@@ -435,9 +435,9 @@ export function LibraryPage() {
   return (
     <>
       <div className={styles.pageHeading}>
-        <div className={styles.eyebrow}>YOUR PERSONAL LIBRARY</div>
+        <div className={styles.eyebrow}>LIBRARY</div>
         <h1>
-          把有用的理解留下来<span className={styles.titleDot}>.</span>
+          收藏与笔记
         </h1>
         <p>收藏知识点，记录自己的解释。它们都保存在这个浏览器里。</p>
       </div>
@@ -554,7 +554,7 @@ export function LibraryPage() {
       ) : (
         <div className={styles.empty}>
           <FolderHeart size={40} />
-          <h2>给未来的自己留一条线索</h2>
+          <h2>还没有收藏或笔记</h2>
           <p>在课程页点击收藏，或写下一段笔记，它们就会出现在这里。</p>
           <Link className="button secondary" to="/courses">
             去探索课程
@@ -614,11 +614,11 @@ export function SettingsPage() {
   return (
     <>
       <div className={styles.pageHeading}>
-        <div className={styles.eyebrow}>MAKE IT YOURS</div>
+        <div className={styles.eyebrow}>SETTINGS</div>
         <h1>
-          你的工作台，你的数据<span className={styles.titleDot}>.</span>
+          学习数据与备份
         </h1>
-        <p>无需账号。换设备或清理浏览器前，先带走你的学习记录。</p>
+        <p>学习记录保存在当前浏览器中。换设备或清理数据前，请先导出备份。</p>
       </div>
       <DataSnapshot data={data} label="本机学习记录概览" />
       <div className={`${styles.settingsGrid} ${study.settingsGrid}`}>

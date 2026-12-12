@@ -11,7 +11,7 @@ test("black theme uses neutral surfaces throughout the workbench and tutor", asy
   );
   await expect(page.locator("#lesson-reading")).toHaveCSS(
     "background-color",
-    "rgb(21, 21, 21)",
+    "rgb(27, 34, 41)",
   );
   await expect(page.locator(".monaco-editor").first()).toHaveCSS(
     "background-color",
@@ -25,7 +25,7 @@ test("black theme uses neutral surfaces throughout the workbench and tutor", asy
   await page.getByRole("button", { name: "打开 AI 助教" }).click();
   await expect(page.getByRole("dialog", { name: "课内 AI 助教" })).toHaveCSS(
     "background-color",
-    "rgb(21, 21, 21)",
+    "rgb(27, 34, 41)",
   );
   await page.keyboard.press("Escape");
   await page.reload();

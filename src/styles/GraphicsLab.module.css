@@ -1,5 +1,5 @@
 .lab {
-  max-width: 1480px;
+  width: 100%;
   margin: 0 auto;
   padding: 0 0 32px;
 }
@@ -127,7 +127,7 @@
 .theory {
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--card-radius);
   background: var(--surface);
   overflow: hidden;
 }

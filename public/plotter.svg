@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" preserveAspectRatio="none" fill="none">
+  <defs>
+    <!-- A cubic Bézier curve with its construction lines. -->
+    <g id="curve" stroke="currentColor">
+      <path d="M0 0C102 0 110 135 269 135S455 0 538 0"/>
+    </g>
+    <g id="fan">
+      <use href="#curve" transform="rotate(0 269 68)"/>
+      <use href="#curve" transform="rotate(1.6 269 68)"/>
+      <use href="#curve" transform="rotate(3.2 269 68)"/>
+      <use href="#curve" transform="rotate(4.800000000000001 269 68)"/>
+      <use href="#curve" transform="rotate(6.4 269 68)"/>
+      <use href="#curve" transform="rotate(8 269 68)"/>
+      <use href="#curve" transform="rotate(9.600000000000001 269 68)"/>
+      <use href="#curve" transform="rotate(11.200000000000001 269 68)"/>
+      <use href="#curve" transform="rotate(12.8 269 68)"/>
+      <use href="#curve" transform="rotate(14.4 269 68)"/>
+      <use href="#curve" transform="rotate(16 269 68)"/>
+      <use href="#curve" transform="rotate(17.6 269 68)"/>
+      <use href="#curve" transform="rotate(19.200000000000003 269 68)"/>
+      <use href="#curve" transform="rotate(20.8 269 68)"/>
+      <use href="#curve" transform="rotate(22.400000000000002 269 68)"/>
+      <use href="#curve" transform="rotate(24 269 68)"/>
+      <use href="#curve" transform="rotate(25.6 269 68)"/>
+      <use href="#curve" transform="rotate(27.200000000000003 269 68)"/>
+      <use href="#curve" transform="rotate(28.8 269 68)"/>
+      <use href="#curve" transform="rotate(30.400000000000002 269 68)"/>
+      <use href="#curve" transform="rotate(32 269 68)"/>
+    </g>
+    <g id="cross"><path d="M-6 0H6M0-6V6" stroke="currentColor" stroke-width="1.5"/></g>
+    <g id="point"><circle r="5" fill="#111519" stroke="currentColor" stroke-width="2"/></g>
+    <g id="mesh" stroke="currentColor">
+      <path d="M0-66 60-33V33L0 66-60 33V-33ZM-60-33 0 0 60-33M0 0V66"/>
+      <path d="M0-66V0M-60 33 0 0 60 33" stroke-dasharray="4 5"/>
+      <path d="M-40-44 20-11V55M-20-55 40-22V44M20-55-40-22V44M40-44-20-11V55M-60-11 0 22 60-11M-60 11 0 44 60 11"/>
+    </g>
+  </defs>
+  <g color="#71c5b5" stroke-width="1">
+    <use href="#fan" transform="translate(-284 381) rotate(-68 269 68) scale(1.18 1)"/>
+    <use href="#fan" transform="translate(1100 536) rotate(110 269 68)"/>
+    <use href="#mesh" transform="translate(77 810) rotate(-12) scale(.84)"/>
+    <path d="M-20 193Q67 15 243 121T570 92" stroke="currentColor" stroke-dasharray="5 6"/>
+    <use href="#cross" x="43" y="112"/><use href="#cross" x="187" y="94"/>
+    <use href="#cross" x="209" y="730"/><use href="#cross" x="29" y="723"/>
+    <use href="#cross" x="1252" y="810"/><use href="#cross" x="1393" y="258"/>
+  </g>
+  <g color="#b9a2ed" stroke-width="1.4">
+    <path d="M645 182 755 45M977 95 1080 188M1266 253 1410 72" stroke="currentColor" stroke-dasharray="5 4"/>
+    <path d="M645 182C755 45 977 95 1080 188S1266 253 1410 72" stroke="currentColor" stroke-width="2"/>
+    <use href="#point" x="645" y="182"/><use href="#point" x="1080" y="188"/>
+    <use href="#point" x="1266" y="253"/><use href="#point" x="1410" y="72"/>
+    <use href="#mesh" transform="translate(1360 330) scale(.82)"/>
+    <path d="M0 883Q137 917 259 813T578 811 950 807 1440 889" stroke="currentColor" stroke-dasharray="5 7"/>
+    <use href="#cross" x="59" y="255"/><use href="#cross" x="1304" y="105"/>
+  </g>
+</svg>

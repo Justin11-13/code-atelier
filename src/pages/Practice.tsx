@@ -99,9 +99,9 @@ export default function PracticePage({ theme }: { theme: string }) {
       <div className={app.pageHeading}>
         <div className={app.eyebrow}>DEGREE → INTERNSHIP</div>
         <h1>
-          把知识，练成能交付的能力<span className={app.titleDot}>.</span>
+          进阶练习题库
         </h1>
-        <p>先解释 theory，再调试代码，最后用测试与工程判断证明你的实现。</p>
+        <p>按语言和题型筛选，练习概念解释、代码调试和项目实现。</p>
       </div>
       <div className={styles.bankOverview}>
         <div>

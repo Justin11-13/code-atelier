@@ -21,7 +21,7 @@ for (const preference of [undefined, "light", "dark", "sepia"] as const) {
     await expect(page.getByRole("button", {name: /切换.*主题/})).toHaveCount(0);
     for (const selector of ["[data-floating-header]", "[data-floating-dock] nav"]) {
       await expect(page.locator(selector)).toHaveCSS("backdrop-filter", "none");
-      await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(37, 34, 29)");
+      await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(26, 32, 39)");
     }
   });
 }

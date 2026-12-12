@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  Box, Braces, BookOpenText, LibraryBig,
+  Box, Braces, Terminal, LibraryBig,
   FolderHeart, GraduationCap, Home, Maximize2, Minimize2,
   Settings2,
 } from "lucide-react";
@@ -33,7 +33,7 @@ export function FloatingHeader({ title, workbench, focused, onFocusChange }: {
   return (
     <header className={styles.header} data-floating-header data-compact={focused}>
       <Link className={styles.brand} to="/" aria-label="Code Atelier · 学习概览">
-        <span className={styles.brandMark}><BookOpenText size={21} /></span>
+        <span className={styles.brandMark}><Terminal size={23} strokeWidth={2.5} /></span>
         <span>Code Atelier</span>
       </Link>
       <div className={styles.context} aria-label="当前位置">{title}</div>

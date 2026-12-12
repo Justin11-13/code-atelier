@@ -45,7 +45,7 @@ export default function GraphicsLab({ theme }: { theme: string }) {
       <div className={styles.heading}>
         <div>
           <span className={styles.eyebrow}>GRAPHICS LAB</span>
-          <h1>实时图形实验室<span>让想法，即刻成形。</span></h1>
+          <h1>实时图形实验室</h1>
           <p>
             在 App 内编写 Three.js 与原生 WebGL
             2。开启实时预览，边改代码边看画面。

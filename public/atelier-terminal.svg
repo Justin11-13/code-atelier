@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 290" fill="none" stroke="#101922" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+  <defs>
+    <pattern id="keys" width="14" height="10" patternUnits="userSpaceOnUse"><rect width="11" height="7" fill="#687383" stroke-width="1.5" rx="1"/></pattern>
+    <pattern id="scan" width="1" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h1" stroke="#61f1c0" stroke-width=".65"/></pattern>
+  </defs>
+  <ellipse cx="183" cy="261" rx="155" ry="17" fill="#0b1a21" stroke="none" opacity=".6"/>
+  <path d="M252 199c86 6 32 39 70 39s8-57-19-21 8 44-17 44" stroke="#111927" stroke-width="6"/>
+  <path d="M95 66h148l39 23v126l-38 20H95Z" fill="#8c869e"/>
+  <path d="M95 66h148l39 23H130Z" fill="#f8eaca"/>
+  <path d="M254 117v38m6-41v38m6-41v38m6-41v38" stroke="#4b5066" stroke-width="3"/>
+  <rect x="65" y="66" width="180" height="169" rx="11" fill="#dfd8c9"/>
+  <path d="M71 221h167" stroke="#b4a7a5"/>
+  <rect x="76" y="77" width="158" height="115" rx="11" fill="#85818c"/>
+  <rect x="83" y="84" width="144" height="101" rx="14" fill="#10272d"/>
+  <rect x="85" y="86" width="140" height="97" rx="12" fill="url(#scan)" opacity=".35" stroke="none"/>
+  <g stroke="#86f3c7" stroke-width="5" stroke-linecap="square">
+    <path d="m101 108 10 9-10 9m20 0h15"/>
+    <path d="M101 144h24m10 0h43m-62 13h26" stroke="#a8a8ff"/>
+    <path d="M151 157h22m10 0h12"/>
+  </g>
+  <rect x="201" y="108" width="10" height="14" fill="#88f2c4" stroke="none"/>
+  <path d="M164 207h61" stroke-width="6"/>
+  <path d="M85 206h12" stroke="#38866e" stroke-width="6"/>
+  <path d="M104 206h4" stroke="#fb835c" stroke-width="6"/>
+  <path d="M53 231h172l21 26v11H27v-11Z" fill="#938c9f"/>
+  <path d="M53 231h172l21 26H27Z" fill="#e9dfca"/>
+  <path d="M59 235h160l12 17H42Z" fill="url(#keys)" stroke="none"/>
+  <path d="M106 249h59" stroke-width="6" stroke="#484458"/>
+  <path d="M201 248h16" stroke="#ec876a" stroke-width="7"/>
+  <path d="M259 250q1-19 18-19t20 19v9q-3 9-19 9t-19-9Z" fill="#d1c6ed"/>
+  <path d="M259 250h38m-20-17v15"/>
+  <!-- Pixel cat sleeping on the terminal -->
+  <path d="M197 60h41v11h17v23h14V66h-10V54h-23V43h-39Z" fill="#a895e3"/>
+  <path d="M102 65V52h-8V32h7V12h10v8h10v7h22v-7h9v-9h10v23h13V24h40v7h12v10h9v24Z" fill="#bdadee"/>
+  <path d="M109 45h11m21 0h10m-24 5h7m-29 14h23v-6m26 6h21v-7m35 7V52h-12"/>
+  <path d="M186 27v11m15-11v11m17 3v8" stroke="#8872c6" stroke-width="6" stroke-linecap="butt"/>
+  <path d="m43 102-17 13 17 13m262-51 15 12-15 12M52 83l-8-11m246 85 13-7m-8 17h14" stroke="#92d7bd"/>
+  <path d="M53 37h16L53 51h16M26 12h12L26 23h12" stroke="#bdaeed"/>
+</svg>

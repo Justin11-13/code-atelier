@@ -2,13 +2,7 @@
   --lesson-line: color-mix(in srgb, var(--blue) 12%, var(--border));
   min-width: 0;
   padding-bottom: 24px;
-  background:
-    radial-gradient(
-      ellipse at 95% 0,
-      color-mix(in srgb, var(--ice) 65%, transparent),
-      transparent 45%
-    ),
-    var(--bg);
+  background: transparent;
 }
 @media (min-width: 1280px) {
   .assistantDocked {
@@ -130,14 +124,14 @@
   min-width: 0;
   padding: 28px;
   border: 1px solid var(--border);
-  border-radius: 24px;
+  border-radius: var(--card-radius);
   background: var(--surface);
   box-shadow: 0 8px 32px #2a548b04;
 }
 .lessonHero {
   margin: -28px -28px 24px;
   padding: 28px 28px 0;
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
   background: linear-gradient(
     155deg,
     color-mix(in srgb, var(--ice) 60%, var(--surface)),
@@ -409,7 +403,7 @@
 }
 .correctChoice > span {
   background: var(--blue);
-  color: white;
+  color: #102d27;
 }
 .wrongChoice {
   border-color: #ce989c;

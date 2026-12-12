@@ -155,7 +155,7 @@ test("focus mode, course directory, Python output and saved drafts work with flo
   await expect(directory).toBeFocused();
   await page.getByRole("navigation", { name: "主要导航" }).getByRole("link", { name: "探索课程" }).click();
   await expect(page).toHaveURL("/courses");
-  await expect(page.getByRole("heading", { name: /找到适合你的学习路线/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "编程课程" })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL("/learn/python/1");
   await expect(page.locator("#lesson-code")).toBeVisible();

@@ -249,7 +249,7 @@ summary {
   left: 20px;
   z-index: 200;
   background: var(--blue);
-  color: white;
+  color: #102d27;
   padding: 12px;
 }
 .skipLink:focus {
@@ -287,16 +287,19 @@ a[href^="https:"]:hover {
 }
 :root[data-theme="dark"] {
   --bg: #000;
-  --surface: #151515;
-  --surface-alt: #202020;
-  --text: #d1d1d6;
-  --strong: #f5f5f7;
-  --muted: #a1a1a6;
-  --border: #303030;
-  --blue: #78b8ff;
-  --blue-dark: #a3d0ff;
-  --ice: #242424;
-  --sidebar: #0d0d0d;
+  --surface: #1b2229;
+  --surface-alt: #252f39;
+  --text: #d4dce4;
+  --strong: #f1f6f7;
+  --muted: #abbac7;
+  --border: #36424d;
+  --blue: #90e7c8;
+  --blue-dark: #95e9c7;
+  --ice: #263a39;
+  --sidebar: #11171d;
+  --card-radius: 24px;
+  --inset-radius: 16px;
+  --page-gutter: clamp(44px, 5vw, 132px);
   --shadow: 0 4px 20px #0003;
   --code: #141414;
 }
@@ -307,14 +310,14 @@ h3 {
   font-weight: 600;
 }
 .button {
-  border-radius: 999px;
-  background: #1672d4;
+  border-radius: 13px;
+  background: #197362;
   font-size: 13px;
   padding: 12px 22px;
   font-weight: 500;
 }
 .button:hover {
-  background: #095db7;
+  background: #125e51;
   transform: none;
 }
 .button.secondary {
@@ -369,5 +372,26 @@ summary {
   .textButton {
     min-height: 32px;
     padding: 6px 9px;
+  }
+}
+
+/* Keep the document on white paper when printing. */
+@media screen and (min-width: 1050px) {
+  html[data-theme="dark"] .tutorial-preview {
+    background: #101419;
+    color-scheme: dark;
+  }
+  html[data-theme="dark"] .tutorial-preview .tutorial-tools {
+    max-width: 960px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--strong);
+    border-radius: var(--inset-radius);
+    --muted: #abbac7;
+    --tint: #25353e;
+  }
+  html[data-theme="dark"] .tutorial-preview .tutorial-paper {
+    max-width: 960px;
+    border-radius: var(--card-radius);
   }
 }

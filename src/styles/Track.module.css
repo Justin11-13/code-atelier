@@ -95,7 +95,7 @@
   align-self: center;
   padding: 22px;
   border: 1px solid color-mix(in srgb, var(--blue) 10%, var(--border));
-  border-radius: 22px;
+  border-radius: var(--card-radius);
   background: color-mix(in srgb, var(--surface) 72%, transparent);
   text-align: center;
 }
@@ -283,7 +283,7 @@
 }
 .module {
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: var(--card-radius);
   background: var(--surface);
   scroll-margin-top: 24px;
   overflow: hidden;
@@ -357,7 +357,7 @@
 }
 .lessonNumber[data-completion="passed"] {
   color: white;
-  background: #4593d9;
+  background: #227968;
 }
 .lessonNumber[data-completion="self"] {
   background: var(--surface-alt);
@@ -385,7 +385,7 @@
 }
 .lessonState {
   color: var(--blue);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .lessonState[data-completion="self"] {
@@ -453,7 +453,7 @@
   padding: 21px;
   border: 1px solid var(--border);
   background: var(--surface);
-  border-radius: 20px;
+  border-radius: var(--card-radius);
   transition:
     transform var(--motion-normal) var(--ease-standard),
     box-shadow var(--motion-normal),
@@ -732,4 +732,10 @@
   .lessons > a:hover .rowArrow {
     transform: none;
   }
+}
+
+@media (min-width: 1650px) {
+  .hero { grid-template-columns: minmax(0, 1fr) 340px; }
+  .modules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+  .projectList { gap: 22px; }
 }

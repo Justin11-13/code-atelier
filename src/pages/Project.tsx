@@ -70,10 +70,7 @@ function ProjectWorkbench({
         <div className={styles.eyebrow}>
           BUILD / {project.guided ? "GUIDED PROJECT" : "INDEPENDENT PROJECT"}
         </div>
-        <h1>
-          {project.title}
-          <span className={styles.titleDot}>.</span>
-        </h1>
+        <h1>{project.title}</h1>
         <p>{project.description}</p>
       </div>
       <div className={layout.layout}>

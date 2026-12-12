@@ -3434,8 +3434,8 @@
   gap: 18px;
 }
 .trackCard {
-  border: 0;
-  border-radius: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
   padding: 25px 23px 19px;
   background: var(--surface);
   box-shadow: 0 2px 20px #294c7605;
@@ -3654,8 +3654,8 @@
   font-size: 12px;
 }
 .panel {
-  border: 0;
-  border-radius: 17px;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
   padding: 27px;
   box-shadow: var(--shadow);
 }
@@ -3670,8 +3670,8 @@
   font-size: 16px;
 }
 .lessonList > a {
-  border: 0;
-  border-radius: 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--inset-radius);
   padding: 21px;
 }
 .lessonList h3 {
@@ -5340,4 +5340,25 @@
   .trackCard .cardTop { flex-wrap: wrap; gap: 9px; }
   .trackCard .cardTop h3 { font-size: 17px; }
   .trackCard .cardArrow { display: none; }
+}
+
+@media (min-width: 1050px) {
+  .main {
+    width: calc(100% - 2 * var(--page-gutter));
+    max-width: 2100px;
+    padding: 26px 0 36px;
+  }
+  .pageHeading { margin-bottom: 24px; }
+  .pageHeading .eyebrow { color: var(--blue); font: 600 12px/1.5 Consolas, monospace; }
+  .pageHeading h1 { letter-spacing: -.02em; margin-bottom: 8px; }
+  .pageHeading p { color: var(--muted); font-size: 15px; }
+  .trackCard { padding: 24px; }
+  .trackCard:hover { border-color: var(--blue); }
+  .empty { border: 1px dashed var(--border); border-radius: var(--card-radius); background: var(--surface); }
+  .bottomNote { border-radius: var(--card-radius); border: 1px solid var(--border); }
+  .lessonList > a { background: var(--surface); }
+}
+@media (min-width: 1650px) {
+  .trackGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+  .lessonList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
