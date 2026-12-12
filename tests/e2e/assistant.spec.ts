@@ -228,7 +228,6 @@ for (const width of [1440, 768, 390, 320])
       animations: "disabled",
     });
     await dialog.getByRole("button", { name: "关闭助教", exact: true }).click();
-    await page.getByRole("button", { name: "切换深色主题" }).click();
     await page.getByRole("button", { name: "打开 AI 助教" }).click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "模型连接设置" }).click();

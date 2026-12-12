@@ -166,7 +166,7 @@ test("backup preview shows actual counts, can be cancelled and retains local con
   });
 });
 for (const width of [320, 768, 1440])
-  test(`discovery, comparison, library and backup fit ${width}px in both themes`, async ({
+  test(`discovery, comparison, library and backup fit ${width}px in dark mode`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -174,36 +174,30 @@ for (const width of [320, 768, 1440])
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await importFixture(page);
-    for (const theme of ["light", "dark"]) {
-      if (theme === "dark")
-        await page
-          .getByRole("button", { name: "切换深色主题", exact: true })
-          .click();
-      for (const route of [
-        "/courses?q=函数&language=javascript&level=基础",
-        "/compare?concept=错误处理&a=rust&b=php",
-        "/library",
-        "/settings",
-      ]) {
-        await page.goto(route);
-        await expect(page.locator("main h1")).toBeVisible();
-        await expect
-          .poll(() =>
-            page.evaluate(
-              () => document.documentElement.scrollWidth - innerWidth,
-            ),
-          )
-          .toBeLessThanOrEqual(0);
-        if (route === "/library")
-          await expect(page.locator('main a[href^="/learn/"]')).toHaveCount(3);
-        if (route === "/settings") await selectBackup(page);
-        const name = route.split("?")[0].slice(1);
-        await page.screenshot({
-          path: `test-results/atelier-${name}-${width}-${theme}.png`,
-          animations: "disabled",
-          fullPage: true,
-        });
-      }
+    for (const route of [
+      "/courses?q=函数&language=javascript&level=基础",
+      "/compare?concept=错误处理&a=rust&b=php",
+      "/library",
+      "/settings",
+    ]) {
+      await page.goto(route);
+      await expect(page.locator("main h1")).toBeVisible();
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => document.documentElement.scrollWidth - innerWidth,
+          ),
+        )
+        .toBeLessThanOrEqual(0);
+      if (route === "/library")
+        await expect(page.locator('main a[href^="/learn/"]')).toHaveCount(3);
+      if (route === "/settings") await selectBackup(page);
+      const name = route.split("?")[0].slice(1);
+      await page.screenshot({
+        path: `test-results/atelier-${name}-${width}-dark.png`,
+        animations: "disabled",
+        fullPage: true,
+      });
     }
     expect(errors).toEqual([]);
   });

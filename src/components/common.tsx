@@ -91,6 +91,7 @@ export function TrackCard({ track }: { track: LearningTrack }) {
     <Link className={styles.trackCard} to={`/tracks/${track.id}`}>
       <div className={styles.cardTop}>
         <TrackMark track={track} />
+        <h3>{track.name}</h3>
         <span className={styles.smallBadge}>
           {track.runtime === "local" ? (
             <Terminal size={12} />
@@ -101,14 +102,10 @@ export function TrackCard({ track }: { track: LearningTrack }) {
         </span>
         <ArrowUpRight className={styles.cardArrow} size={19} />
       </div>
-      <h3>{track.name}</h3>
       <p>{track.description}</p>
       <div className={styles.cardMeta}>
-        <span>24 节课程</span>
-        <span>2 个项目</span>
-        {track.rank && track.rank <= 10 && (
-          <span>TOP {String(track.rank).padStart(2, "0")}</span>
-        )}
+        <span>已学 {passed + self} / 24 课</span>
+        <span>2 个实战项目</span>
       </div>
       <div className={styles.progress}>
         <span style={{ width: `${((passed + self) / 24) * 100}%` }} />
@@ -116,7 +113,7 @@ export function TrackCard({ track }: { track: LearningTrack }) {
       <div className={styles.cardFoot}>
         <span>
           {passed + self === 0
-            ? "准备好，从这里开始"
+            ? "查看课程目录"
             : `${passed} 自动通过 · ${self} 自评完成`}
         </span>
         <ArrowRight size={15} />

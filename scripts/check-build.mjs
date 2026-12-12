@@ -57,15 +57,14 @@ try {
   });
   await page.goto("http://127.0.0.1:5185/");
   await expect(
-    page.getByRole("heading", { name: "今天，学点新东西。" }),
+    page.getByRole("heading", { name: "我的学习" }),
   ).toBeVisible();
   await page.goto("http://127.0.0.1:5185/learn/python/1");
   await expect(page.locator(".editorMode")).toBeVisible();
   await expect(
     page.locator('#lesson-reading code[data-highlighted="true"]').first(),
   ).toBeVisible();
-  if (await page.locator("html").getAttribute("data-theme") !== "dark")
-    await page.getByRole("button", { name: "切换深色主题", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator(".monaco-editor").first()).toHaveCSS(
     "background-color",
     "rgb(20, 20, 20)",

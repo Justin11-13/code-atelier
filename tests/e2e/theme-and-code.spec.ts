@@ -5,7 +5,6 @@ test("black theme uses neutral surfaces throughout the workbench and tutor", asy
   page,
 }) => {
   await page.goto("/learn/python/1");
-  await page.getByRole("button", { name: "切换深色主题", exact: true }).click();
   await expect(page.locator("html")).toHaveCSS(
     "background-color",
     "rgb(0, 0, 0)",
@@ -46,7 +45,6 @@ test("the reference-style code palette is distinct and copy keeps exact original
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/learn/javascript/13");
-  await page.getByRole("button", { name: "切换深色主题", exact: true }).click();
   const code = page
     .locator('#lesson-reading code[data-highlighted="true"]')
     .first();

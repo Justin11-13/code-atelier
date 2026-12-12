@@ -15,27 +15,24 @@ for (const viewport of [
     const navigation = page.getByRole("navigation", { name: "主要导航" });
     await expect(page.locator("[data-workspace-sidebar]")).toHaveCount(0);
     await expect(navigation.getByRole("link", { name: "探索课程" })).toHaveAttribute("aria-current", "page");
-    for (const theme of ["light", "dark"]) {
-      if (theme === "dark") await page.getByRole("button", { name: "切换深色主题" }).click();
-      const h = (await header.boundingBox())!, d = (await dock.boundingBox())!;
-      expect(h.x).toBeGreaterThanOrEqual(12);
-      expect(h.width + h.x).toBeLessThanOrEqual(viewport.width - 12);
-      expect(d.y + d.height).toBeLessThanOrEqual(viewport.height - 10);
-      for (const item of await navigation.locator("a,button").all()) {
-        const box = (await item.boundingBox())!;
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
-      }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      if (viewport.width > 1000) {
-        const reading = (await page.locator("#lesson-reading").boundingBox())!;
-        const code = (await page.locator("#lesson-code").boundingBox())!;
-        expect(Math.abs(reading.y + reading.height - code.y - code.height)).toBeLessThanOrEqual(1);
-        expect(code.y + code.height).toBeLessThan(d.y);
-      }
-      const orb = (await page.getByRole("button", { name: "打开 AI 助教", exact: true }).boundingBox())!;
-      expect(orb.y + orb.height).toBeLessThan(d.y);
+    const h = (await header.boundingBox())!, d = (await dock.boundingBox())!;
+    expect(h.x).toBeGreaterThanOrEqual(12);
+    expect(h.width + h.x).toBeLessThanOrEqual(viewport.width - 12);
+    expect(d.y + d.height).toBeLessThanOrEqual(viewport.height - 10);
+    for (const item of await navigation.locator("a,button").all()) {
+      const box = (await item.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
     }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (viewport.width > 1000) {
+      const reading = (await page.locator("#lesson-reading").boundingBox())!;
+      const code = (await page.locator("#lesson-code").boundingBox())!;
+      expect(Math.abs(reading.y + reading.height - code.y - code.height)).toBeLessThanOrEqual(1);
+      expect(code.y + code.height).toBeLessThan(d.y);
+    }
+    const orb = (await page.getByRole("button", { name: "打开 AI 助教", exact: true }).boundingBox())!;
+    expect(orb.y + orb.height).toBeLessThan(d.y);
     await page.screenshot({ path: `test-results/floating-navigation-${viewport.width}x${viewport.height}.png`, animations: "disabled" });
     if (viewport.width <= 1000) {
       await page.getByRole("tab", { name: "代码", exact: true }).click();
@@ -102,7 +99,7 @@ test("navigation selection animates between destinations and remains aligned aft
   await page.goto("/courses");
   const navigation = page.getByRole("navigation", { name: "主要导航" });
   await navigation.getByRole("link", { name: "学习概览", exact: true }).click();
-  await expect(page.locator("main h1")).toHaveText("今天，学点新东西。");
+  await expect(page.locator("main h1")).toHaveText("我的学习");
   await navigation.locator("[data-visible]").evaluate(async element => {
     await Promise.allSettled(element.getAnimations().map(animation => animation.finished));
   });

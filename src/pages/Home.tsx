@@ -4,16 +4,53 @@ import { MotionGroup, MotionList } from "../components/MotionSurface";
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
-  ChevronRight,
-  Code2,
-  Play,
-  ShieldCheck,
+  BookOpen, CalendarDays, Check, ChevronLeft, ChevronRight,
+  Eye, EyeOff, PencilLine, ShieldCheck,
 } from "lucide-react";
 import { tracks, getTrack } from "../content/catalog";
-import { TrackCard, useCourse } from "../components/common";
+import { CourseStatus, TrackCard, useCourse } from "../components/common";
 import { useStore } from "../store/Store";
 import styles from "../styles/App.module.css";
+import type { Lesson } from "../content/types";
+import desk from "../styles/StudyDesk.module.css";
+
+function Recall({ lessons, start, language }: { lessons: Lesson[]; start: number; language: string }) {
+  const [index, setIndex] = useState(start);
+  const [shown, setShown] = useState(false);
+  const lesson = lessons[index];
+  function move(delta: number) {
+    setIndex(current => (current + delta + lessons.length) % lessons.length);
+    setShown(false);
+  }
+  return (
+    <section className={desk.sheet} aria-label="随堂练习">
+      <div className={desk.sheetTop}>
+        <h2><PencilLine size={19} /> 随堂练习</h2>
+        <div className={desk.pager}>
+          <button aria-label="上一题" onClick={() => move(-1)}><ChevronLeft size={17} /></button>
+          <span>{index + 1} / {lessons.length}</span>
+          <button aria-label="下一题" onClick={() => move(1)}><ChevronRight size={17} /></button>
+        </div>
+      </div>
+      <div className={desk.question} aria-live="polite">
+        <p>{language} · 第 {lesson.number} 课</p>
+        <h3>{shown ? "运行结果" : lesson.runtime === "dom" || lesson.runtime === "three" ? "运行后会看到什么？" : "这段代码会输出什么？"}</h3>
+        <div className={desk.sample} key={lesson.id + String(shown)} tabIndex={0}>
+          <pre>{shown ? lesson.expected || "没有输出" : lesson.code}</pre>
+          {shown && <p>{lesson.explanation[0]}</p>}
+          {!shown && lesson.stdin && <p>输入 {lesson.stdin}</p>}
+        </div>
+      </div>
+      <div className={desk.sheetBottom}>
+        <button onClick={() => setShown(!shown)} aria-expanded={shown}>
+          {shown ? <EyeOff size={16} /> : <Eye size={16} />}{shown ? "返回题目" : "查看答案"}
+        </button>
+        <Link to={`/learn/${lesson.trackId}/${lesson.number}`}>去试一试 <ArrowUpRight size={15} /></Link>
+      </div>
+    </section>
+  );
+}
+
 export function HomePage() {
   const { data } = useStore();
   const records = Object.entries(data.lessons);
@@ -24,7 +61,7 @@ export function HomePage() {
   const lastDash = activeId.lastIndexOf("-");
   const track = getTrack(activeId.slice(0, lastDash))!;
   const number = Number(activeId.slice(lastDash + 1));
-  const { course } = useCourse(track.id);
+  const { course, error } = useCourse(track.id);
   const unfinished = course?.lessons.filter(
     (lesson) => !data.lessons[lesson.id]?.completion,
   );
@@ -43,173 +80,57 @@ export function HomePage() {
     : `/learn/${track.id}/${next}`;
   const [tab, setTab] = useState<"priority" | "all">("priority");
   const completed = records.filter(([, r]) => r.completion).length;
+  const lessons = course?.lessons ?? [];
+  const position = lessons.findIndex(item => item.number === next);
+  const lesson = lessons[position];
+  const done = lessons.filter(item => data.lessons[item.id]?.completion).length;
+  const date = new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" });
+  const first = Math.max(0, Math.min(position, lessons.length - 3));
   return (
-    <>
-      <section className={styles.pageIntro}>
-        <div>
-          <div className={styles.eyebrow}>为好奇心，留一点时间。</div>
-          <h1>今天，学点新东西。</h1>
-        </div>
-        <Link to="/courses" className={styles.inlineLink}>
-          探索所有课程 <ArrowUpRight size={17} />
-        </Link>
-      </section>
-      <section className={styles.hero}>
-        <div className={styles.heroContent}>
-          <span className={styles.heroKicker}>
-            <span />
-            你的编程之旅，从这里开始
-          </span>
-          <h2>
-            小小一行代码。
-            <br />
-            <span>大大一个世界。</span>
-          </h2>
-          <p>
-            读懂一个概念，试着写下它。
-            <br />
-            用自己的节奏，把想法一步步变成作品。
-          </p>
-          <Link className="button primaryHero" to={continueURL}>
-            {active ? "继续我的学习" : "开始我的学习"}
-            <ArrowRight size={17} />
-          </Link>
-          <div className={styles.heroFoot}>
-            <span>
-              <Check size={12} />
-              无需账号
-            </span>
-            <span>
-              <Check size={12} />
-              本地保存
-            </span>
-            <span>
-              <Check size={12} />
-              动手实战
-            </span>
-          </div>
-        </div>
-        <div className={styles.heroVisual} aria-label="Python 学习示例">
-          <div className={styles.heroCode}>
-            <div className={styles.heroCodeTop}>
-              <span>
-                <i />
-                <i />
-                <i />
-              </span>
-              <small>hello_world.py</small>
-              <span>Python</span>
+    <div className={desk.home}>
+      <header className={desk.heading}>
+        <h1>我的学习</h1>
+        <span><CalendarDays size={16} />{date}</span>
+        <Link to="/courses">探索所有课程 <ArrowUpRight size={16} /></Link>
+      </header>
+      {course && lesson ? <>
+        <div className={desk.workspace}>
+          <section className={desk.board}>
+            <img src="/study-books.svg" alt="" />
+            <div className={desk.copy}>
+              <div className={desk.kicker}><BookOpen size={19} />{track.name}<span>/</span>{project ? "实战项目" : `第 ${next} 课 · ${lesson.level}`}</div>
+              <h2>{project?.title ?? lesson.title}</h2>
+              <p>{project?.description ?? lesson.explanation[0]}</p>
+              <Link className={desk.start} to={continueURL}>
+                {project ? data.projects[project.id]?.complete ? "回顾项目" : "开始项目" : active ? "继续学习" : "开始第一课"}
+                <ArrowRight size={18} />
+              </Link>
             </div>
-            <div className={styles.heroCodeBody}>
-              <div>
-                <em>1</em>
-                <span className={styles.codeMuted}># 从一个小小的想法开始</span>
-              </div>
-              <div>
-                <em>2</em>
-                <span>
-                  <b>def</b> <i>create</i>():
-                </span>
-              </div>
-              <div>
-                <em>3</em>
-                <span>
-                  &nbsp;&nbsp;&nbsp;&nbsp;<b>return</b> <q>Hello, world.</q>
-                </span>
-              </div>
-              <div>
-                <em>4</em>
-              </div>
-              <div>
-                <em>5</em>
-                <span>
-                  <i>print</i>(create())
-                </span>
+            <div className={desk.progress}>
+              <div><span>{track.name} 学习进度</span><span>{done} / {lessons.length} 课</span></div>
+              <div role="progressbar" aria-label="当前路线进度" aria-valuenow={done} aria-valuemin={0} aria-valuemax={lessons.length}>
+                {lessons.map(item => <i key={item.id} data-state={data.lessons[item.id]?.completion ? "done" : item === lesson ? "current" : ""} />)}
               </div>
             </div>
-            <div className={styles.heroConsole}>
-              <span>
-                <ChevronRight size={15} />
-                Hello, world.
-              </span>
-              <small>
-                <Check size={13} />
-                示例输出
-              </small>
-            </div>
-          </div>
-          <div className={styles.floatingBottom}>
-            <span className={styles.orbitIcon}>
-              <Code2 size={22} />
-            </span>
-            <span>
-              想法，正在发生。<small>Learn something. Make something.</small>
-            </span>
-          </div>
+          </section>
+          <Recall key={lesson.id} lessons={lessons} start={position} language={track.name} />
         </div>
-      </section>
-      <section className={styles.stats} aria-label="学习统计">
-        {[
-          ["12", "条学习路线"],
-          ["288", "节系统课程"],
-          ["24", "个实战项目"],
-          [String(completed), "节已经完成"],
-        ].map(([value, label]) => (
-          <div className={styles.stat} key={label}>
-            <strong>{value}</strong>
-            <span>{label}</span>
-          </div>
-        ))}
-      </section>
-      <section className={styles.continueCard}>
-        <div className={styles.continueIcon}>
-          <Play size={20} fill="currentColor" />
-        </div>
-        <div>
-          <span className={styles.overline}>
-            {active ? "接着上次的灵感" : "为你推荐的第一步"}
-          </span>
-          <h3>
-            {project
-              ? `用 ${track.name}，做一个作品。`
-              : active
-                ? `继续学习 ${track.name}`
-                : "从 Python 开始，轻松一点。"}
-          </h3>
-          <p>
-            {project?.title ??
-              course?.lessons[next - 1]?.title ??
-              "第一行代码与标准输出"}
-            <span>·</span>
-            {project
-              ? project.guided
-                ? "引导项目"
-                : "独立项目"
-              : `第 ${next} 课，共 24 课`}
-          </p>
-        </div>
-        <Link className={styles.continueLink} to={continueURL}>
-          <span>
-            {project
-              ? data.projects[project.id]?.complete
-                ? "回顾项目"
-                : "开始项目"
-              : active
-                ? "继续学习"
-                : "打开第一课"}
-          </span>
-          <ArrowRight size={20} />
-        </Link>
-      </section>
+        <section className={desk.sequence} aria-label="课程安排">
+          {lessons.slice(first, first + 3).map(item => {
+            const complete = data.lessons[item.id]?.completion;
+            return <Link key={item.id} to={`/learn/${track.id}/${item.number}`} aria-current={item === lesson && !project ? "step" : undefined}>
+              <span className={desk.number}>{complete ? <Check size={19} /> : String(item.number).padStart(2, "0")}</span>
+              <div><small>{complete ? "已完成" : item === lesson ? "当前课程" : item.number < next ? "回顾" : item.number === next + 1 ? "下一课" : "预习"}</small>
+                <strong>{item.title}</strong></div>
+              <ChevronRight size={18} />
+            </Link>;
+          })}
+        </section>
+      </> : <CourseStatus error={error} />}
       <section>
         <div className={styles.sectionTitle}>
-          <div>
-            <h2>下一站，随你喜欢。</h2>
-            <p>一种语言，一种看世界的方式。</p>
-          </div>
-          <Link className={styles.inlineLink} to="/courses">
-            全部路线 <ArrowUpRight size={16} />
-          </Link>
+          <h2>学习路线</h2>
+          <span className={desk.total}>已完成 {completed} 节课程</span>
         </div>
         <div className={styles.filterTabs}>
           <MotionGroup activeKey={tab} className={styles.segmentedControl} role="group" aria-label="学习路线范围">
@@ -225,11 +146,11 @@ export function HomePage() {
               aria-pressed={tab === "all"}
               onClick={() => setTab("all")}
             >
-              全部路线 <span>12</span>
+              全部路线 <span>{tracks.length}</span>
             </button>
           </MotionGroup>
           <span className={styles.filterNote}>
-            基础、进阶，再到一个完整作品。
+            每条路线包含基础课、进阶课和实战项目
           </span>
         </div>
         <MotionList activeKey={tab} className={styles.trackGrid}>
@@ -243,7 +164,7 @@ export function HomePage() {
       <section className={styles.bottomNote}>
         <ShieldCheck size={25} />
         <div>
-          <h3>你的每一步，都值得留下。</h3>
+          <h3>学习数据备份</h3>
           <p>草稿、笔记与进度保存在本机。换设备前，记得导出备份。</p>
         </div>
         <Link to="/settings">
@@ -251,6 +172,6 @@ export function HomePage() {
           <ArrowUpRight size={16} />
         </Link>
       </section>
-    </>
+    </div>
   );
 }

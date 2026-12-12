@@ -58,7 +58,6 @@ test("graphics refresh keeps the engine, local draft and theme", async ({ page }
   await page.getByRole("button", { name: "纯文本模式", exact: true }).click();
   const code = "// Refresh preserves this WebGL draft\nreport('saved');";
   await page.getByRole("textbox", { name: "图形代码编辑器", exact: true }).fill(code);
-  await page.getByRole("button", { name: "切换深色主题", exact: true }).click();
   await Promise.all([
     page.waitForEvent("load"),
     page.getByRole("button", { name: "刷新页面", exact: true }).click(),

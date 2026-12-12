@@ -1,6 +1,6 @@
 import { useId, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { LoaderCircle, Sparkles } from "lucide-react";
+import { LoaderCircle, GraduationCap } from "lucide-react";
 import { useDraggableLauncher } from "./useDraggableLauncher";
 import styles from "../styles/AssistantLauncher.module.css";
 
@@ -29,8 +29,8 @@ export function AssistantLauncher({ buttonRef, open, busy, unread, onOpen }: {
       onClick={(event) => { if (shouldOpen(event.detail)) onOpen(); }}
     >
       <span className={styles.face} aria-hidden="true">
-        {busy ? <LoaderCircle className={styles.spinner} size={21} /> : <Sparkles size={21} strokeWidth={1.7} />}
-        <span>AI</span>
+        {busy ? <LoaderCircle className={styles.spinner} size={21} /> : <GraduationCap size={21} strokeWidth={1.7} />}
+        <span>助教</span>
       </span>
       {(busy || unread) && <span className={styles.dot} aria-hidden="true" />}
       <span className={styles.hint} id={hint}>

@@ -16,70 +16,65 @@ async function openAssistant(page: Page) {
   return dialog;
 }
 
-for (const theme of ["light", "dark"]) {
-  for (const viewport of [
-    { width: 320, height: 640, docked: false },
-    { width: 390, height: 480, docked: false },
-    { width: 768, height: 1024, docked: false },
-    { width: 1440, height: 900, docked: false },
-    { width: 1440, height: 900, docked: true },
-  ]) {
-    const label = `${theme}-${viewport.width}${viewport.docked ? "-docked" : ""}`;
-    test(`composer has one focus frame and accessible controls at ${label}`, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.setViewportSize(viewport);
-      await page.addInitScript((preference) => {
-        localStorage.setItem("atelier-theme", preference);
-      }, theme);
-      const dialog = await openAssistant(page);
-      if (viewport.docked) await dialog.getByRole("button", { name: "并排学习", exact: true }).click();
-      const composer = dialog.getByRole("group", { name: "问题输入区", exact: true });
-      const prompt = composer.getByRole("textbox", { name: "向 AI 助教提问" });
-      const send = composer.getByRole("button", { name: "发送问题", exact: true });
-      await expect(send).toBeDisabled();
-      await prompt.fill("   ");
-      await expect(send).toBeDisabled();
-      await prompt.fill("为什么这段代码会报错？");
-      await prompt.focus();
-      await expect(send).toBeEnabled();
-      await expect(prompt).toHaveCSS("outline-style", "none");
-      await expect(prompt).toHaveCSS("box-shadow", "none");
-      await expect(prompt).toHaveCSS("border-top-width", "0px");
-      expect(await composer.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe("none");
+for (const viewport of [
+  { width: 320, height: 640, docked: false },
+  { width: 390, height: 480, docked: false },
+  { width: 768, height: 1024, docked: false },
+  { width: 1440, height: 900, docked: false },
+  { width: 1440, height: 900, docked: true },
+]) {
+  const label = `dark-${viewport.width}${viewport.docked ? "-docked" : ""}`;
+  test(`composer has one focus frame and accessible controls at ${label}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize(viewport);
+    const dialog = await openAssistant(page);
+    if (viewport.docked) await dialog.getByRole("button", { name: "并排学习", exact: true }).click();
+    const composer = dialog.getByRole("group", { name: "问题输入区", exact: true });
+    const prompt = composer.getByRole("textbox", { name: "向 AI 助教提问" });
+    const send = composer.getByRole("button", { name: "发送问题", exact: true });
+    await expect(send).toBeDisabled();
+    await prompt.fill("   ");
+    await expect(send).toBeDisabled();
+    await prompt.fill("为什么这段代码会报错？");
+    await prompt.focus();
+    await expect(send).toBeEnabled();
+    await expect(prompt).toHaveCSS("outline-style", "none");
+    await expect(prompt).toHaveCSS("box-shadow", "none");
+    await expect(prompt).toHaveCSS("border-top-width", "0px");
+    expect(await composer.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe("none");
 
-      const controls = [
-        composer.locator("summary").first(),
-        composer.getByRole("checkbox", { name: "发送时自动截图", exact: true }).locator(".."),
-        composer.getByRole("button", { name: "截图预览", exact: true }),
-        send,
-      ];
-      const bounds = (await composer.boundingBox())!;
-      for (const control of controls) {
-        await expect(control).toBeInViewport();
-        const box = (await control.boundingBox())!;
-        expect(box.x).toBeGreaterThanOrEqual(bounds.x);
-        expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
-        expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height);
-        if (viewport.width <= 600) expect(box.height).toBeGreaterThanOrEqual(44);
+    const controls = [
+      composer.locator("summary").first(),
+      composer.getByRole("checkbox", { name: "发送时自动截图", exact: true }).locator(".."),
+      composer.getByRole("button", { name: "截图预览", exact: true }),
+      send,
+    ];
+    const bounds = (await composer.boundingBox())!;
+    for (const control of controls) {
+      await expect(control).toBeInViewport();
+      const box = (await control.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+      if (viewport.width <= 600) expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    for (let index = 0; index < controls.length; index++) {
+      for (const other of controls.slice(index + 1)) {
+        const first = (await controls[index].boundingBox())!;
+        const second = (await other.boundingBox())!;
+        expect(first.x + first.width <= second.x || second.x + second.width <= first.x || first.y + first.height <= second.y || second.y + second.height <= first.y).toBe(true);
       }
-      for (let index = 0; index < controls.length; index++) {
-        for (const other of controls.slice(index + 1)) {
-          const first = (await controls[index].boundingBox())!;
-          const second = (await other.boundingBox())!;
-          expect(first.x + first.width <= second.x || second.x + second.width <= first.x || first.y + first.height <= second.y || second.y + second.height <= first.y).toBe(true);
-        }
-      }
-      expect(await composer.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await composer.screenshot({ path: `test-results/assistant-composer-${label}.png`, animations: "disabled" });
+    }
+    expect(await composer.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await composer.screenshot({ path: `test-results/assistant-composer-${label}.png`, animations: "disabled" });
 
-      await composer.getByText("随问题附带的上下文", { exact: true }).click();
-      await expect(composer.getByRole("checkbox", { name: "当前代码与标准输入", exact: true })).toBeVisible();
-      await expect(send).toBeInViewport();
-      await expect(composer.getByRole("button", { name: "截图预览", exact: true })).toBeInViewport();
-      expect(await composer.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    });
-  }
+    await composer.getByText("随问题附带的上下文", { exact: true }).click();
+    await expect(composer.getByRole("checkbox", { name: "当前代码与标准输入", exact: true })).toBeVisible();
+    await expect(send).toBeInViewport();
+    await expect(composer.getByRole("button", { name: "截图预览", exact: true })).toBeInViewport();
+    expect(await composer.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
 }
 
 test("line breaks and Chinese composition never send a question before Enter confirms it", async ({ page }) => {

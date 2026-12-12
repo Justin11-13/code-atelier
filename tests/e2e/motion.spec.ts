@@ -52,29 +52,26 @@ test.beforeEach(async ({ page }) => {
     : { answer: "## 动效测试\n\n```js\nconsole.log(1)\n```", provider: "codex" } }));
 });
 
-for (const theme of ["light", "dark"]) {
-  for (const width of [1440, 800, 390]) {
-    test(`${theme} ${width}px selection moves smoothly, retargets and stays aligned`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.addInitScript(theme => localStorage.setItem("atelier-theme", theme), theme);
-      await page.goto("/compare");
-      const group = page.getByRole("group", { name: "选择对照概念" });
-      await aligned(group);
-      const samples = await traceMotion(page, group, () => group.getByRole("button", { name: "集合", exact: true }).click());
-      expect(samples.some(sample => sample.properties.includes("transform"))).toBe(true);
-      expect(new Set(samples.map(sample => Math.round(sample.x))).size).toBeGreaterThan(2);
-      await aligned(group);
-      // Change direction before the previous movement can finish.
-      await group.getByRole("button", { name: "异步", exact: true }).click();
-      await group.getByRole("button", { name: "类型", exact: true }).click();
-      await page.mouse.move(0, 0);
-      await aligned(group);
-      await page.setViewportSize({ width: Math.max(320, width - 60), height: 720 });
-      await aligned(group);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await page.screenshot({ path: `test-results/motion-compare-${theme}-${width}.png` });
-    });
-  }
+for (const width of [1440, 800, 390]) {
+  test(`dark ${width}px selection moves smoothly, retargets and stays aligned`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/compare");
+    const group = page.getByRole("group", { name: "选择对照概念" });
+    await aligned(group);
+    const samples = await traceMotion(page, group, () => group.getByRole("button", { name: "集合", exact: true }).click());
+    expect(samples.some(sample => sample.properties.includes("transform"))).toBe(true);
+    expect(new Set(samples.map(sample => Math.round(sample.x))).size).toBeGreaterThan(2);
+    await aligned(group);
+    // Change direction before the previous movement can finish.
+    await group.getByRole("button", { name: "异步", exact: true }).click();
+    await group.getByRole("button", { name: "类型", exact: true }).click();
+    await page.mouse.move(0, 0);
+    await aligned(group);
+    await page.setViewportSize({ width: Math.max(320, width - 60), height: 720 });
+    await aligned(group);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/motion-compare-dark-${width}.png` });
+  });
 }
 
 test("home and course filters animate new items and preserve existing card nodes", async ({ page }) => {

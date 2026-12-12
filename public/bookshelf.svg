@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="544" viewBox="0 0 1080 544" fill="none" stroke="#3a352b" stroke-width="1.35" stroke-linejoin="round">
+  <defs>
+    <g id="folio">
+      <rect x="1" y="-198" width="38" height="198" rx="4"/>
+      <path d="M1-186h38M1-181h38M1-18h38M1-13h38M8-120h24v-47H8zM13-111h14M13-106h14"/>
+      <circle cx="20" cy="-37" r="6"/>
+    </g>
+    <g id="slim">
+      <rect x="1" y="-149" width="21" height="149" rx="2"/>
+      <path d="M1-136h21M1-23h21M1-17h21M8-110h7v-15H8zM11-77v34"/>
+    </g>
+    <g id="text">
+      <rect x="1" y="-175" width="29" height="175" rx="3"/>
+      <path d="M1-155h29M1-36h29M1-29h29M9-146h13v65H9zM10-13h11"/>
+    </g>
+    <g id="stack">
+      <path d="M4 0v-24h156q20 12 0 24ZM4-19h143M4-5h143M146-24v24M151-24v24"/>
+      <path d="M17-24q-19-13 0-26h160v26ZM37-50v26M43-50v26M45-45h132M45-30h132"/>
+      <path d="M26-50v-18h132q14 9 0 18ZM26-63h108M140-68v18"/>
+    </g>
+    <g id="row">
+      <use href="#folio"/><use href="#text" x="40"/><use href="#slim" x="72"/>
+      <use href="#text" x="95"/><use href="#text" transform="translate(126 0) scale(1 .94)"/>
+      <use href="#slim" transform="translate(184 -4) rotate(-11)"/>
+      <use href="#stack" x="222"/>
+      <use href="#folio" transform="translate(408 0) scale(.85 .82)"/>
+      <use href="#slim" x="443"/><use href="#slim" x="466"/><use href="#text" x="489"/>
+    </g>
+    <g id="pen">
+      <path d="M0-77h78L68 0H10ZM2-66h74M10-11h58M14-77l-14-83 9-2 15 85m8 0 6-111 5-14 5 14-5 111m10 0 24-91 9 3-23 88M37-188h12M2-149l9-2M75-155l9 3"/>
+    </g>
+  </defs>
+  <path d="M0 258h1080M0 265h1080M0 530h1080M0 537h1080"/>
+  <g transform="translate(7 258)">
+    <use href="#row"/><use href="#text" x="521"/><use href="#row" x="552"/>
+  </g>
+  <g transform="translate(0 530)">
+    <use href="#stack" x="1"/><use href="#pen" x="207"/>
+    <use href="#row" transform="translate(845 0) scale(-1 1)"/>
+    <use href="#slim" x="849"/><use href="#folio" x="873"/><use href="#text" x="915"/>
+    <use href="#slim" transform="translate(946 0) scale(1 1.2)"/>
+    <use href="#text" x="970"/><use href="#text" transform="translate(1001 0) scale(1 .9)"/>
+    <use href="#folio" x="1034"/>
+  </g>
+</svg>

@@ -39,27 +39,7 @@ export function App() {
       return false;
     }
   });
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    try {
-      const saved = localStorage.getItem("atelier-theme");
-      return saved === "light" || saved === "dark" ? saved : "dark";
-    } catch {
-      return "dark";
-    }
-  });
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    const timer = setTimeout(() => delete document.documentElement.dataset.themeChanging, 240);
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "dark" ? "#000000" : "#f7f9fc");
-    try {
-      localStorage.setItem("atelier-theme", theme);
-    } catch {
-      /* Store banner handles IndexedDB availability independently. */
-    }
-    return () => clearTimeout(timer);
-  }, [theme]);
+  const theme = "dark";
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
     if (previousPath.current !== location.pathname)
@@ -105,14 +85,9 @@ export function App() {
       >
         <FloatingHeader
           title={pageTitle}
-          theme={theme}
           workbench={workbench}
           focused={focused}
           onFocusChange={() => setFocusMode(!focusMode)}
-          onThemeChange={() => {
-            document.documentElement.dataset.themeChanging = "";
-            setTheme(theme === "light" ? "dark" : "light");
-          }}
         />
         {store.error && (
           <div className={styles.storageError} role="alert">

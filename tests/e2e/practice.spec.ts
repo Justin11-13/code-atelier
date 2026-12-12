@@ -177,34 +177,28 @@ test("advanced tutor receives theory, current reasoning and edited code directly
   expect(context.code).toBe('print("current bank draft")');
 });
 for (const width of [320, 768, 1440])
-  test(`bank and degree/intern workbench fit ${width}px in black and light themes`, async ({
+  test(`bank and degree/intern workbench fit ${width}px in dark mode`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/practice");
-    for (const theme of ["light", "dark"]) {
-      if (theme === "dark")
-        await page
-          .getByRole("button", { name: "切换深色主题", exact: true })
-          .click();
-      for (const path of [
-        "/practice?language=python",
-        "/practice/python-intern",
-        "/practice/sql-theory",
-      ]) {
-        await page.goto(path);
-        await expect(page.locator("main h1")).toBeVisible();
-        expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-        ).toBe(true);
-        await page.screenshot({
-          path: `test-results/practice-${width}-${theme}-${path.includes("intern") ? "intern" : path.includes("theory") ? "theory" : "bank"}.png`,
-          animations: "disabled",
-          fullPage: true,
-        });
-      }
+    for (const path of [
+      "/practice?language=python",
+      "/practice/python-intern",
+      "/practice/sql-theory",
+    ]) {
+      await page.goto(path);
+      await expect(page.locator("main h1")).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: `test-results/practice-${width}-dark-${path.includes("intern") ? "intern" : path.includes("theory") ? "theory" : "bank"}.png`,
+        animations: "disabled",
+        fullPage: true,
+      });
     }
   });

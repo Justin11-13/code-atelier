@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("ice-blue Monaco keeps edits through theme changes and runs real Python", async ({
+test("dark Monaco keeps edits through reload and runs real Python", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -9,23 +9,21 @@ test("ice-blue Monaco keeps edits through theme changes and runs real Python", a
   const background = page
     .locator(".monaco-editor .monaco-editor-background")
     .first();
-  await expect(background).toHaveCSS("background-color", "rgb(246, 250, 255)");
+  await expect(background).toHaveCSS("background-color", "rgb(20, 20, 20)");
   await expect(page.locator(".monaco-editor .margin")).toHaveCSS(
     "background-color",
-    "rgb(246, 250, 255)",
+    "rgb(20, 20, 20)",
   );
   const editor = page.getByRole("textbox", { name: "代码编辑器", exact: true });
   await editor.press("ControlOrMeta+a");
   await page.keyboard.insertText('print("Ice blue Python")');
-  await page.getByRole("button", { name: "切换深色主题" }).click();
   await expect(background).toHaveCSS("background-color", "rgb(20, 20, 20)");
   await page.getByRole("button", { name: "运行代码", exact: true }).click();
   await expect(page.getByTestId("run-output")).toContainText(
     "Ice blue Python",
     { timeout: 60000 },
   );
-  await page.getByRole("button", { name: "切换浅色主题" }).click();
-  await expect(background).toHaveCSS("background-color", "rgb(246, 250, 255)");
+  await expect(background).toHaveCSS("background-color", "rgb(20, 20, 20)");
   const reading = page.locator("#lesson-reading");
   const initialWidth = (await reading.boundingBox())!.width;
   await page
@@ -42,7 +40,7 @@ test("ice-blue Monaco keeps edits through theme changes and runs real Python", a
   await page.getByRole("button", { name: "纯文本模式", exact: true }).click();
   await expect(editor).toHaveValue('print("Ice blue Python")');
   await page.goto("/projects/python/python-guided");
-  await expect(background).toHaveCSS("background-color", "rgb(246, 250, 255)");
+  await expect(background).toHaveCSS("background-color", "rgb(20, 20, 20)");
   expect(errors).toEqual([]);
 });
 
@@ -118,52 +116,48 @@ test("mobile tabs preserve separate drafts, expose results and respect reduced m
 });
 
 for (const width of [1440, 768, 390]) {
-  test(`workbench light and dark layouts fit ${width}px`, async ({ page }) => {
+  test(`dark workbench layouts fit ${width}px`, async ({ page }) => {
     await page.setViewportSize({
       width,
       height: width === 768 ? 1024 : width === 390 ? 844 : 900,
     });
     await page.goto("/learn/python/1");
-    for (const theme of ["light", "dark"]) {
-      if (theme === "dark")
-        await page.getByRole("button", { name: "切换深色主题" }).click();
-      const readingTab = page.getByRole("tab", { name: "讲解", exact: true });
-      if (await readingTab.isVisible()) await readingTab.click();
-      await expect(
-        page.getByRole("heading", {
-          name: "第一行代码与标准输出",
-          level: 1,
-          exact: true,
-        }),
-      ).toBeVisible();
-      await page.screenshot({
-        path: `test-results/python-${theme}-reading-${width}.png`,
-        animations: "disabled",
-      });
-      const codeTab = page.getByRole("tab", { name: "代码", exact: true });
-      if (await codeTab.isVisible()) await codeTab.click();
-      await expect(page.locator(".editorMode")).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "运行代码", exact: true }),
-      ).toBeVisible();
-      const plain = page.locator("textarea.plainEditor");
-      if (width === 390)
-        await expect(plain).toHaveCSS(
-          "background-color",
-          theme === "light" ? "rgb(246, 250, 255)" : "rgb(20, 20, 20)",
-        );
-      await page.screenshot({
-        path: `test-results/python-${theme}-code-${width}.png`,
-        animations: "disabled",
-      });
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
-        ),
-      ).toBeLessThanOrEqual(1);
-      await expect(
-        page.getByRole("button", { name: "关闭导航", exact: true }),
-      ).not.toBeVisible();
-    }
+    const readingTab = page.getByRole("tab", { name: "讲解", exact: true });
+    if (await readingTab.isVisible()) await readingTab.click();
+    await expect(
+      page.getByRole("heading", {
+        name: "第一行代码与标准输出",
+        level: 1,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: `test-results/python-dark-reading-${width}.png`,
+      animations: "disabled",
+    });
+    const codeTab = page.getByRole("tab", { name: "代码", exact: true });
+    if (await codeTab.isVisible()) await codeTab.click();
+    await expect(page.locator(".editorMode")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "运行代码", exact: true }),
+    ).toBeVisible();
+    const plain = page.locator("textarea.plainEditor");
+    if (width === 390)
+      await expect(plain).toHaveCSS(
+        "background-color",
+        "rgb(20, 20, 20)",
+      );
+    await page.screenshot({
+      path: `test-results/python-dark-code-${width}.png`,
+      animations: "disabled",
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+    await expect(
+      page.getByRole("button", { name: "关闭导航", exact: true }),
+    ).not.toBeVisible();
   });
 }

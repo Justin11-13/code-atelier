@@ -1,16 +1,16 @@
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  Box, Braces, Code2, Compass,
-  FolderHeart, GraduationCap, Home, Maximize2, Minimize2, Moon,
-  Settings2, Sun,
+  Box, Braces, BookOpenText, LibraryBig,
+  FolderHeart, GraduationCap, Home, Maximize2, Minimize2,
+  Settings2,
 } from "lucide-react";
 import { RefreshButton } from "./RefreshButton";
 import styles from "../styles/FloatingChrome.module.css";
 
 export const workspaceLinks = [
   { path: "/", label: "学习概览", short: "概览", icon: Home },
-  { path: "/courses", label: "探索课程", short: "课程", icon: Compass },
+  { path: "/courses", label: "探索课程", short: "课程", icon: LibraryBig },
   { path: "/practice", label: "题库与理论", short: "题库", icon: GraduationCap },
   { path: "/lab/graphics", label: "实时 3D 实验室", short: "实验室", icon: Box },
   { path: "/compare", label: "跨语言对照", short: "对照", icon: Braces },
@@ -23,10 +23,8 @@ function activeDestination(pathname: string) {
   return workspaceLinks.find(({ path }) => path === pathname || (path !== "/" && pathname.startsWith(`${path}/`)))?.path;
 }
 
-export function FloatingHeader({ title, theme, onThemeChange, workbench, focused, onFocusChange }: {
+export function FloatingHeader({ title, workbench, focused, onFocusChange }: {
   title: string;
-  theme: "light" | "dark";
-  onThemeChange: () => void;
   workbench: boolean;
   focused: boolean;
   onFocusChange: () => void;
@@ -35,10 +33,10 @@ export function FloatingHeader({ title, theme, onThemeChange, workbench, focused
   return (
     <header className={styles.header} data-floating-header data-compact={focused}>
       <Link className={styles.brand} to="/" aria-label="Code Atelier · 学习概览">
-        <span className={styles.brandMark}><Code2 size={20} /></span>
-        <span>Code Atelier<small>把理解写进代码里</small></span>
+        <span className={styles.brandMark}><BookOpenText size={21} /></span>
+        <span>Code Atelier</span>
       </Link>
-      <div className={styles.context} aria-label="当前位置"><span />{title}</div>
+      <div className={styles.context} aria-label="当前位置">{title}</div>
       <div className={styles.actions}>
         {workbench && <button type="button" className={styles.control} aria-label="专注模式" aria-pressed={focused}
           title={focused ? "退出专注模式" : "专注模式，精简导航"} onClick={onFocusChange}>
@@ -46,10 +44,6 @@ export function FloatingHeader({ title, theme, onThemeChange, workbench, focused
         </button>}
         <span className={styles.local}><span />本机保存</span>
         <RefreshButton key={location.pathname + location.search} />
-        <button type="button" className={styles.control} aria-label={theme === "light" ? "切换深色主题" : "切换浅色主题"}
-          title={theme === "light" ? "切换深色主题" : "切换浅色主题"} onClick={onThemeChange}>
-          {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
-        </button>
       </div>
     </header>
   );

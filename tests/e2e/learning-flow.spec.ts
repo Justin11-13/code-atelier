@@ -169,27 +169,23 @@ for (const width of [1440, 768, 390, 320]) {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/tracks/python");
-    for (const theme of ["light", "dark"]) {
-      if (theme === "dark")
-        await page.getByRole("button", { name: "切换深色主题" }).click();
-      await expect(
-        page.getByRole("heading", { name: "Python", exact: true }),
-      ).toBeVisible();
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth - innerWidth,
-        ),
-      ).toBeLessThanOrEqual(1);
-      const projects = page.locator('#path-projects a[href^="/projects/"]');
-      const heights = await projects.evaluateAll((items) =>
-        items.map((el) => el.getBoundingClientRect().height),
-      );
-      expect(Math.abs(heights[0] - heights[1])).toBeLessThanOrEqual(1);
-      await page.screenshot({
-        path: `test-results/learning-map-${theme}-${width}.png`,
-        animations: "disabled",
-      });
-    }
+    await expect(
+      page.getByRole("heading", { name: "Python", exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+    const projects = page.locator('#path-projects a[href^="/projects/"]');
+    const heights = await projects.evaluateAll((items) =>
+      items.map((el) => el.getBoundingClientRect().height),
+    );
+    expect(Math.abs(heights[0] - heights[1])).toBeLessThanOrEqual(1);
+    await page.screenshot({
+      path: `test-results/learning-map-dark-${width}.png`,
+      animations: "disabled",
+    });
     await page.goto("/learn/python/1");
     const focus = page.getByRole("button", { name: "专注模式", exact: true });
     await focus.click();

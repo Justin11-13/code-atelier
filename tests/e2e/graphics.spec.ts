@@ -160,22 +160,16 @@ test("Three.js lessons expose the same live preview and cancelling a pending edi
   await expect(preview).toHaveAttribute("data-phase", "running");
 });
 for (const width of [320, 768, 1440])
-  test(`graphics lab fits ${width}px in both themes`, async ({ page }) => {
+  test(`graphics lab fits ${width}px in dark mode`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/lab/graphics");
     await expect(page.locator(".editorMode")).toBeVisible();
-    for (const theme of ["light", "dark"]) {
-      if (theme === "dark")
-        await page
-          .getByRole("button", { name: "切换深色主题", exact: true })
-          .click();
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true);
-      await expect(
-        page.getByRole("switch", { name: "实时预览", exact: true }),
-      ).toBeVisible();
-    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await expect(
+      page.getByRole("switch", { name: "实时预览", exact: true }),
+    ).toBeVisible();
   });

@@ -18,11 +18,10 @@ test("home, search, route and theme are connected", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "今天，学点新东西。" }),
+    page.getByRole("heading", { name: "我的学习" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "全部路线 12", exact: true }).click();
   await expect(page.locator('a[href^="/tracks/"]')).toHaveCount(12);
-  await page.getByRole("button", { name: "切换深色主题" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -199,7 +198,7 @@ test("motion, keyboard navigation and reduced-motion preference", async ({
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "今天，学点新东西。" }),
+    page.getByRole("heading", { name: "我的学习" }),
   ).toBeVisible();
   const card = page.locator('a[href="/tracks/python"]').first();
   await card.hover();
@@ -212,7 +211,7 @@ test("motion, keyboard navigation and reduced-motion preference", async ({
   expect(await card.evaluate((el) => getComputedStyle(el).animationName)).toBe(
     "none",
   );
-  await page.getByRole("link", { name: "开始我的学习", exact: true }).focus();
+  await page.getByRole("link", { name: "开始第一课", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/learn/python/1");
   await page.setViewportSize({ width: 390, height: 844 });

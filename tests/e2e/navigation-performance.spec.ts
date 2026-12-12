@@ -6,7 +6,7 @@ test("internal navigation keeps the document and content frame without replaying
     if (request.resourceType() === "document" && request.frame() === page.mainFrame()) documents.push(request.url());
   });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "今天，学点新东西。" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "我的学习" })).toBeVisible();
   const frame = await page.locator("main > div").elementHandle();
   const navigation = await page.getByRole("navigation", { name: "主要导航" }).elementHandle();
   for (const href of ["/courses", "/compare", "/practice", "/library", "/settings"]) {

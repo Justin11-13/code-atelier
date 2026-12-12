@@ -230,35 +230,31 @@ test("small-screen touch targets and essential text contrast remain readable", a
     "font-size",
     "16px",
   );
-  for (const theme of ["light", "dark"]) {
-    if (theme === "dark")
-      await page.getByRole("button", { name: "切换深色主题" }).click();
-    const contrast = await page.evaluate(() => {
-      const style = getComputedStyle(document.documentElement);
-      const luminance = (hex: string) => {
-        const digits = hex.trim().slice(1);
-        const full =
-          digits.length === 3
-            ? digits
-                .split("")
-                .map((digit) => digit.repeat(2))
-                .join("")
-            : digits;
-        const rgb = full.match(/../g)!.map((channel) => {
-          const n = parseInt(channel, 16) / 255;
-          return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
-        });
-        return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
-      };
-      const foreground = luminance(style.getPropertyValue("--muted"));
-      return ["--surface", "--bg", "--ice"].map((key) => {
-        const background = luminance(style.getPropertyValue(key));
-        return (
-          (Math.max(foreground, background) + 0.05) /
-          (Math.min(foreground, background) + 0.05)
-        );
+  const contrast = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    const luminance = (hex: string) => {
+      const digits = hex.trim().slice(1);
+      const full =
+        digits.length === 3
+          ? digits
+              .split("")
+              .map((digit) => digit.repeat(2))
+              .join("")
+          : digits;
+      const rgb = full.match(/../g)!.map((channel) => {
+        const n = parseInt(channel, 16) / 255;
+        return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
       });
+      return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+    };
+    const foreground = luminance(style.getPropertyValue("--muted"));
+    return ["--surface", "--bg", "--ice"].map((key) => {
+      const background = luminance(style.getPropertyValue(key));
+      return (
+        (Math.max(foreground, background) + 0.05) /
+        (Math.min(foreground, background) + 0.05)
+      );
     });
-    for (const ratio of contrast) expect(ratio).toBeGreaterThanOrEqual(4.5);
-  }
+  });
+  for (const ratio of contrast) expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
