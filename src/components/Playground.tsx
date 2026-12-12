@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import {
   lazy,
   Suspense,
@@ -61,6 +62,7 @@ export function Playground({
   ref?: Ref<PlaygroundHandle>;
   onAsk?: () => void;
 }) {
+  const { read, tr } = useLanguage();
   const store = useStore();
   const record = store.data.lessons[lesson.id];
   const [exercise, setExercise] = useState(record?.mode === "exercise");
@@ -273,7 +275,7 @@ export function Playground({
     <section
       ref={host}
       className={styles.playground}
-      aria-label="代码工作区"
+      aria-label={tr("代码工作区")}
       data-view={view}
       data-console={lesson.runtime === "python" || lesson.runtime === "javascript"}
       data-running={running}
@@ -299,7 +301,7 @@ export function Playground({
               <FileCode2 size={18} />
             </span>
             <span>
-              <strong>代码实验室</strong>
+              <strong>{tr("代码实验室")}</strong>
               <small>
                 {exercise ? "practice" : "lesson"}.{track.extension}
               </small>
@@ -308,7 +310,7 @@ export function Playground({
           <span
             className={styles.saved}
             data-save-state={store.saveStatus}
-            title="草稿自动保存；保存成功后才会显示已保存"
+            title={tr("草稿自动保存；保存成功后才会显示已保存")}
           >
             {store.saveStatus === "error" ? (
               <AlertCircle size={12} />
@@ -318,32 +320,32 @@ export function Playground({
               <LoaderCircle size={12} className={styles.spinner} />
             )}
             {store.saveStatus === "error"
-              ? "暂未保存"
+              ? tr("暂未保存")
               : store.saveStatus === "saved"
-                ? "已保存到本机"
-                : "保存中…"}
+                ? tr("已保存到本机")
+                : tr("保存中…")}
           </span>
         </div>
       <MotionGroup activeKey={exercise}
           className={styles.editorTabs}
           role="group"
-          aria-label="代码模式"
+          aria-label={tr("代码模式")}
           data-exercise={exercise}
         >
           <button aria-pressed={!exercise} onClick={() => switchMode(false)}>
-            示例
+            {tr("示例")}
           </button>
           <button aria-pressed={exercise} onClick={() => switchMode(true)}>
-            动手练习
+            {tr("动手练习")}
           </button>
       </MotionGroup>
         {exercise && (
-          <p className={styles.exercisePrompt}>{lesson.exercise.prompt}</p>
+          <p className={styles.exercisePrompt}>{read(lesson.exercise.prompt)}</p>
         )}
         <Suspense
           fallback={
             <textarea
-              aria-label="代码编辑器"
+              aria-label={tr("代码编辑器")}
               className="plainEditor"
               value={code}
               onChange={(e) => saveDraft(e.target.value)}
@@ -356,7 +358,7 @@ export function Playground({
             value={code}
             language={track.editor}
             theme={theme}
-            label="代码编辑器"
+            label={tr("代码编辑器")}
             onChange={(value) => {
               setRestoreBackup(null);
               saveDraft(value);
@@ -367,8 +369,8 @@ export function Playground({
       <div className={styles.editorActions}>
         <button
           className="iconButton"
-          aria-label={exercise ? "恢复练习起始代码" : "恢复示例"}
-          title={exercise ? "恢复练习起始代码，可撤销" : "恢复示例，可撤销"}
+          aria-label={exercise ? tr("恢复练习起始代码") : tr("恢复示例")}
+          title={exercise ? tr("恢复练习起始代码，可撤销") : tr("恢复示例，可撤销")}
           onClick={() => {
             const starter = exercise ? lesson.exercise.starter : lesson.code;
             if (code !== starter) {
@@ -387,7 +389,7 @@ export function Playground({
         </button>
         <button
           className="iconButton"
-          aria-label="复制代码"
+          aria-label={tr("复制代码")}
           onClick={() =>
             navigator.clipboard
               .writeText(code)
@@ -399,7 +401,7 @@ export function Playground({
         </button>
         <button
           className="iconButton"
-          aria-label="下载代码"
+          aria-label={tr("下载代码")}
           onClick={() => download(`${lesson.id}.${track.extension}`, code)}
         >
           <Download size={16} />
@@ -413,13 +415,13 @@ export function Playground({
               onClick={stop}
             >
               <Square size={13} />
-              停止
+              {tr("停止")}
             </button>
             <button
               className="button small"
               onClick={run}
               disabled={running && lesson.runtime !== "three"}
-              title="运行代码（Ctrl+Enter / ⌘+Enter）"
+              title={tr("运行代码（Ctrl+Enter / ⌘+Enter）")}
               aria-keyshortcuts="Control+Enter Meta+Enter"
             >
               {running ? (
@@ -427,18 +429,18 @@ export function Playground({
               ) : (
                 <Play size={14} fill="currentColor" />
               )}
-              <span>{exercise ? "运行并检查" : "运行代码"}</span>
+              <span>{exercise ? tr("运行并检查") : tr("运行代码")}</span>
               <kbd className={styles.runShortcut} aria-hidden="true">
                 ⌘ / Ctrl <CornerDownLeft size={10} />
               </kbd>
             </button>
           </>
         )}
-        {local && <span className={styles.localLabel}>本地运行 · 自评</span>}
+        {local && <span className={styles.localLabel}>{tr("本地运行 · 自评")}</span>}
       </div>
       {restoreBackup !== null && (
         <div className={styles.undoRestore} role="status">
-          <span>已恢复起始代码，继续编辑前可撤销。</span>
+          <span>{tr("已恢复起始代码，继续编辑前可撤销。")}</span>
           <button
             onClick={() => {
               stop();
@@ -450,7 +452,7 @@ export function Playground({
             }}
           >
             <Undo2 size={13} />
-            撤销恢复
+            {tr("撤销恢复")}
           </button>
         </div>
       )}
@@ -462,42 +464,42 @@ export function Playground({
         >
           <summary>
             <span>
-              标准输入 <small>STDIN</small>
+              {tr("标准输入")} <small>STDIN</small>
             </span>
             <span>
               {stdin.trim()
-                ? `${stdin.trimEnd().split("\n").length} 行输入`
-                : "可选"}
+                ? tr("{0} 行输入", stdin.trimEnd().split("\n").length)
+                : tr("可选")}
               <ChevronDown size={13} />
             </span>
           </summary>
           <div>
             <textarea
-              aria-label="标准输入"
+              aria-label={tr("标准输入")}
               value={stdin}
               onChange={(e) => setStdin(e.target.value)}
-              placeholder="按行输入数据；没有输入时留空"
+              placeholder={tr("按行输入数据；没有输入时留空")}
               rows={2}
             />
-            <p>按行预先填写，代码中的 input() / readline() 会依次读取。</p>
+            <p>{tr("按行预先填写，代码中的 input() / readline() 会依次读取。")}</p>
           </div>
         </details>
       )}
       <div className={styles.outputHeader}>
         <span>
           <Terminal size={14} />
-          终端 <small>OUTPUT</small>
+          {tr("终端")} <small>OUTPUT</small>
         </span>
         <div className={styles.outputTools}>
           {onAsk && (
             <button className="button secondary small" onClick={onAsk}>
-              问 AI 看代码
+              {tr("问 AI 看代码")}
             </button>
           )}
           <button
             className="iconButton"
-            aria-label="复制输出"
-            title="复制输出"
+            aria-label={tr("复制输出")}
+            title={tr("复制输出")}
             disabled={!output && !result?.stderr}
             onClick={() =>
               navigator.clipboard
@@ -525,21 +527,21 @@ export function Playground({
         className={styles.output}
         data-testid="run-output"
         role="log"
-        aria-label="运行结果"
+        aria-label={tr("运行结果")}
         aria-live="polite"
         aria-busy={initializing}
       >
         {stale && (
           <p className={styles.staleOutput}>
-            代码或输入已修改。下方保留上次运行结果，重新运行后会更新。
+            {tr("代码或输入已修改。下方保留上次运行结果，重新运行后会更新。")}
           </p>
         )}
         {initializing && (
           <p className={styles.initializing}>
             <LoaderCircle size={14} className={styles.spinner} />
-            正在初始化本地运行环境
+            {tr("正在初始化本地运行环境")}
             {lesson.runtime === "python"
-              ? "（首次加载 Python 需要一些时间）"
+              ? tr("（首次加载 Python 需要一些时间）")
               : ""}
             …
           </p>
@@ -553,11 +555,11 @@ export function Playground({
             </span>
             <p>
               <strong>
-                {local ? "在本地，验证你的想法" : "准备好，运行你的想法"}
+                {local ? tr("在本地，验证你的想法") : tr("准备好，运行你的想法")}
               </strong>
               {local
-                ? "参考本地运行步骤执行，再核对下方预期结果。"
-                : "修改一行代码，看看会发生什么。"}
+                ? tr("参考本地运行步骤执行，再核对下方预期结果。")
+                : tr("修改一行代码，看看会发生什么。")}
             </p>
           </div>
         )}
@@ -575,8 +577,8 @@ export function Playground({
               <AlertCircle size={16} />
             )}{" "}
             {matchesOutput(result.stdout, expected)
-              ? "测试通过 · 已记录为自动通过"
-              : "结果不匹配 · 请核对题目和预期输出"}
+              ? tr("测试通过 · 已记录为自动通过")
+              : tr("结果不匹配 · 请核对题目和预期输出")}
           </p>
         )}
         {judged && !matchesOutput(result.stdout, expected) && (
@@ -592,11 +594,11 @@ export function Playground({
             }
           >
             <span>
-              {lesson.number < 24 ? "继续下一课" : "查看路线与项目"}
+              {lesson.number < 24 ? tr("继续下一课") : tr("查看路线与项目")}
               <small>
                 {lesson.number < 24
-                  ? `第 ${lesson.number + 1} 课 · ${track.name}`
-                  : "把学到的知识连接起来"}
+                  ? tr("第 {0} 课 · {1}", lesson.number + 1, track.name)
+                  : tr("把学到的知识连接起来")}
               </small>
             </span>
             <ArrowRight size={17} />
@@ -604,7 +606,7 @@ export function Playground({
         )}
         {notice && (
           <p className={styles.notice} role="status">
-            {notice}
+            {tr(notice)}
           </p>
         )}
       </div>
@@ -626,19 +628,19 @@ export function Playground({
         <div className={styles.iframeHost} ref={iframeHost} />
       )}
       <details className={styles.expected}>
-        <summary>查看预期输出</summary>
-        <pre>{expected || "依据场景验收要求观察画面。"}</pre>
+        <summary>{tr("查看预期输出")}</summary>
+        <pre>{expected || tr("依据场景验收要求观察画面。")}</pre>
       </details>
       {local && (
         <div className={styles.localSetup}>
-          <strong>本地运行步骤</strong>
-          <p>{track.setup}</p>
+          <strong>{tr("本地运行步骤")}</strong>
+          <p>{read(track.setup)}</p>
           <button
             className="button secondary small"
             onClick={() => store.lesson(lesson.id, { completion: "self" })}
           >
             <CheckCircle2 size={15} />
-            我已运行并核对结果
+            {tr("我已运行并核对结果")}
           </button>
         </div>
       )}

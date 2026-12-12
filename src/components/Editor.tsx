@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import type * as monaco from "monaco-editor";
 import styles from "../styles/Editor.module.css";
@@ -10,6 +11,7 @@ export default function Editor({
   theme,
   label,
   focusRequest = 0,
+  heading,
   compact = false,
 }: {
   value: string;
@@ -18,8 +20,10 @@ export default function Editor({
   theme: string;
   label: string;
   focusRequest?: number;
+  heading?: string;
   compact?: boolean;
 }) {
+  const { tr } = useLanguage();
   const [small, setSmall] = useState(
     () => matchMedia("(max-width: 600px)").matches,
   );
@@ -44,16 +48,17 @@ export default function Editor({
     return () => query.removeEventListener("change", update);
   }, []);
   return (
-    <div className={`${styles.editorSurface} ${compact ? styles.compact : ""}`} ref={surface}
+    <div className={`${styles.editorSurface} ${compact ? styles.compact : ""}`} ref={surface} data-code-editor
       style={compact ? { "--code-content-height": `${Math.min(240, (value.split("\n").length + 1) * 26 + 24)}px` } as CSSProperties : undefined}>
       <div className="editorMode">
         <span>
+          {heading && <strong className={styles.editorTitle}>{heading}</strong>}
           <span className={styles.editorDot} />
-          {small || plain ? "轻量编辑器" : "Monaco Editor"}
+          {small || plain ? tr("轻量编辑器") : "Monaco Editor"}
         </span>
         {!small && (
           <button className="textButton" onClick={() => setPlain(!plain)}>
-            {plain ? "语法编辑器" : "纯文本模式"}
+            {plain ? tr("语法编辑器") : tr("纯文本模式")}
           </button>
         )}
       </div>
@@ -69,7 +74,7 @@ export default function Editor({
           onChange={(e) => onChange(e.target.value)}
         />
       ) : (
-        <Suspense fallback={<div className={styles.loading}>正在准备代码空间…</div>}>
+        <Suspense fallback={<div className={styles.loading}>{tr("正在准备代码空间…")}</div>}>
           <MonacoSurface
             onMount={(editor) => {
               monacoInput.current = editor;
@@ -89,7 +94,7 @@ export default function Editor({
       )}
       <div className={styles.editorFoot}>
         <span>{language} · UTF-8</span>
-        <span>{value.split("\n").length} 行</span>
+        <span>{value.split("\n").length} {tr("行")}</span>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import {
   useCallback,
   useEffect,
@@ -90,6 +91,7 @@ export function LessonAssistant({
   onDockChange?: (docked: boolean) => void;
   contextLabel?: string;
 }) {
+  const { read, tr } = useLanguage();
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState(false);
   const [connection, setConnection] = useState<Connection | null>(null);
@@ -242,7 +244,7 @@ export function LessonAssistant({
   useImperativeHandle(ref, () => ({
     ask(value) {
       setQuestion(value);
-      setPrompt("请帮我理解这个问题，先给我提示。");
+      setPrompt(tr("请帮我理解这个问题，先给我提示。"));
       setOpen(true);
       setUnread(false);
       setSettings(false);
@@ -285,12 +287,12 @@ export function LessonAssistant({
     return {
       lesson:
         contextLabel ??
-        (lesson && track ? `${track.name} · 第 ${lesson.number} 课 · ${lesson.title}` : document.title),
+        (lesson && track ? tr("{0} · 第 {1} 课 · {2}", track.name, lesson.number, read(lesson.title)) : document.title),
       explanation: lesson ? [
         ...lesson.explanation,
         ...(lesson.guide ? [lesson.guide.overview, ...(lesson.guide.terms ?? []).map(item => `${item.term}：${item.explanation}`), ...lesson.guide.walkthrough.map(step => `第${step.from}–${step.to}行：${step.explanation}`), ...lesson.guide.theory] : []),
       ].join("\n").slice(0, 6000) : "结合当前页面帮助学习者理解编程内容。",
-      exercise: lesson?.exercise.prompt.slice(0, 3000) ?? "解释当前页面内容并提供可执行的学习建议。",
+      exercise: lesson ? read(lesson.exercise.prompt).slice(0, 3000) : tr("解释当前页面内容并提供可执行的学习建议。"),
       ...((includePage || fullPreview) ? readPageContext() : {}),
       ...(question ? { question: question.slice(0, 6000) } : {}),
       ...((includeCode || fullPreview) && snapshot
@@ -430,7 +432,7 @@ export function LessonAssistant({
               <button
                 className={styles.backdrop}
                 tabIndex={-1}
-                aria-label="关闭 AI 助教"
+                aria-label={tr("关闭 AI 助教")}
                 onClick={close}
               />
             )}
@@ -452,22 +454,22 @@ export function LessonAssistant({
                 if (floatMode && event.target === event.currentTarget && event.key.startsWith("Arrow"))
                   moveFloatingWindow(() => floatingHandlers.onKeyDown(event));
                 else floatingHandlers.onKeyDown(event);
-              }} tabIndex={floatMode ? 0 : undefined} role={floatMode ? "group" : undefined} aria-label={floatMode ? "拖动助教窗口，方向键移动" : undefined}>
+              }} tabIndex={floatMode ? 0 : undefined} role={floatMode ? "group" : undefined} aria-label={floatMode ? tr("拖动助教窗口，方向键移动") : undefined}>
                 <span className={styles.emblem}>
                   <Sparkles size={22} />
                 </span>
                 <div>
-                  <h2 id="assistant-title">{lesson ? "课内 AI 助教" : "页面 AI 助教"}</h2>
+                  <h2 id="assistant-title">{lesson ? tr("课内 AI 助教") : tr("页面 AI 助教")}</h2>
                   <p>
                     {connection?.configured
-                      ? `${connection.provider === "codex" ? "Codex CLI" : "Claude Code CLI"} · ${connection.model || "默认模型"}`
-                      : "把问题留在学习现场"}
+                      ? tr("{0} · {1}", connection.provider === "codex" ? "Codex CLI" : "Claude Code CLI", connection.model || tr("默认模型"))
+                      : tr("把问题留在学习现场")}
                   </p>
                 </div>
-                {floatMode && <button className="iconButton" aria-label="重置助教窗口位置" title="拖动标题栏移动；方向键微调；点击回到右侧" onClick={() => moveFloatingWindow(resetFloatingWindow)}><Move size={16} /></button>}
+                {floatMode && <button className="iconButton" aria-label={tr("重置助教窗口位置")} title={tr("拖动标题栏移动；方向键微调；点击回到右侧")} onClick={() => moveFloatingWindow(resetFloatingWindow)}><Move size={16} /></button>}
                 <button
                   className="iconButton"
-                  aria-label="模型连接设置"
+                  aria-label={tr("模型连接设置")}
                   disabled={busy}
                   onClick={() => {
                     setSettings(!settings);
@@ -480,8 +482,8 @@ export function LessonAssistant({
                   <button
                     className={styles.dockToggle}
                     data-dock-toggle
-                    aria-label={dockMode ? "切换浮层模式" : "并排学习"}
-                    title={dockMode ? "切回浮层" : "边看代码，边问助教"}
+                    aria-label={dockMode ? tr("切换浮层模式") : tr("并排学习")}
+                    title={dockMode ? tr("切回浮层") : tr("边看代码，边问助教")}
                     aria-pressed={dockMode}
                     onClick={() => {
                       const before = dialog.current?.getBoundingClientRect();
@@ -513,22 +515,22 @@ export function LessonAssistant({
                     ) : (
                       <PanelRightOpen size={17} />
                     )}
-                    <span>{dockMode ? "浮层" : "并排"}</span>
+                    <span>{dockMode ? tr("浮层") : tr("并排")}</span>
                   </button>
                 )}
                 <button
                   data-dialog-close
                   className="iconButton"
-                  aria-label="关闭助教"
+                  aria-label={tr("关闭助教")}
                   onClick={close}
                 >
                   <X size={20} />
                 </button>
               </header>
               <div className={styles.lessonLabel}>
-                {track?.name ?? "当前页面"}
+                {track?.name ?? tr("当前页面")}
                 <span>
-                  {contextLabel ?? (lesson ? `第 ${lesson.number} 课 · ${lesson.title}` : document.title)}
+                  {contextLabel ?? (lesson ? tr("第 {0} 课 · {1}", lesson.number, read(lesson.title)) : document.title)}
                 </span>
               </div>
               <MotionContent activeKey={settings} className={styles.scrollArea}>
@@ -559,14 +561,14 @@ export function LessonAssistant({
                             setConnection(value);
                             setSettings(false);
                             setStatus(
-                              "CLI 已选择；发送问题时才会调用，使用它已有的登录。",
+                              tr("CLI 已选择；发送问题时才会调用，使用它已有的登录。"),
                             );
                           })
                           .catch((cause: unknown) =>
                             setError(
                               cause instanceof Error
                                 ? cause.message
-                                : "保存失败。",
+                                : tr("保存失败。"),
                             ),
                           )
                           .finally(() => setSaving(false));
@@ -578,15 +580,14 @@ export function LessonAssistant({
                         onClick={() => setSettings(false)}
                       >
                         <ChevronLeft size={15} />
-                        返回提问
+                        {tr("返回提问")}
                       </button>
-                      <h3>使用本机 CLI</h3>
+                      <h3>{tr("使用本机 CLI")}</h3>
                       <p>
-                        沿用 Codex 或 Claude Code 已有的登录。无需在网页填写 API
-                        key，选择后即可在课程里提问。
+                        {tr("沿用 Codex 或 Claude Code 已有的登录。无需在网页填写 API key，选择后即可在课程里提问。")}
                       </p>
                       <label>
-                        助教 CLI
+                        {tr("助教 CLI")}
                         <select
                           value={provider}
                           onChange={(event) => {
@@ -607,30 +608,30 @@ export function LessonAssistant({
                               {item.id === "codex" ? "Codex" : "Claude Code"}
                             </span>
                             <strong>
-                              {item.installed ? item.version : "未检测到安装"}
+                              {item.installed ? item.version : tr("未检测到安装")}
                             </strong>
                           </p>
                         ))}
                       </div>
                       <label>
-                        模型
+                        {tr("模型")}
                         <select
                           value={model}
                           onChange={(event) => setModel(event.target.value)}
                           aria-describedby="assistant-model-source"
                         >
-                          <option value="">CLI 默认模型</option>
-                          {models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                          {model && !models.some((item) => item.id === model) && <option value={model}>当前配置 · {model}</option>}
+                          <option value="">{tr("CLI 默认模型")}</option>
+                          {models.map((item) => <option key={item.id} value={item.id}>{tr(item.label)}</option>)}
+                          {model && !models.some((item) => item.id === model) && <option value={model}>{tr("当前配置 ·")} {model}</option>}
                         </select>
                       </label>
-                      <small id="assistant-model-source">{modelCatalog?.modelSource === "local-cache" ? "型号来自本机 Codex 缓存。" : modelCatalog?.modelSource === "cli-aliases" ? "使用 Claude CLI 模型别名。" : "未读取到模型列表，可使用 CLI 默认模型。"}实际可用性以当前 CLI 账号为准。</small>
+                      <small id="assistant-model-source">{modelCatalog?.modelSource === "local-cache" ? tr("型号来自本机 Codex 缓存。") : modelCatalog?.modelSource === "cli-aliases" ? tr("使用 Claude CLI 模型别名。") : tr("未读取到模型列表，可使用 CLI 默认模型。")}{tr("实际可用性以当前 CLI 账号为准。")}</small>
                       <small>
-                        首次使用请先在终端登录：
+                        {tr("首次使用请先在终端登录：")}
                         {provider === "codex"
                           ? "codex login"
                           : "claude auth login"}
-                        。安装检测不代表登录和额度可用，发送时会显示具体错误。助教请求在独立工作目录中运行，不修改你的课程或项目。
+                        {tr("。安装检测不代表登录和额度可用，发送时会显示具体错误。助教请求在独立工作目录中运行，不修改你的课程或项目。")}
                       </small>
                       <BackendRecovery reconnect={reconnect} disabled={busy} />
                       <button className="button" disabled={saving}>
@@ -639,7 +640,7 @@ export function LessonAssistant({
                         ) : (
                           <Check size={16} />
                         )}
-                        {saving ? "保存中…" : "保存连接设置"}
+                        {saving ? tr("保存中…") : tr("保存连接设置")}
                       </button>
                     </form>
                   ) : (
@@ -649,9 +650,9 @@ export function LessonAssistant({
                           <span>
                             <Sparkles size={26} />
                           </span>
-                          <h3>卡住了？一起拆开看看。</h3>
+                          <h3>{tr("卡住了？一起拆开看看。")}</h3>
                           <p>
-                            你不必重新描述整个页面。课程、题目和你选择的代码上下文，会随问题一起发给助教。
+                            {tr("你不必重新描述整个页面。课程、题目和你选择的代码上下文，会随问题一起发给助教。")}
                           </p>
                           <div className={styles.suggestions}>
                             {[
@@ -662,11 +663,11 @@ export function LessonAssistant({
                               <button
                                 key={text}
                                 onClick={() => {
-                                  setPrompt(text);
+                                  setPrompt(tr(text));
                                   input.current?.focus();
                                 }}
                               >
-                                {text}
+                                {tr(text)}
                                 <ArrowUp size={14} />
                               </button>
                             ))}
@@ -677,12 +678,11 @@ export function LessonAssistant({
                         <div className={styles.connectCard}>
                           <strong>
                             {connection
-                              ? "尚未检测到所选 CLI"
-                              : "正在检测本机 CLI…"}
+                              ? tr("尚未检测到所选 CLI")
+                              : tr("正在检测本机 CLI…")}
                           </strong>
                           <p>
-                            通过本机 Node 服务连接 Codex / Claude
-                            Code，使用各自已登录的账号。
+                            {tr("通过本机 Node 服务连接 Codex / Claude Code，使用各自已登录的账号。")}
                           </p>
                           <button
                             className="button secondary small"
@@ -691,12 +691,12 @@ export function LessonAssistant({
                               setError("");
                             }}
                           >
-                            选择助教 CLI
+                            {tr("选择助教 CLI")}
                             <Settings2 size={14} />
                           </button>
                         </div>
                       )}
-                      <div className={styles.messages} aria-label="助教对话">
+                      <div className={styles.messages} aria-label={tr("助教对话")}>
                         {messages.map((message, i) => (
                           <article
                             key={i}
@@ -709,14 +709,14 @@ export function LessonAssistant({
                             <div className={styles.messageHeader}>
                               <small>
                                 {message.role === "user"
-                                  ? "你"
-                                  : `AI 助教${message.provider ? ` · ${message.provider === "codex" ? "Codex" : "Claude"}` : ""}`}
+                                  ? tr("你")
+                                  : tr("AI 助教{0}", message.provider ? ` · ${message.provider === "codex" ? "Codex" : "Claude"}` : "")}
                               </small>
                               {message.role === "assistant" && (
                                 <button
                                   className={styles.copyAnswer}
-                                  aria-label="复制回答"
-                                  title="复制完整回答"
+                                  aria-label={tr("复制回答")}
+                                  title={tr("复制完整回答")}
                                   onClick={() => {
                                     void navigator.clipboard
                                       .writeText(message.content)
@@ -731,13 +731,13 @@ export function LessonAssistant({
                                   ) : (
                                     <Copy size={13} />
                                   )}
-                                  {copiedMessage === i ? "已复制" : "复制"}
+                                  {copiedMessage === i ? tr("已复制") : tr("复制")}
                                 </button>
                               )}
                             </div>
                             <AssistantAnswer text={message.content} />
                             {message.truncated && (
-                              <small>回答达到长度限制，可请助教继续。</small>
+                              <small>{tr("回答达到长度限制，可请助教继续。")}</small>
                             )}
                           </article>
                         ))}
@@ -745,8 +745,8 @@ export function LessonAssistant({
                       {busy && (
                         <div className={styles.thinking} role="status">
                           <LoaderCircle size={15} className={styles.spinner} />
-                          {requestPhase === "capture" ? "正在准备当前页面截图…" : "正在等待助教回答…"}
-                          <small aria-hidden="true">{elapsed} 秒</small>
+                          {requestPhase === "capture" ? tr("正在准备当前页面截图…") : tr("正在等待助教回答…")}
+                          <small aria-hidden="true">{elapsed} {tr("秒")}</small>
                         </div>
                       )}
                       <div ref={end} />
@@ -754,21 +754,21 @@ export function LessonAssistant({
                   )}
                   {error && (
                     <div className={styles.error} role="alert">
-                      {error}
+                      {tr(error)}
                       <BackendRecovery reconnect={reconnect} disabled={busy} />
                       {pending.current && !busy && !settings && (
                         <button onClick={() => void submit(true)}>
-                          重试上一问题
+                          {tr("重试上一问题")}
                         </button>
                       )}
                     </div>
                   )}
                   {status && (
                     <p className={styles.status} role="status">
-                      {status}
+                      {tr(status)}
                       {pending.current && !busy && !error && (
                         <button onClick={() => void submit(true)}>
-                          重试上一问题
+                          {tr("重试上一问题")}
                         </button>
                       )}
                     </p>
@@ -777,7 +777,7 @@ export function LessonAssistant({
                 {showLatest && !settings && (
                   <button className={styles.latest} onClick={goLatest}>
                     <ArrowDown size={14} />
-                    回到最新回答
+                    {tr("回到最新回答")}
                   </button>
                 )}
               </MotionContent>
@@ -785,25 +785,25 @@ export function LessonAssistant({
                 <footer className={styles.composer}>
                   {question && (
                     <div className={styles.questionChip}>
-                      <span>已附带问题上下文</span>
+                      <span>{tr("已附带问题上下文")}</span>
                       <button
-                        aria-label="移除问题上下文"
+                        aria-label={tr("移除问题上下文")}
                         onClick={() => setQuestion("")}
                       >
                         <X size={13} />
                       </button>
                     </div>
                   )}
-                  <div className={styles.inputBox} role="group" aria-label="问题输入区">
+                  <div className={styles.inputBox} role="group" aria-label={tr("问题输入区")}>
                     <div className={styles.inputRow}>
                       <textarea
                         ref={input}
-                        aria-label="向 AI 助教提问"
-                        aria-description="Enter 发送，Shift+Enter 换行；支持粘贴代码。"
-                        title="Enter 发送 · Shift+Enter 换行"
+                        aria-label={tr("向 AI 助教提问")}
+                        aria-description={tr("Enter 发送，Shift+Enter 换行；支持粘贴代码。")}
+                        title={tr("Enter 发送 · Shift+Enter 换行")}
                         value={prompt}
                         maxLength={8000}
-                        placeholder={busy ? "可以先写下一个问题…" : "输入问题，或粘贴不理解的代码…"}
+                        placeholder={busy ? tr("可以先写下一个问题…") : tr("输入问题，或粘贴不理解的代码…")}
                         enterKeyHint="send"
                         spellCheck={false}
                         onChange={(event) => setPrompt(event.target.value)}
@@ -826,15 +826,15 @@ export function LessonAssistant({
                         type="button"
                         className={styles.send}
                         data-busy={busy}
-                        aria-label={busy ? "停止 AI 回答" : "发送问题"}
-                        title={busy ? "停止回答，保留下一问题的草稿" : capturing ? "正在准备截图…" : !connection?.configured ? "请先连接 AI 助教" : !prompt.trim() ? "输入问题后发送" : "发送问题 · Enter"}
+                        aria-label={busy ? tr("停止 AI 回答") : tr("发送问题")}
+                        title={busy ? tr("停止回答，保留下一问题的草稿") : capturing ? tr("正在准备截图…") : !connection?.configured ? tr("请先连接 AI 助教") : !prompt.trim() ? tr("输入问题后发送") : tr("发送问题 · Enter")}
                         disabled={capturing || (!busy && (!connection?.configured || !prompt.trim()))}
                         onClick={() => (busy ? stop() : void submit())}
                       >
                         {busy ? <Square size={16} fill="currentColor" /> : <ArrowUp size={20} strokeWidth={2.5} />}
                       </button>
                     </div>
-                    {prompt.length >= 7600 && <small className={styles.inputLimit} role="status">{prompt.length.toLocaleString()} / 8,000 字</small>}
+                    {prompt.length >= 7600 && <small className={styles.inputLimit} role="status">{prompt.length.toLocaleString()} {tr("/ 8,000 字")}</small>}
                     <div className={styles.composerTools}>
                       <AssistantContextPreview
                         capture={() => captureContext(true)}
@@ -846,17 +846,17 @@ export function LessonAssistant({
                         onPageChange={setIncludePage}
                       >
                         <p className={styles.contextNote}>
-                          {connection?.configured ? `由 ${connection.provider === "codex" ? "Codex" : "Claude Code"} CLI 发送至其模型服务，使用其账号额度。` : "Enter 发送，Shift+Enter 换行。"}
-                          当前页对话仅存内存，AI 回答需结合运行结果判断。
+                          {connection?.configured ? tr("由 {0} CLI 发送至其模型服务，使用其账号额度。", connection.provider === "codex" ? "Codex" : "Claude Code") : tr("Enter 发送，Shift+Enter 换行。")}
+                          {tr("当前页对话仅存内存，AI 回答需结合运行结果判断。")}
                         </p>
                       </AssistantContextPreview>
                       <div className={styles.captureControls}>
-                        <label title="发送时自动截图；会增加等待时间，纯代码问题可关闭。"><input aria-label="发送时自动截图" type="checkbox" checked={includeScreenshot} onChange={(event) => setIncludeScreenshot(event.target.checked)} disabled={busy || capturing} /><span>自动截图</span></label>
-                        <button type="button" disabled={busy || capturing} onClick={() => { void previewScreenshot(); }}><Camera size={14} /><span>{capturing ? "正在截图…" : "截图预览"}</span></button>
+                        <label title={tr("发送时自动截图；会增加等待时间，纯代码问题可关闭。")}><input aria-label={tr("发送时自动截图")} type="checkbox" checked={includeScreenshot} onChange={(event) => setIncludeScreenshot(event.target.checked)} disabled={busy || capturing} /><span>{tr("自动截图")}</span></label>
+                        <button type="button" disabled={busy || capturing} onClick={() => { void previewScreenshot(); }}><Camera size={14} /><span>{capturing ? tr("正在截图…") : tr("截图预览")}</span></button>
                       </div>
                     </div>
                   </div>
-                  {screenshot && <details className={styles.screenshotPreview}><summary>查看页面截图 · {screenshot.width}×{screenshot.height} · {new Date(screenshot.capturedAt).toLocaleTimeString()}</summary><img src={screenshot.dataUrl} alt="当前 App 页面截图预览" /><p>截图仅在勾选后随问题发送；助手窗口与笔记输入会隐藏。发送时重新截取当前画面。</p><button type="button" onClick={() => setScreenshot(null)}>移除预览</button></details>}
+                  {screenshot && <details className={styles.screenshotPreview}><summary>{tr("查看页面截图 ·")} {screenshot.width}×{screenshot.height} · {new Date(screenshot.capturedAt).toLocaleTimeString()}</summary><img src={screenshot.dataUrl} alt={tr("当前 App 页面截图预览")} /><p>{tr("截图仅在勾选后随问题发送；助手窗口与笔记输入会隐藏。发送时重新截取当前画面。")}</p><button type="button" onClick={() => setScreenshot(null)}>{tr("移除预览")}</button></details>}
                 </footer>
               )}
               {floatMode && (["sw", "se"] as const).map(corner => <button
@@ -864,8 +864,8 @@ export function LessonAssistant({
                 type="button"
                 className={styles.resizeHandle}
                 data-corner={corner}
-                aria-label={`从${corner === "sw" ? "左" : "右"}下角调整助教窗口大小`}
-                title="拖动缩放；方向键调整宽高，Shift 加速"
+                aria-label={tr("从{0}下角调整助教窗口大小", corner === "sw" ? tr("左") : tr("右"))}
+                title={tr("拖动缩放；方向键调整宽高，Shift 加速")}
                 {...resizeHandlers(corner)}
               />)}
             </section>

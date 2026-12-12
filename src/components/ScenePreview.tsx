@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import {
   useEffect,
   useEffectEvent,
@@ -39,6 +40,7 @@ export function ScenePreview({
   onState?: (state: SceneState) => void;
   label?: string;
 }) {
+  const { tr } = useLanguage();
   const [automatic, setAutomatic] = useState(false);
   const [phase, setPhase] = useState("ready");
   const [error, setError] = useState("");
@@ -276,31 +278,31 @@ export function ScenePreview({
   return (
     <section
       className={styles.preview}
-      aria-label="实时图形预览"
+      aria-label={tr("实时图形预览")}
       data-phase={phase}
     >
       <div className={styles.toolbar}>
         <span>
           <Radio size={15} />
-          实时画布
+          {tr("实时画布")}
         </span>
         <div>
-          <select aria-label="渲染画质" value={quality} onChange={(event) => setQuality(Number(event.target.value))}><option value={1}>清晰</option><option value={0.75}>流畅</option></select>
+          <select aria-label={tr("渲染画质")} value={quality} onChange={(event) => setQuality(Number(event.target.value))}><option value={1}>{tr("清晰")}</option><option value={0.75}>{tr("流畅")}</option></select>
           <label className={styles.toggle}>
             <input
               type="checkbox"
               role="switch"
-              aria-label="实时预览"
+              aria-label={tr("实时预览")}
               checked={automatic}
               onChange={(event) => setAutomatic(event.target.checked)}
             />
             <span />
-            实时预览
+            {tr("实时预览")}
           </label>
           <button
             className="iconButton"
-            aria-label="重新渲染场景"
-            title="重新渲染场景"
+            aria-label={tr("重新渲染场景")}
+            title={tr("重新渲染场景")}
             onClick={() => {
               void run();
             }}
@@ -309,8 +311,8 @@ export function ScenePreview({
           </button>
           <button
             className="iconButton"
-            aria-label="停止场景与实时预览"
-            title="停止场景与实时预览"
+            aria-label={tr("停止场景与实时预览")}
+            title={tr("停止场景与实时预览")}
             disabled={!activeScene && !automatic}
             onClick={stop}
           >
@@ -318,8 +320,8 @@ export function ScenePreview({
           </button>
           <button
             className="iconButton"
-            aria-label="全屏预览"
-            title="全屏预览"
+            aria-label={tr("全屏预览")}
+            title={tr("全屏预览")}
             onClick={() => {
               void host.current?.parentElement
                 ?.requestFullscreen()
@@ -330,17 +332,17 @@ export function ScenePreview({
           </button>
         </div>
       </div>
-      <output className={styles.metrics} ref={metrics} aria-label="渲染流畅度" aria-live="off" hidden={phase !== "running"}>正在测量帧时间…</output>
+      <output className={styles.metrics} ref={metrics} aria-label={tr("渲染流畅度")} aria-live="off" hidden={phase !== "running"}>{tr("正在测量帧时间…")}</output>
       <p className={styles.caption} role="status">
         {automatic
-          ? "编辑后停顿 0.8 秒自动更新 · 错误时保留上个正常场景"
-          : "手动运行，或开启实时预览边写边看"}
+          ? tr("编辑后停顿 0.8 秒自动更新 · 错误时保留上个正常场景")
+          : tr("手动运行，或开启实时预览边写边看")}
         {phase === "initializing"
-          ? " · 正在更新…"
+          ? tr("· 正在更新…")
           : phase === "running"
-            ? " · 渲染中"
+            ? tr("· 渲染中")
             : phase === "stopped"
-              ? " · 已停止"
+              ? tr("· 已停止")
               : ""}
       </p>
       <div className={styles.canvas} ref={host}>
@@ -348,15 +350,15 @@ export function ScenePreview({
           <div className={styles.placeholder}>
             <Radio size={26} />
             <strong>
-              {phase === "stopped" ? "画布已暂停" : "让代码变成画面"}
+              {phase === "stopped" ? tr("画布已暂停") : tr("让代码变成画面")}
             </strong>
-            <span>Three.js / WebGL 2 · 独立 Worker</span>
+            <span>{tr("Three.js / WebGL 2 · 独立 Worker")}</span>
           </div>
         )}
       </div>
       {error && (
         <p className={styles.error} role="alert">
-          {error}
+          {tr(error)}
         </p>
       )}
     </section>

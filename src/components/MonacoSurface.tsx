@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useMemo } from "react";
 import MonacoEditor, { loader } from "@monaco-editor/react";
 import * as monaco from "monaco-editor";
@@ -97,6 +98,7 @@ export default function MonacoSurface({ value, onChange, language, theme, label,
   onMount: (editor: monaco.editor.IStandaloneCodeEditor) => void;
   height?: string;
 }) {
+  const { tr } = useLanguage();
   const options = useMemo<monaco.editor.IStandaloneEditorConstructionOptions>(() => ({
     ariaLabel: label,
     fontSize: 14,
@@ -131,7 +133,7 @@ export default function MonacoSurface({ value, onChange, language, theme, label,
     value={value}
     theme={theme === "dark" ? "atelier-ice-dark" : "atelier-ice"}
     onChange={value => onChange(value ?? "")}
-    loading={<div className={styles.loading}>正在准备代码空间…</div>}
+    loading={<div className={styles.loading}>{tr("正在准备代码空间…")}</div>}
     options={options}
   />;
 }

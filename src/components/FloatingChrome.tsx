@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useLanguage } from "../language";
+import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Box, Braces, Terminal, LibraryBig,
@@ -29,28 +30,55 @@ export function FloatingHeader({ title, workbench, focused, onFocusChange }: {
   focused: boolean;
   onFocusChange: () => void;
 }) {
+  const { tr, mode, changeMode } = useLanguage();
   const location = useLocation();
   return (
     <header className={styles.header} data-floating-header data-compact={focused}>
-      <Link className={styles.brand} to="/" aria-label="Code Atelier · 学习概览">
+      <Link className={styles.brand} to="/" aria-label={tr("Code Atelier · 学习概览")}>
         <span className={styles.brandMark}><Terminal size={23} strokeWidth={2.5} /></span>
         <span>Code Atelier</span>
       </Link>
-      <div className={styles.context} aria-label="当前位置">{title}</div>
+      <div className={styles.context} aria-label={tr("当前位置")}>{title}</div>
       <div className={styles.actions}>
-        {workbench && <button type="button" className={styles.control} aria-label="专注模式" aria-pressed={focused}
-          title={focused ? "退出专注模式" : "专注模式，精简导航"} onClick={onFocusChange}>
-          {focused ? <Maximize2 size={17} /> : <Minimize2 size={17} />}<span>专注</span>
+        <select className={styles.language} aria-label="语言 / Language" value={mode} onChange={e => {
+          const value = e.currentTarget.value;
+          if (value === "zh" || value === "dual" || value === "en") changeMode?.(value);
+        }}>
+          <option value="zh">中文</option>
+          <option value="en">English</option>
+          <option value="dual">中英对照</option>
+        </select>
+        {workbench && <button type="button" className={styles.control} aria-label={tr("专注模式")} aria-pressed={focused}
+          title={focused ? tr("退出专注模式") : tr("专注模式，精简导航")} onClick={onFocusChange}>
+          {focused ? <Maximize2 size={17} /> : <Minimize2 size={17} />}<span>{tr("专注")}</span>
         </button>}
-        <span className={styles.local}><span />本机保存</span>
+        <span className={styles.local}><span />{tr("本机保存")}</span>
         <RefreshButton key={location.pathname + location.search} />
       </div>
     </header>
   );
 }
 
+function moveFocus(event: KeyboardEvent<HTMLElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const links = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>("a")];
+  const index = links.findIndex(link => link === event.target);
+  if (index < 0) return;
+  let target: number;
+  switch (event.key) {
+    case "ArrowLeft": target = (index + links.length - 1) % links.length; break;
+    case "ArrowRight": target = (index + 1) % links.length; break;
+    case "Home": target = 0; break;
+    case "End": target = links.length - 1; break;
+    default: return;
+  }
+  event.preventDefault();
+  links[target].focus({ preventScroll: true });
+}
+
 /** Every destination stays visible, including when narrow screens wrap to two rows. */
 export function FloatingDock({ focused }: { focused: boolean }) {
+  const { tr } = useLanguage();
   const location = useLocation();
   const destination = activeDestination(location.pathname);
   const activeIndex = workspaceLinks.findIndex(item => item.path === destination);
@@ -76,11 +104,12 @@ export function FloatingDock({ focused }: { focused: boolean }) {
   }, [activeIndex]);
   return (
     <div className={styles.dockPosition} data-floating-dock data-compact={focused}>
-      <nav ref={navigation} aria-label="主要导航" className={styles.dock} style={{ "--dock-index": activeIndex } as CSSProperties}>
+      <nav ref={navigation} onKeyDown={moveFocus} aria-label={tr("主要导航")} className={styles.dock} style={{ "--dock-index": activeIndex } as CSSProperties}>
         <span ref={selection} className={styles.selection} data-visible={activeIndex >= 0} aria-hidden="true" />
         {workspaceLinks.map(({ path, label, short, icon: Icon }) => <Link key={path} to={path}
-          aria-label={label} title={label} aria-current={destination === path ? "page" : undefined} className={styles.destination}>
-          <Icon size={20} strokeWidth={1.7} /><span>{short}</span>
+          aria-label={tr(label)} title={tr(label)} aria-current={destination === path ? "page" : undefined} className={styles.destination}>
+          <Icon size={19} strokeWidth={1.8} />
+          <span><b className={styles.fullLabel}>{tr(label)}</b><b className={styles.shortLabel}>{tr(short)}</b></span>
         </Link>)}
       </nav>
     </div>

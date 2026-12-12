@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { memo, useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -51,14 +52,15 @@ export function useCourse(id: string) {
   return state.id === id ? state : { id, course: getCachedCourse(id) };
 }
 export function CourseStatus({ error }: { error?: string }) {
+  const { tr } = useLanguage();
   return (
     <div className={styles.empty}>
       <BookOpen size={32} />
-      <h2>{error ? "课程暂时无法读取" : "正在打开课程"}</h2>
-      <p>{error ?? "课程按需载入，你的草稿会保留在本机。"}</p>
+      <h2>{error ? tr("课程暂时无法读取") : tr("正在打开课程")}</h2>
+      <p>{error ?? tr("课程按需载入，你的草稿会保留在本机。")}</p>
       {error && (
         <button className="button" onClick={() => location.reload()}>
-          重新加载
+          {tr("重新加载")}
         </button>
       )}
     </div>
@@ -81,6 +83,7 @@ export function TrackMark({
   );
 }
 export function TrackCard({ track }: { track: LearningTrack }) {
+  const { read, tr } = useLanguage();
   const { data } = useStore();
   const records = Object.entries(data.lessons).filter(([id]) =>
     id.startsWith(`${track.id}-`),
@@ -98,14 +101,14 @@ export function TrackCard({ track }: { track: LearningTrack }) {
           ) : (
             <span className={styles.liveDot} />
           )}{" "}
-          {track.runtime === "local" ? "本地实战" : "在线运行"}
+          {track.runtime === "local" ? tr("本地实战") : tr("在线运行")}
         </span>
         <ArrowUpRight className={styles.cardArrow} size={19} />
       </div>
-      <p>{track.description}</p>
+      <p>{read(track.description)}</p>
       <div className={styles.cardMeta}>
-        <span>已学 {passed + self} / 24 课</span>
-        <span>2 个实战项目</span>
+        <span>{tr("已学")} {passed + self} {tr("/ 24 课")}</span>
+        <span>{tr("2 个实战项目")}</span>
       </div>
       <div className={styles.progress}>
         <span style={{ width: `${((passed + self) / 24) * 100}%` }} />
@@ -113,8 +116,8 @@ export function TrackCard({ track }: { track: LearningTrack }) {
       <div className={styles.cardFoot}>
         <span>
           {passed + self === 0
-            ? "查看课程目录"
-            : `${passed} 自动通过 · ${self} 自评完成`}
+            ? tr("查看课程目录")
+            : tr("{0} 自动通过 · {1} 自评完成", passed, self)}
         </span>
         <ArrowRight size={15} />
       </div>
@@ -130,13 +133,14 @@ export const CodeBlock = memo(function CodeBlock({
   label?: string;
   language?: string;
 }) {
+  const { tr } = useLanguage();
   const [copied, setCopied] = useState("");
   return (
     <div className={styles.codeBlock}>
       <div>
-        <span>{language ? `${language} · ${label}` : label}</span>
+        <span>{language ? `${language} · ${tr(label)}` : tr(label)}</span>
         <button
-          aria-label={`复制${label}`}
+          aria-label={tr("复制{0}", tr(label))}
           data-motion-feedback={copied === "已复制" ? "success" : undefined}
           onClick={() => {
             navigator.clipboard
@@ -146,10 +150,10 @@ export const CodeBlock = memo(function CodeBlock({
           }}
         >
           {copied === "已复制" ? <Check size={14} /> : <Copy size={14} />}{" "}
-          {copied || "复制"}
+          {tr(copied || "复制")}
         </button>
       </div>
-      <pre tabIndex={0} aria-label={`${label}内容`}>
+      <pre tabIndex={0} aria-label={tr("{0}内容", tr(label))}>
         <SyntaxCode code={code} language={language} />
       </pre>
     </div>

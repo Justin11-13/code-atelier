@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -34,6 +35,7 @@ import { ComparisonTeaching } from "../components/ReferenceTeaching";
 import { MotionContent, MotionGroup, MotionList } from "../components/MotionSurface";
 export { HomePage } from "./Home";
 export function CoursesPage() {
+  const { read, tr } = useLanguage();
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const normalizedQuery = query.trim().toLowerCase();
@@ -83,36 +85,36 @@ export function CoursesPage() {
         (l) =>
           (level === "全部难度" || l.level === level) &&
           (!searchQuery ||
-            `${t.name} ${l.title} ${l.terms.join(" ")} ${l.explanation[0]}`
+            `${t.name} ${l.title} ${read(l.title)} ${read(l.explanation[0])} ${l.terms.join(" ")} ${l.explanation[0]}`
               .toLowerCase()
               .includes(searchQuery)),
       )
       .map((l) => ({ track: t, lesson: l })),
-  ), [all, language, level, searching, searchQuery]);
+  ), [all, language, level, searching, searchQuery, read]);
   const searchLoading = searching && !error && selected.some(track => !all[track.id]);
   return (
     <>
       <div className={styles.pageHeading}>
         <div className={styles.eyebrow}>COURSES</div>
         <h1>
-          编程课程
+          {tr("编程课程")}
         </h1>
-        <p>选择一条路线，或搜索语言、知识点和课程名称。</p>
+        <p>{tr("选择一条路线，或搜索语言、知识点和课程名称。")}</p>
       </div>
       <div className={discovery.searchBar}>
         <div className={discovery.searchField}>
           <Search size={19} />
           <input
             ref={searchInput}
-            aria-label="搜索课程"
-            placeholder="搜索语言、知识点或课程…"
+            aria-label={tr("搜索课程")}
+            placeholder={tr("搜索语言、知识点或课程…")}
             value={query}
             onChange={(e) => updateFilter("q", e.target.value)}
           />
           {query && (
             <button
               className="iconButton"
-              aria-label="清除搜索"
+              aria-label={tr("清除搜索")}
               onClick={() => {
                 updateFilter("q", "");
                 searchInput.current?.focus();
@@ -123,11 +125,11 @@ export function CoursesPage() {
           )}
         </div>
         <select
-          aria-label="筛选语言"
+          aria-label={tr("筛选语言")}
           value={language}
           onChange={(e) => updateFilter("language", e.target.value)}
         >
-          <option value="all">全部语言</option>
+          <option value="all">{tr("全部语言")}</option>
           {tracks.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
@@ -135,26 +137,26 @@ export function CoursesPage() {
           ))}
         </select>
         <select
-          aria-label="筛选难度"
+          aria-label={tr("筛选难度")}
           value={level}
           onChange={(e) => updateFilter("level", e.target.value)}
         >
           {["全部难度", "基础", "进阶"].map((l) => (
-            <option key={l}>{l}</option>
+            <option key={l} value={l}>{tr(l)}</option>
           ))}
         </select>
       </div>
       <div className={study.filterSummary}>
         <span>
           {searching
-            ? "搜索课程内容"
-            : `${selected.length} 条学习路线 · 每条 24 节课程`}
+            ? tr("搜索课程内容")
+            : tr("{0} 条学习路线 · 每条 24 节课程", selected.length)}
         </span>
-        <div aria-label="当前课程筛选">
+        <div aria-label={tr("当前课程筛选")}>
           {language !== "all" && (
             <button
               onClick={() => updateFilter("language", "all")}
-              aria-label="移除语言筛选"
+              aria-label={tr("移除语言筛选")}
             >
               {getTrack(language)?.name}
               <X size={13} />
@@ -163,9 +165,9 @@ export function CoursesPage() {
           {level !== "全部难度" && (
             <button
               onClick={() => updateFilter("level", "全部难度")}
-              aria-label="移除难度筛选"
+              aria-label={tr("移除难度筛选")}
             >
-              {level}
+              {tr(level)}
               <X size={13} />
             </button>
           )}
@@ -175,7 +177,7 @@ export function CoursesPage() {
                 updateFilter("q", "");
                 searchInput.current?.focus();
               }}
-              aria-label="移除关键词筛选"
+              aria-label={tr("移除关键词筛选")}
             >
               <span>“{query.trim()}”</span>
               <X size={13} />
@@ -185,7 +187,7 @@ export function CoursesPage() {
       </div>
       {error && (
         <p role="alert">
-          {error} <button onClick={() => location.reload()}>重新载入</button>
+          {tr(error)} <button onClick={() => location.reload()}>{tr("重新载入")}</button>
         </p>
       )}
       {searching ? (
@@ -196,8 +198,8 @@ export function CoursesPage() {
             aria-atomic="true"
           >
             {searchLoading
-              ? "正在载入搜索索引…"
-              : `${results.length} 节匹配课程`}
+              ? tr("正在载入搜索索引…")
+              : tr("{0} 节匹配课程", results.length)}
           </p>
           <MotionList activeKey={results.map(item => item.lesson.id).join(",")} className={styles.lessonList} aria-busy={searchLoading || normalizedQuery !== searchQuery}>
             {results.map(({ track, lesson }) => (
@@ -205,10 +207,10 @@ export function CoursesPage() {
                 <TrackMark track={track} />
                 <div>
                   <small>
-                    {track.name} · {lesson.level} · 第 {lesson.number} 课
+                    {track.name} · {tr(lesson.level)} · {tr("第 {0} 课", lesson.number)}
                   </small>
-                  <h3>{lesson.title}</h3>
-                  <p>{lesson.terms.join(" / ")}</p>
+                  <h3>{read(lesson.title)}</h3>
+                  <p>{lesson.terms.map(read).join(" / ")}</p>
                 </div>
                 <ArrowRight size={18} />
               </Link>
@@ -217,8 +219,8 @@ export function CoursesPage() {
           {!searchLoading && !error && results.length === 0 && (
             <div className={styles.empty}>
               <Search size={28} />
-              <h2>换个关键词，再试一次。</h2>
-              <p>没有找到匹配课程，试试“函数”“异步”或一个语言名称。</p>
+              <h2>{tr("换个关键词，再试一次。")}</h2>
+              <p>{tr("没有找到匹配课程，试试“函数”“异步”或一个语言名称。")}</p>
               <button
                 className="button secondary"
                 onClick={() => {
@@ -226,7 +228,7 @@ export function CoursesPage() {
                   searchInput.current?.focus();
                 }}
               >
-                清除全部筛选
+                {tr("清除全部筛选")}
               </button>
             </div>
           )}
@@ -239,15 +241,15 @@ export function CoursesPage() {
         </MotionList>
       )}
       <p className={styles.sourceNote}>
-        语言榜单固定采用{" "}
+        {tr("语言榜单固定采用")}{" "}
         <a
           href="https://www.tiobe.com/tiobe-index/"
           target="_blank"
           rel="noreferrer"
         >
-          TIOBE 2026 年 10 月前十
+          {tr("TIOBE 2026 年 10 月前十")}
         </a>
-        ，另外加入 PHP 与 WebGL / Three.js 专题。榜单衡量热度，不代表学习顺序。
+        {tr("，另外加入 PHP 与 WebGL / Three.js 专题。榜单衡量热度，不代表学习顺序。")}
       </p>
     </>
   );
@@ -255,6 +257,7 @@ export function CoursesPage() {
 export { TrackPage } from "./Track";
 const concepts = ["类型", "集合", "函数", "错误处理", "对象", "异步"];
 export function ComparePage() {
+  const { read, tr } = useLanguage();
   const [params, setParams] = useSearchParams();
   const concept = concepts.includes(params.get("concept") ?? "")
     ? params.get("concept")!
@@ -271,25 +274,25 @@ export function ComparePage() {
       <div className={styles.pageHeading}>
         <div className={styles.eyebrow}>COMPARE</div>
         <h1>
-          跨语言对照
+          {tr("跨语言对照")}
         </h1>
-        <p>选择两种语言，对照同一个概念的写法与运行结果。</p>
+        <p>{tr("选择两种语言，对照同一个概念的写法与运行结果。")}</p>
       </div>
-      <MotionGroup activeKey={concept} className={study.conceptBar} role="group" aria-label="选择对照概念">
+      <MotionGroup activeKey={concept} className={study.conceptBar} role="group" aria-label={tr("选择对照概念")}>
         {concepts.map((key) => (
           <button
             aria-pressed={concept === key}
             onClick={() => select("concept", key)}
             key={key}
           >
-            {key}
+            {tr(key)}
           </button>
         ))}
       </MotionGroup>
       <div className={study.comparisonToolbar}>
         <span aria-live="polite">
-          {getTrack(a)?.name} <span>与</span> {getTrack(b)?.name}{" "}
-          <span>· {concept}</span>
+          {getTrack(a)?.name} <span>{tr("与")}</span> {getTrack(b)?.name}{" "}
+          <span>· {tr(concept)}</span>
         </span>
         <button
           className="button secondary"
@@ -301,7 +304,7 @@ export function ComparePage() {
           }}
         >
           <ArrowLeftRight size={16} />
-          交换语言
+          {tr("交换语言")}
         </button>
       </div>
       <MotionContent activeKey={`${a}:${b}:${concept}`} className={`${styles.compareGrid} ${study.compareGrid}`}>
@@ -312,12 +315,12 @@ export function ComparePage() {
             <section
               className={`${styles.panel} ${study.compareCard}`}
               key={index}
-              aria-label={`${index === 0 ? "左侧" : "右侧"} ${track.name} 对照`}
+              aria-label={tr("{0} {1} 对照", index === 0 ? tr("左侧") : tr("右侧"), track.name)}
             >
               <div className={styles.compareSelect}>
                 <TrackMark track={track} />
                 <select
-                  aria-label={index === 0 ? "左侧语言" : "右侧语言"}
+                  aria-label={index === 0 ? tr("左侧语言") : tr("右侧语言")}
                   value={id}
                   onChange={(e) =>
                     select(index === 0 ? "a" : "b", e.target.value)
@@ -332,19 +335,19 @@ export function ComparePage() {
               </div>
               <div className={study.comparisonBody} key={id + concept}>
                 <span className={study.smallLabel}>
-                  {track.name} / {concept}
+                  {track.name} / {tr(concept)}
                 </span>
-                <h2>{concept}</h2>
-                <p>{item.note}</p>
+                <h2>{tr(concept)}</h2>
+                <p>{read(item.note)}</p>
                 <CodeBlock
                   code={item.code}
                   language={track.editor}
-                  label={`${track.name} ${concept}示例`}
+                  label={tr("{0} {1}示例", track.name, tr(concept))}
                 />
                 <ComparisonTeaching trackId={id} concept={concept} code={item.code} language={track.editor} />
               </div>
               <Link className={styles.inlineLink} to={`/tracks/${id}`}>
-                在路线中深入学习 <ArrowRight size={16} />
+                {tr("在路线中深入学习")} <ArrowRight size={16} />
               </Link>
             </section>
           );
@@ -353,10 +356,9 @@ export function ComparePage() {
       <div className={styles.bottomNote}>
         <Layers3 size={23} />
         <div>
-          <h3>相似的语法，不一定意味着相同的语义。</h3>
+          <h3>{tr("相似的语法，不一定意味着相同的语义。")}</h3>
           <p>
-            留意可变性、缺失值、错误传播与执行环境。SQL 和 Three.js
-            使用各自适合的问题模型。
+            {tr("留意可变性、缺失值、错误传播与执行环境。SQL 和 Three.js 使用各自适合的问题模型。")}
           </p>
         </div>
       </div>
@@ -364,6 +366,7 @@ export function ComparePage() {
   );
 }
 export function LibraryPage() {
+  const { read, tr } = useLanguage();
   const { data } = useStore();
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
@@ -411,7 +414,7 @@ export function LibraryPage() {
       return (
         (filter !== "bookmarks" || record.bookmarked) &&
         (filter !== "notes" || record.notes?.trim()) &&
-        `${getTrack(lesson.trackId)?.name} ${lesson.title} ${record.notes ?? ""}`
+        `${getTrack(lesson.trackId)?.name} ${lesson.title} ${read(lesson.title)} ${record.notes ?? ""}`
           .toLowerCase()
           .includes(query.trim().toLowerCase())
       );
@@ -437,15 +440,15 @@ export function LibraryPage() {
       <div className={styles.pageHeading}>
         <div className={styles.eyebrow}>LIBRARY</div>
         <h1>
-          收藏与笔记
+          {tr("收藏与笔记")}
         </h1>
-        <p>收藏知识点，记录自己的解释。它们都保存在这个浏览器里。</p>
+        <p>{tr("收藏知识点，记录自己的解释。它们都保存在这个浏览器里。")}</p>
       </div>
       <div className={study.libraryToolbar}>
         <MotionGroup activeKey={filter}
           className={study.conceptBar}
           role="group"
-          aria-label="筛选收藏与笔记"
+          aria-label={tr("筛选收藏与笔记")}
         >
           {categories.map((item) => (
             <button
@@ -453,7 +456,7 @@ export function LibraryPage() {
               aria-pressed={filter === item.id}
               onClick={() => update("show", item.id)}
             >
-              {item.label}
+              {tr(item.label)}
               <span>{item.count}</span>
             </button>
           ))}
@@ -462,15 +465,15 @@ export function LibraryPage() {
           <Search size={17} />
           <input
             ref={searchInput}
-            aria-label="搜索收藏与笔记"
-            placeholder="搜索课程或笔记内容…"
+            aria-label={tr("搜索收藏与笔记")}
+            placeholder={tr("搜索课程或笔记内容…")}
             value={query}
             onChange={(e) => update("q", e.target.value)}
           />
           {query && (
             <button
               className="iconButton"
-              aria-label="清除笔记搜索"
+              aria-label={tr("清除笔记搜索")}
               onClick={() => {
                 update("q", "");
                 searchInput.current?.focus();
@@ -481,26 +484,26 @@ export function LibraryPage() {
           )}
         </div>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{tr(error)}</p>}
       {!loaded ? (
         <div className={styles.empty} role="status">
-          正在整理你的收藏与笔记…
+          {tr("正在整理你的收藏与笔记…")}
         </div>
       ) : error ? (
         <div className={styles.empty}>
-          <h2>暂时无法打开收藏</h2>
-          <p>学习记录仍保存在本机，可以重新载入课程后再试。</p>
+          <h2>{tr("暂时无法打开收藏")}</h2>
+          <p>{tr("学习记录仍保存在本机，可以重新载入课程后再试。")}</p>
           <button
             className="button secondary"
             onClick={() => location.reload()}
           >
-            重新加载
+            {tr("重新加载")}
           </button>
         </div>
       ) : visible.length ? (
         <>
           <p className={study.collectionCount} aria-live="polite">
-            {visible.length} 条学习线索 · 最近更新优先
+            {visible.length} {tr("条学习线索 · 最近更新优先")}
           </p>
           <MotionList activeKey={visible.map(item => item.id).join(",")} className={`${styles.libraryGrid} ${study.libraryGrid}`}>
             {visible.map((l) => (
@@ -513,23 +516,23 @@ export function LibraryPage() {
                   <TrackMark track={getTrack(l.trackId)!} />
                   <span>
                     {getTrack(l.trackId)?.name}
-                    <small>第 {String(l.number).padStart(2, "0")} 课</small>
+                    <small>{tr("第 {0} 课", String(l.number).padStart(2, "0"))}</small>
                   </span>
                   {data.lessons[l.id].bookmarked && (
-                    <Bookmark size={17} aria-label="已收藏" />
+                    <Bookmark size={17} aria-label={tr("已收藏")} />
                   )}
                 </div>
-                <h2>{l.title}</h2>
+                <h2>{read(l.title)}</h2>
                 <p className={study.notePreview} data-assistant-private>
                   {data.lessons[l.id].notes?.trim()
                     ? data.lessons[l.id].notes!.slice(0, 220) +
                       (data.lessons[l.id].notes!.length > 220 ? "…" : "")
-                    : "打开这一课，继续整理你的理解。"}
+                    : tr("打开这一课，继续整理你的理解。")}
                 </p>
                 <div className={study.libraryCardFooter}>
                   <UpdatedTime value={data.lessons[l.id].updatedAt} />
                   <span className={styles.inlineLink}>
-                    回到课程 <ArrowUpRight size={16} />
+                    {tr("回到课程")} <ArrowUpRight size={16} />
                   </span>
                 </div>
               </Link>
@@ -539,8 +542,8 @@ export function LibraryPage() {
       ) : selected.length ? (
         <div className={styles.empty}>
           <Search size={34} />
-          <h2>暂时没有匹配的学习线索</h2>
-          <p>试试课程名称或笔记中的词，也可以查看全部收藏与笔记。</p>
+          <h2>{tr("暂时没有匹配的学习线索")}</h2>
+          <p>{tr("试试课程名称或笔记中的词，也可以查看全部收藏与笔记。")}</p>
           <button
             className="button secondary"
             onClick={() => {
@@ -548,16 +551,16 @@ export function LibraryPage() {
               searchInput.current?.focus();
             }}
           >
-            显示全部收藏与笔记
+            {tr("显示全部收藏与笔记")}
           </button>
         </div>
       ) : (
         <div className={styles.empty}>
           <FolderHeart size={40} />
-          <h2>还没有收藏或笔记</h2>
-          <p>在课程页点击收藏，或写下一段笔记，它们就会出现在这里。</p>
+          <h2>{tr("还没有收藏或笔记")}</h2>
+          <p>{tr("在课程页点击收藏，或写下一段笔记，它们就会出现在这里。")}</p>
           <Link className="button secondary" to="/courses">
-            去探索课程
+            {tr("去探索课程")}
             <ArrowRight size={16} />
           </Link>
         </div>
@@ -566,6 +569,7 @@ export function LibraryPage() {
   );
 }
 export function SettingsPage() {
+  const { tr } = useLanguage();
   const { data, importData, saveStatus, error: storageError } = useStore();
   const [incoming, setIncoming] = useState<LearningData | null>(null);
   const [fileName, setFileName] = useState("");
@@ -616,20 +620,20 @@ export function SettingsPage() {
       <div className={styles.pageHeading}>
         <div className={styles.eyebrow}>SETTINGS</div>
         <h1>
-          学习数据与备份
+          {tr("学习数据与备份")}
         </h1>
-        <p>学习记录保存在当前浏览器中。换设备或清理数据前，请先导出备份。</p>
+        <p>{tr("学习记录保存在当前浏览器中。换设备或清理数据前，请先导出备份。")}</p>
       </div>
-      <DataSnapshot data={data} label="本机学习记录概览" />
+      <DataSnapshot data={data} label={tr("本机学习记录概览")} />
       <div className={`${styles.settingsGrid} ${study.settingsGrid}`}>
         <section className={`${styles.panel} ${study.settingsCard}`}>
           <Download size={26} />
-          <h2>导出学习记录</h2>
-          <p>包含课程进度、草稿、笔记、答题和项目记录，不包含程序安装文件。</p>
+          <h2>{tr("导出学习记录")}</h2>
+          <p>{tr("包含课程进度、草稿、笔记、答题和项目记录，不包含程序安装文件。")}</p>
           <div className={styles.dataCounts}>
-            <span>{Object.keys(data.lessons).length} 条课程记录</span>
-            <span>{Object.keys(data.projects).length} 条项目记录</span>
-            <span>{Object.keys(data.practice ?? {}).length} 条进阶训练</span>
+            <span>{Object.keys(data.lessons).length} {tr("条课程记录")}</span>
+            <span>{Object.keys(data.projects).length} {tr("条项目记录")}</span>
+            <span>{Object.keys(data.practice ?? {}).length} {tr("条进阶训练")}</span>
           </div>
           <div className={study.settingsActions}>
             <button
@@ -644,21 +648,21 @@ export function SettingsPage() {
               }}
             >
               <Download size={16} />
-              导出 JSON 备份
+              {tr("导出 JSON 备份")}
             </button>
           </div>
         </section>
         <section className={`${styles.panel} ${study.settingsCard}`}>
           <Upload size={26} />
-          <h2>导入学习记录</h2>
+          <h2>{tr("导入学习记录")}</h2>
           <p>
-            先校验文件并显示预览。已有本机记录优先，导入不会覆盖本机草稿或笔记。
+            {tr("先校验文件并显示预览。已有本机记录优先，导入不会覆盖本机草稿或笔记。")}
           </p>
           <div className={study.settingsActions}>
             <label className="button secondary">
-              选择备份文件
+              {tr("选择备份文件")}
               <input
-                aria-label="导入学习数据"
+                aria-label={tr("导入学习数据")}
                 type="file"
                 accept="application/json,.json"
                 onChange={(e) => {
@@ -672,32 +676,32 @@ export function SettingsPage() {
         {incoming && (
           <div className={`${styles.importPreview} ${study.importPreview}`}>
             <span className={study.smallLabel}>READY TO MERGE</span>
-            <h3>导入预览</h3>
+            <h3>{tr("导入预览")}</h3>
             <p className={study.fileName}>{fileName}</p>
             <p>
-              {Object.keys(incoming.lessons).length} 条课程 ·{" "}
-              {Object.keys(incoming.projects).length} 条项目 · {conflicts}{" "}
-              条冲突保留本机
+              {Object.keys(incoming.lessons).length} {tr("条课程 ·")}{" "}
+              {Object.keys(incoming.projects).length} {tr("条项目 ·")} {conflicts}{" "}
+              {tr("条冲突保留本机")}
             </p>
             <p>
               {Object.keys(incoming.practice ?? {}).length}{" "}
-              条进阶训练记录，包含作答、代码与自评；合并时同样保留已有本机记录。
+              {tr("条进阶训练记录，包含作答、代码与自评；合并时同样保留已有本机记录。")}
             </p>
-            <DataSnapshot data={incoming} label="备份文件记录概览" />
+            <DataSnapshot data={incoming} label={tr("备份文件记录概览")} />
             <p>
-              将新增{" "}
+              {tr("将新增")}{" "}
               {
                 Object.keys(incoming.lessons).filter(
                   (id) => !data.lessons[id],
                 ).length
               }{" "}
-              条课程记录、
+              {tr("条课程记录、")}
               {
                 Object.keys(incoming.projects).filter(
                   (id) => !data.projects[id],
                 ).length
               }{" "}
-              条项目记录。已有记录按整条保留本机版本。
+              {tr("条项目记录。已有记录按整条保留本机版本。")}
             </p>
             <div className={study.importActions}>
               <button
@@ -710,11 +714,11 @@ export function SettingsPage() {
                     setIncoming(null);
                   } catch (error) {
                     pendingImport.current = null;
-                    setNotice(`导入失败：${String(error)}`);
+                    setNotice(tr("导入失败：{0}", String(error)));
                   }
                 }}
               >
-                确认合并记录
+                {tr("确认合并记录")}
               </button>
               <button
                 className="button secondary"
@@ -725,7 +729,7 @@ export function SettingsPage() {
                   setNotice("已取消导入，本机记录未改动。");
                 }}
               >
-                取消导入
+                {tr("取消导入")}
               </button>
             </div>
           </div>
@@ -733,7 +737,7 @@ export function SettingsPage() {
       </div>
       {notice && (
         <p className={styles.notice} role="status">
-          {notice}
+          {tr(notice)}
         </p>
       )}
       <section
@@ -741,15 +745,12 @@ export function SettingsPage() {
       >
         <ShieldCheck size={24} />
         <div>
-          <h2>关于运行与存储</h2>
+          <h2>{tr("关于运行与存储")}</h2>
           <p>
-            学习记录绑定当前浏览器和网站地址。清除站点数据、更换端口或使用隐私模式会影响记录保留。Python
-            使用标准库浏览器运行环境；本地语言的项目请放在独立练习目录执行。DOM
-            预览用于个人学习，不应作为运行不可信代码的安全边界。
+            {tr("学习记录绑定当前浏览器和网站地址。清除站点数据、更换端口或使用隐私模式会影响记录保留。Python 使用标准库浏览器运行环境；本地语言的项目请放在独立练习目录执行。DOM 预览用于个人学习，不应作为运行不可信代码的安全边界。")}
           </p>
           <p>
-            Code Atelier 1.0 · React / TypeScript / Vite · TIOBE 2026-10
-            课程快照
+            {tr("Code Atelier 1.0 · React / TypeScript / Vite · TIOBE 2026-10 课程快照")}
           </p>
         </div>
       </section>
@@ -757,23 +758,25 @@ export function SettingsPage() {
   );
 }
 function UpdatedTime({ value }: { value: number }) {
+  const { locale, tr } = useLanguage();
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return <time>更新时间未知</time>;
+  if (Number.isNaN(date.getTime())) return <time>{tr("更新时间未知")}</time>;
   return (
-    <time dateTime={date.toISOString()} title={date.toLocaleString("zh-CN")}>
-      {date.toLocaleDateString("zh-CN", { month: "short", day: "numeric" })}{" "}
-      更新
+    <time dateTime={date.toISOString()} title={date.toLocaleString(locale)}>
+      {date.toLocaleDateString(locale, { month: "short", day: "numeric" })}{" "}
+      {tr("更新")}
     </time>
   );
 }
 function DataSnapshot({ data, label }: { data: LearningData; label: string }) {
+  const { tr } = useLanguage();
   const records = Object.values(data.lessons);
   return (
     <dl className={study.dataSnapshot} aria-label={label}>
       <div>
         <dt>
           <BookOpenCheck size={16} />
-          完成课程
+          {tr("完成课程")}
         </dt>
         <dd>
           {records.filter((record) => record.completion).length}
@@ -783,14 +786,14 @@ function DataSnapshot({ data, label }: { data: LearningData; label: string }) {
       <div>
         <dt>
           <Bookmark size={16} />
-          收藏课程
+          {tr("收藏课程")}
         </dt>
         <dd>{records.filter((record) => record.bookmarked).length}</dd>
       </div>
       <div>
         <dt>
           <StickyNote size={16} />
-          学习笔记
+          {tr("学习笔记")}
         </dt>
         <dd>{records.filter((record) => record.notes?.trim()).length}</dd>
       </div>

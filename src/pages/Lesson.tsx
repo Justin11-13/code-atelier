@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -32,14 +33,15 @@ import { CodeWalkthrough } from "../components/CodeWalkthrough";
 import { exerciseWalkthrough } from "../content/walkthrough";
 import styles from "../styles/Lesson.module.css";
 export function LessonPage({ theme }: { theme: string }) {
+  const { tr } = useLanguage();
   const { trackId = "", lessonNumber = "1" } = useParams();
   const track = getTrack(trackId);
   const { course, error } = useCourse(trackId);
   const number = Number(lessonNumber);
-  if (!track) return <CourseStatus error="学习路线不存在。" />;
+  if (!track) return <CourseStatus error={tr("学习路线不存在。")} />;
   if (!course) return <CourseStatus error={error} />;
   const lesson = course.lessons[number - 1];
-  if (!lesson) return <CourseStatus error="课程编号必须是 1 到 24。" />;
+  if (!lesson) return <CourseStatus error={tr("课程编号必须是 1 到 24。")} />;
   return (
     <LessonWorkbench
       key={lesson.id}
@@ -61,6 +63,8 @@ function LessonWorkbench({
   course: Course;
   theme: string;
 }) {
+  const { lessonReader, tr } = useLanguage();
+  const read = lessonReader(lesson, course.lessons[lesson.number % course.lessons.length]);
   const store = useStore();
   const record = store.data.lessons[lesson.id];
   const [drawer, setDrawer] = useState(false);
@@ -120,7 +124,7 @@ function LessonWorkbench({
           onClick={() => setDrawer(true)}
         >
           <List size={16} />
-          课程目录
+          {tr("课程目录")}
         </button>
         <Link to={`/tracks/${track.id}`}>
           <span className={styles.languageIcon}>{track.short}</span>
@@ -130,10 +134,10 @@ function LessonWorkbench({
         <span className={styles.toolbarCount}>
           {String(lesson.number).padStart(2, "0")} / 24
         </span>
-        <span className={styles.progressLabel}>{completed} 节已完成</span>
+        <span className={styles.progressLabel}>{completed} {tr("节已完成")}</span>
         <button
           className={`${styles.bookmark} iconButton`}
-          aria-label={record?.bookmarked ? "取消收藏" : "收藏课程"}
+          aria-label={record?.bookmarked ? tr("取消收藏") : tr("收藏课程")}
           aria-pressed={!!record?.bookmarked}
           onClick={() =>
             store.lesson(lesson.id, { bookmarked: !record?.bookmarked })
@@ -147,7 +151,7 @@ function LessonWorkbench({
         {record?.completion && (
           <span className={styles.completionBadge}>
             <CheckCircle2 size={14} />
-            {record.completion === "passed" ? "自动通过" : "自评完成"}
+            {record.completion === "passed" ? tr("自动通过") : tr("自评完成")}
           </span>
         )}
       </header>
@@ -159,7 +163,7 @@ function LessonWorkbench({
             aria-hidden={!drawer}
             tabIndex={-1}
             className={styles.backdrop}
-            aria-label="关闭课程目录"
+            aria-label={tr("关闭课程目录")}
             onClick={() => setDrawer(false)}
           />
           <aside
@@ -174,11 +178,11 @@ function LessonWorkbench({
             inert={!drawer}
           >
             <div>
-              <h2 id="directory-title">{track.name} 课程目录</h2>
+              <h2 id="directory-title">{track.name} {tr("课程目录")}</h2>
               <button
                 data-dialog-close
                 className="iconButton"
-                aria-label="关闭课程目录"
+                aria-label={tr("关闭课程目录")}
                 onClick={() => setDrawer(false)}
               >
                 <X size={18} />
@@ -192,7 +196,7 @@ function LessonWorkbench({
                 to={`/learn/${track.id}/${l.number}`}
               >
                 <span>{String(l.number).padStart(2, "0")}</span>
-                {l.title}
+                {read(l.title)}
                 {store.data.lessons[l.id]?.completion && (
                   <CheckCircle2 size={13} />
                 )}
@@ -204,7 +208,7 @@ function LessonWorkbench({
       <MotionGroup activeKey={tab}
         className={styles.mobileTabs}
         role="tablist"
-        aria-label="学习区域"
+        aria-label={tr("学习区域")}
         style={
           {
             "--tab-index": ["讲解", "代码", "结果"].indexOf(tab),
@@ -244,7 +248,7 @@ function LessonWorkbench({
               buttons?.[next]?.focus();
             }}
           >
-            {name}
+            {tr(name)}
           </button>
         ))}
       </MotionGroup>
@@ -263,20 +267,20 @@ function LessonWorkbench({
           <div className={styles.lessonHero}>
             <div className={styles.lessonArticleTop}>
               <span className={styles.eyebrow}>
-                LESSON {String(lesson.number).padStart(2, "0")} / {lesson.level}
+                LESSON {String(lesson.number).padStart(2, "0")} / {tr(lesson.level)}
               </span>
               <span>
                 <span className={styles.liveDot} />
-                {track.runtime === "local" ? "本地实战" : "互动课程"}
+                {track.runtime === "local" ? tr("本地实战") : tr("互动课程")}
               </span>
             </div>
-            <h1>{lesson.title}</h1>
+            <h1>{read(lesson.title)}</h1>
             <p className={styles.lessonSubtitle}>
-              理解一个概念，再亲手让它发生。
+              {tr("理解一个概念，再亲手让它发生。")}
             </p>
             <div className={styles.termTags}>
               {lesson.terms.map((term) => (
-                <span key={term}>{term}</span>
+                <span key={term}>{read(term)}</span>
               ))}
             </div>
           </div>
@@ -294,11 +298,11 @@ function LessonWorkbench({
           <div className={styles.objectives}>
             <strong>
               <Sparkles size={16} />
-              这一课，你会学到
+              {tr("这一课，你会学到")}
             </strong>
             <ul>
               {lesson.objectives.map((x) => (
-                <li key={x}>{x}</li>
+                <li key={x}>{read(x)}</li>
               ))}
             </ul>
           </div>
@@ -307,14 +311,14 @@ function LessonWorkbench({
             tabIndex={-1}
             className={styles.sectionHeading}
           >
-            <span>01</span>从完整代码开始
+            <span>01</span>{tr("从完整代码开始")}
             <BookOpen size={17} />
           </h2>
           <LessonTeaching lesson={lesson} track={track} />
           <div className={styles.pitfall}>
-            <strong>常见误区</strong>
-            <p>“{lesson.mistake}”</p>
-            <p>{lesson.explanation[0]}</p>
+            <strong>{tr("常见误区")}</strong>
+            <p>“{read(lesson.mistake)}”</p>
+            <p>{read(lesson.explanation[0])}</p>
           </div>
           <section
             id="lesson-exercise"
@@ -322,13 +326,13 @@ function LessonWorkbench({
             className={styles.exercise}
           >
             <span className={styles.eyebrow}>YOUR TURN</span>
-            <h2>动手练习</h2>
-            <p>{lesson.exercise.prompt}</p>
+            <h2>{tr("动手练习")}</h2>
+            <p>{read(lesson.exercise.prompt)}</p>
             <p className={styles.muted}>
-              修改代码，写下你的实现。
+              {tr("修改代码，写下你的实现。")}
               {["python", "javascript"].includes(lesson.runtime)
-                ? "运行结果与预期输出一致时记录为自动通过。"
-                : "完成运行后按验收要求自评。"}
+                ? tr("运行结果与预期输出一致时记录为自动通过。")
+                : tr("完成运行后按验收要求自评。")}
             </p>
             <button
               className="button small"
@@ -338,7 +342,7 @@ function LessonWorkbench({
               }}
             >
               <Code2 size={15} />
-              开始这道练习
+              {tr("开始这道练习")}
               <ArrowRight size={14} />
             </button>
             <div className={styles.exerciseHelp}>
@@ -349,25 +353,25 @@ function LessonWorkbench({
                   setHint(Math.min(hint + 1, lesson.exercise.hints.length))
                 }
               >
-                查看提示 {hint}/{lesson.exercise.hints.length}
+                {tr("查看提示")} {hint}/{lesson.exercise.hints.length}
               </button>
             </div>
             {lesson.exercise.hints.slice(0, hint).map((x, i) => (
               <p className={styles.hint} key={i}>
-                <strong>提示 {i + 1}</strong> {x}
+                <strong>{tr("提示")} {i + 1}</strong> {read(x)}
               </p>
             ))}
             <details className={styles.solution}>
               <summary className={styles.solutionToggle}>
-                参考实现与解析 <ChevronDown size={15} />
+                {tr("参考实现与解析")} <ChevronDown size={15} />
               </summary>
               <div className={styles.solutionContent}>
                 <CodeBlock
                   code={lesson.exercise.solution}
-                  label="参考实现"
+                  label={tr("参考实现")}
                   language={track.editor}
                 />
-                <p>{lesson.exercise.explanation}</p>
+                <p>{read(lesson.exercise.explanation)}</p>
                 {lesson.guide && <CodeWalkthrough code={lesson.exercise.solution} language={track.editor} steps={exerciseWalkthrough(lesson)} />}
               </div>
             </details>
@@ -375,26 +379,25 @@ function LessonWorkbench({
           <section id="lesson-quiz" tabIndex={-1} className={styles.quiz}>
             <span className={styles.eyebrow}>CHECK YOUR UNDERSTANDING</span>
             <h2>
-              理解检查{" "}
+              {tr("理解检查")}{" "}
               <small className={styles.quizProgress}>
-                {answered} / {lesson.quizzes.length} 已答
+                {answered} / {lesson.quizzes.length} {tr("已答")}
               </small>
             </h2>
             <p className={styles.muted}>
-              从结果、原理到应用，完成 5
-              题检查理解。答错可以重选，也可以直接问助教。
+              {tr("从结果、原理到应用，完成 5 题检查理解。答错可以重选，也可以直接问助教。")}
             </p>
             <p className={styles.muted}>
               <Link
                 className={styles.exerciseHelp}
                 to={`/practice?language=${track.id}`}
               >
-                继续 Degree / Intern 题库与 theory →
+                {tr("继续 Degree / Intern 题库与 theory →")}
               </Link>
             </p>
             <div className={styles.quizOverview}>
               <div
-                aria-label={`理解检查进度：已答 ${answered} 题，正确 ${correct} 题`}
+                aria-label={tr("理解检查进度：已答 {0} 题，正确 {1} 题", answered, correct)}
                 className={styles.quizDots}
               >
                 {lesson.quizzes.map((quiz, index) => (
@@ -408,7 +411,7 @@ function LessonWorkbench({
                           ? "correct"
                           : "retry"
                     }
-                    aria-label={`第 ${index + 1} 题：${record?.quiz?.[quiz.id] === undefined ? "未作答" : record.quiz[quiz.id] === quiz.correct ? "已掌握" : "需要巩固"}`}
+                    aria-label={tr("第 {0} 题：{1}", index + 1, record?.quiz?.[quiz.id] === undefined ? tr("未作答") : record.quiz[quiz.id] === quiz.correct ? tr("已掌握") : tr("需要巩固"))}
                     onClick={(event) => {
                       event.preventDefault();
                       const target = document.getElementById(quiz.id);
@@ -432,8 +435,8 @@ function LessonWorkbench({
               </div>
               <span aria-live="polite">
                 {correct === 5
-                  ? "全部掌握，继续保持。"
-                  : `已掌握 ${correct} / 5`}
+                  ? tr("全部掌握，继续保持。")
+                  : tr("已掌握 {0} / 5", correct)}
               </span>
             </div>
             {lesson.quizzes.map((quiz, i) => (
@@ -444,7 +447,7 @@ function LessonWorkbench({
                 className={styles.quizQuestion}
               >
                 <h3>
-                  {i + 1}. {quiz.prompt}
+                  {i + 1}. {read(quiz.prompt)}
                 </h3>
                 {quiz.choices.map((choice, index) => {
                   const selected = record?.quiz?.[quiz.id] === index;
@@ -460,7 +463,7 @@ function LessonWorkbench({
                         }
                       >
                         <span>{String.fromCharCode(65 + index)}</span>
-                        <pre>{choice.text}</pre>
+                        <pre>{read(choice.text)}</pre>
                         {selected &&
                           (index === quiz.correct ? (
                             <CheckCircle2 size={17} />
@@ -470,7 +473,7 @@ function LessonWorkbench({
                       </button>
                       {selected && (
                         <p className={styles.quizExplanation}>
-                          {choice.explanation}
+                          {read(choice.explanation)}
                         </p>
                       )}
                     </div>
@@ -480,12 +483,12 @@ function LessonWorkbench({
                   className={`button secondary small ${styles.askQuiz}`}
                   onClick={() =>
                     assistant.current?.ask(
-                      `${quiz.prompt}\n${quiz.choices.map((choice, index) => `${String.fromCharCode(65 + index)}. ${choice.text}`).join("\n")}\n我的选择：${record?.quiz?.[quiz.id] === undefined ? "还没选择" : String.fromCharCode(65 + record.quiz[quiz.id])}`,
+                      `${read(quiz.prompt)}\n${quiz.choices.map((choice, index) => `${String.fromCharCode(65 + index)}. ${read(choice.text)}`).join("\n")}\n${tr("我的选择：")}${record?.quiz?.[quiz.id] === undefined ? tr("还没选择") : String.fromCharCode(65 + record.quiz[quiz.id])}`,
                     )
                   }
                 >
                   <Sparkles size={13} />
-                  这题问 AI
+                  {tr("这题问 AI")}
                 </button>
               </div>
             ))}
@@ -493,11 +496,11 @@ function LessonWorkbench({
           <section id="lesson-notes" tabIndex={-1} className={styles.notes}>
             <h2>
               <NotebookPen size={19} />
-              用自己的话记下来
+              {tr("用自己的话记下来")}
             </h2>
             <textarea
-              aria-label="课程笔记"
-              placeholder="什么让你恍然大悟？哪里还需要再试一次？"
+              data-assistant-private aria-label={tr("课程笔记")}
+              placeholder={tr("什么让你恍然大悟？哪里还需要再试一次？")}
               value={record?.notes ?? ""}
               maxLength={200000}
               onChange={(e) =>
@@ -506,10 +509,10 @@ function LessonWorkbench({
             />
             <small>
               {store.saveStatus === "error"
-                ? "暂未保存，请先导出学习数据备份。"
+                ? tr("暂未保存，请先导出学习数据备份。")
                 : store.saveStatus === "saving"
-                  ? "正在保存笔记…"
-                  : `已保存在本机 · ${(record?.notes ?? "").length} 字 · 可在「我的收藏与笔记」查看`}
+                  ? tr("正在保存笔记…")
+                  : tr("已保存在本机 · {0} 字 · 可在「我的收藏与笔记」查看", (record?.notes ?? "").length)}
             </small>
           </section>
           <div className={styles.lessonEnd}>
@@ -524,41 +527,41 @@ function LessonWorkbench({
                 });
                 setNotice(
                   record?.completion === "self"
-                    ? "已撤销自评完成，草稿和笔记会保留。"
-                    : "已记录为自评完成，可再次点击撤销。",
+                    ? tr("已撤销自评完成，草稿和笔记会保留。")
+                    : tr("已记录为自评完成，可再次点击撤销。"),
                 );
               }}
             >
               <CheckCircle2 size={16} />
               {record?.completion === "passed"
-                ? "练习已自动通过"
+                ? tr("练习已自动通过")
                 : record?.completion === "self"
-                  ? "已自评完成 · 撤销"
-                  : "标记为自评完成"}
+                  ? tr("已自评完成 · 撤销")
+                  : tr("标记为自评完成")}
             </button>
             <a href={lesson.source} target="_blank" rel="noreferrer">
-              官方文档
+              {tr("官方文档")}
               <ExternalLink size={14} />
             </a>
           </div>
-          {notice && <p role="status">{notice}</p>}
-          <nav className={styles.lessonPagination} aria-label="课程翻页">
+          {notice && <p role="status">{tr(notice)}</p>}
+          <nav className={styles.lessonPagination} aria-label={tr("课程翻页")}>
             {lesson.number > 1 ? (
               <Link to={`/learn/${track.id}/${lesson.number - 1}`}>
                 <ArrowLeft size={16} />
-                上一课
+                {tr("上一课")}
               </Link>
             ) : (
               <span />
             )}
             {lesson.number < 24 ? (
               <Link to={`/learn/${track.id}/${lesson.number + 1}`}>
-                下一课
+                {tr("下一课")}
                 <ArrowRight size={16} />
               </Link>
             ) : (
               <Link to={`/projects/${track.id}/${course.projects[0].id}`}>
-                进入项目实战
+                {tr("进入项目实战")}
                 <ArrowRight size={16} />
               </Link>
             )}
@@ -569,13 +572,13 @@ function LessonWorkbench({
             type="button"
             role="separator"
             className={styles.resizeHandle}
-            aria-label="调整阅读区宽度"
-            title="左右拖动调整宽度；也可用方向键，Home / End"
+            aria-label={tr("调整阅读区宽度")}
+            title={tr("左右拖动调整宽度；也可用方向键，Home / End")}
             aria-orientation="vertical"
             aria-valuemin={35}
             aria-valuemax={65}
             aria-valuenow={ratio}
-            aria-valuetext={`阅读区 ${ratio}%，代码区 ${100 - ratio}%`}
+            aria-valuetext={tr("阅读区 {0}%，代码区 {1}%", ratio, 100 - ratio)}
             onPointerDown={(event) => {
               if (event.button !== 0 || !grid.current) return;
               event.preventDefault();
@@ -644,7 +647,7 @@ function LessonWorkbench({
             ref={playground}
             onAsk={() =>
               assistant.current?.ask(
-                "请帮我检查当前代码和运行结果，先定位问题并给出修改提示。",
+                tr("请帮我检查当前代码和运行结果，先定位问题并给出修改提示。"),
               )
             }
             lesson={lesson}

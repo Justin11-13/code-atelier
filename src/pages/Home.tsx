@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MotionGroup, MotionList } from "../components/MotionSurface";
@@ -15,6 +16,7 @@ import type { Lesson } from "../content/types";
 import desk from "../styles/StudyDesk.module.css";
 
 function Recall({ lessons, start, language }: { lessons: Lesson[]; start: number; language: string }) {
+  const { read, tr } = useLanguage();
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);
   const lesson = lessons[index];
@@ -23,35 +25,36 @@ function Recall({ lessons, start, language }: { lessons: Lesson[]; start: number
     setShown(false);
   }
   return (
-    <section className={desk.sheet} aria-label="随堂练习">
+    <section className={desk.sheet} aria-label={tr("随堂练习")}>
       <div className={desk.sheetTop}>
-        <h2><PencilLine size={19} /> 随堂练习</h2>
+        <h2><PencilLine size={19} /> {tr("随堂练习")}</h2>
         <div className={desk.pager}>
-          <button aria-label="上一题" onClick={() => move(-1)}><ChevronLeft size={17} /></button>
+          <button aria-label={tr("上一题")} onClick={() => move(-1)}><ChevronLeft size={17} /></button>
           <span>{index + 1} / {lessons.length}</span>
-          <button aria-label="下一题" onClick={() => move(1)}><ChevronRight size={17} /></button>
+          <button aria-label={tr("下一题")} onClick={() => move(1)}><ChevronRight size={17} /></button>
         </div>
       </div>
       <div className={desk.question} aria-live="polite">
-        <p>{language} · 第 {lesson.number} 课</p>
-        <h3>{shown ? "运行结果" : lesson.runtime === "dom" || lesson.runtime === "three" ? "运行后会看到什么？" : "这段代码会输出什么？"}</h3>
+        <p>{language} · {tr("第 {0} 课", lesson.number)}</p>
+        <h3>{shown ? tr("运行结果") : lesson.runtime === "dom" || lesson.runtime === "three" ? tr("运行后会看到什么？") : tr("这段代码会输出什么？")}</h3>
         <div className={desk.sample} key={lesson.id + String(shown)} tabIndex={0}>
-          <pre>{shown ? lesson.expected || "没有输出" : lesson.code}</pre>
-          {shown && <p>{lesson.explanation[0]}</p>}
-          {!shown && lesson.stdin && <p>输入 {lesson.stdin}</p>}
+          <pre>{shown ? lesson.expected || tr("没有输出") : lesson.code}</pre>
+          {shown && <p>{read(lesson.explanation[0])}</p>}
+          {!shown && lesson.stdin && <p>{tr("输入")} {lesson.stdin}</p>}
         </div>
       </div>
       <div className={desk.sheetBottom}>
         <button onClick={() => setShown(!shown)} aria-expanded={shown}>
-          {shown ? <EyeOff size={16} /> : <Eye size={16} />}{shown ? "返回题目" : "查看答案"}
+          {shown ? <EyeOff size={16} /> : <Eye size={16} />}{shown ? tr("返回题目") : tr("查看答案")}
         </button>
-        <Link to={`/learn/${lesson.trackId}/${lesson.number}`}>去试一试 <ArrowUpRight size={15} /></Link>
+        <Link to={`/learn/${lesson.trackId}/${lesson.number}`}>{tr("去试一试")} <ArrowUpRight size={15} /></Link>
       </div>
     </section>
   );
 }
 
 export function HomePage() {
+  const { locale, read, tr } = useLanguage();
   const { data } = useStore();
   const records = Object.entries(data.lessons);
   const active = [...records].sort(
@@ -84,44 +87,44 @@ export function HomePage() {
   const position = lessons.findIndex(item => item.number === next);
   const lesson = lessons[position];
   const done = lessons.filter(item => data.lessons[item.id]?.completion).length;
-  const date = new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" });
+  const date = new Date().toLocaleDateString(locale, { month: "long", day: "numeric", weekday: "long" });
   const first = Math.max(0, Math.min(position, lessons.length - 3));
   return (
     <div className={desk.home}>
       <header className={desk.heading}>
-        <h1>我的学习</h1>
+        <h1>{tr("我的学习")}</h1>
         <span><CalendarDays size={16} />{date}</span>
-        <Link to="/courses">探索所有课程 <ArrowUpRight size={16} /></Link>
+        <Link to="/courses">{tr("探索所有课程")} <ArrowUpRight size={16} /></Link>
       </header>
       {course && lesson ? <>
         <div className={desk.workspace}>
           <section className={desk.board}>
             <img src="/atelier-terminal.svg" alt="" />
             <div className={desk.copy}>
-              <div className={desk.kicker}><BookOpen size={19} />{track.name}<span>/</span>{project ? "实战项目" : `第 ${next} 课 · ${lesson.level}`}</div>
-              <h2>{project?.title ?? lesson.title}</h2>
-              <p>{project?.description ?? lesson.explanation[0]}</p>
+              <div className={desk.kicker}><BookOpen size={19} />{track.name}<span>/</span>{project ? tr("实战项目") : tr("第 {0} 课 · {1}", next, tr(lesson.level))}</div>
+              <h2>{read(project?.title ?? lesson.title)}</h2>
+              <p>{read(project?.description ?? lesson.explanation[0])}</p>
               <Link className={desk.start} to={continueURL}>
-                {project ? data.projects[project.id]?.complete ? "回顾项目" : "开始项目" : active ? "继续学习" : "开始第一课"}
+                {project ? data.projects[project.id]?.complete ? tr("回顾项目") : tr("开始项目") : active ? tr("继续学习") : tr("开始第一课")}
                 <ArrowRight size={18} />
               </Link>
             </div>
             <div className={desk.progress}>
-              <div><span>{track.name} 学习进度</span><span>{done} / {lessons.length} 课</span></div>
-              <div role="progressbar" aria-label="当前路线进度" aria-valuenow={done} aria-valuemin={0} aria-valuemax={lessons.length}>
+              <div><span>{track.name} {tr("学习进度")}</span><span>{done} / {lessons.length} {tr("节课程")}</span></div>
+              <div role="progressbar" aria-label={tr("当前路线进度")} aria-valuenow={done} aria-valuemin={0} aria-valuemax={lessons.length}>
                 {lessons.map(item => <i key={item.id} data-state={data.lessons[item.id]?.completion ? "done" : item === lesson ? "current" : ""} />)}
               </div>
             </div>
           </section>
           <Recall key={lesson.id} lessons={lessons} start={position} language={track.name} />
         </div>
-        <section className={desk.sequence} aria-label="课程安排">
+        <section className={desk.sequence} aria-label={tr("课程安排")}>
           {lessons.slice(first, first + 3).map(item => {
             const complete = data.lessons[item.id]?.completion;
             return <Link key={item.id} to={`/learn/${track.id}/${item.number}`} aria-current={item === lesson && !project ? "step" : undefined}>
               <span className={desk.number}>{complete ? <Check size={19} /> : String(item.number).padStart(2, "0")}</span>
-              <div><small>{complete ? "已完成" : item === lesson ? "当前课程" : item.number < next ? "回顾" : item.number === next + 1 ? "下一课" : "预习"}</small>
-                <strong>{item.title}</strong></div>
+              <div><small>{complete ? tr("已完成") : item === lesson ? tr("当前课程") : item.number < next ? tr("回顾") : item.number === next + 1 ? tr("下一课") : tr("预习")}</small>
+                <strong>{read(item.title)}</strong></div>
               <ChevronRight size={18} />
             </Link>;
           })}
@@ -129,28 +132,28 @@ export function HomePage() {
       </> : <CourseStatus error={error} />}
       <section>
         <div className={styles.sectionTitle}>
-          <h2>学习路线</h2>
-          <span className={desk.total}>已完成 {completed} 节课程</span>
+          <h2>{tr("学习路线")}</h2>
+          <span className={desk.total}>{tr("已完成")} {completed} {tr("节课程")}</span>
         </div>
         <div className={styles.filterTabs}>
-          <MotionGroup activeKey={tab} className={styles.segmentedControl} role="group" aria-label="学习路线范围">
+          <MotionGroup activeKey={tab} className={styles.segmentedControl} role="group" aria-label={tr("学习路线范围")}>
             <button
               className={tab === "priority" ? styles.activeFilter : ""}
               aria-pressed={tab === "priority"}
               onClick={() => setTab("priority")}
             >
-              优先学习
+              {tr("优先学习")}
             </button>
             <button
               className={tab === "all" ? styles.activeFilter : ""}
               aria-pressed={tab === "all"}
               onClick={() => setTab("all")}
             >
-              全部路线 <span>{tracks.length}</span>
+              {tr("全部路线")} <span>{tracks.length}</span>
             </button>
           </MotionGroup>
           <span className={styles.filterNote}>
-            每条路线包含基础课、进阶课和实战项目
+            {tr("每条路线包含基础课、进阶课和实战项目")}
           </span>
         </div>
         <MotionList activeKey={tab} className={styles.trackGrid}>
@@ -164,11 +167,11 @@ export function HomePage() {
       <section className={styles.bottomNote}>
         <ShieldCheck size={25} />
         <div>
-          <h3>学习数据备份</h3>
-          <p>草稿、笔记与进度保存在本机。换设备前，记得导出备份。</p>
+          <h3>{tr("学习数据备份")}</h3>
+          <p>{tr("草稿、笔记与进度保存在本机。换设备前，记得导出备份。")}</p>
         </div>
         <Link to="/settings">
-          管理学习数据
+          {tr("管理学习数据")}
           <ArrowUpRight size={16} />
         </Link>
       </section>

@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { RotateCw, X } from "lucide-react";
@@ -7,6 +8,7 @@ import styles from "../styles/RefreshButton.module.css";
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 export function RefreshButton() {
+  const { tr } = useLanguage();
   const store = useStore();
   const latest = useRef(store);
   latest.current = store;
@@ -70,28 +72,28 @@ export function RefreshButton() {
       <button
         type="button"
         className={styles.button}
-        aria-label="刷新页面"
-        title="保存记录并刷新当前页面；AI 对话与运行结果会清空"
+        aria-label={tr("刷新页面")}
+        title={tr("保存记录并刷新当前页面；AI 对话与运行结果会清空")}
         aria-busy={refreshing}
         disabled={refreshing}
         onClick={() => void refresh()}
       >
         <RotateCw size={16} aria-hidden="true" />
-        <span>{refreshing ? "正在保存" : "刷新页面"}</span>
+        <span>{refreshing ? tr("正在保存") : tr("刷新页面")}</span>
       </button>
-      {refreshing && <span className={styles.srOnly} role="status">正在保存学习记录，完成后刷新页面。</span>}
+      {refreshing && <span className={styles.srOnly} role="status">{tr("正在保存学习记录，完成后刷新页面。")}</span>}
       {error && (
         <div className={styles.message} role="alert">
-          <p>{error}</p>
+          <p>{tr(error)}</p>
           <div>
             {needsDownload ? (
               <button type="button" className={styles.download} onClick={() => {
-                const download = document.querySelector<HTMLButtonElement>('button[aria-label="下载图形源码"]');
+                const download = document.querySelector<HTMLButtonElement>('button[data-download-graphics]');
                 download?.focus({ preventScroll: false });
                 download?.click();
-              }}>下载未保存的图形源码</button>
-            ) : <Link to="/settings" onClick={() => setError("")}>导出学习数据</Link>}
-            <button className="iconButton" type="button" aria-label="关闭刷新提示" onClick={() => setError("")}><X size={15} /></button>
+              }}>{tr("下载未保存的图形源码")}</button>
+            ) : <Link to="/settings" onClick={() => setError("")}>{tr("导出学习数据")}</Link>}
+            <button className="iconButton" type="button" aria-label={tr("关闭刷新提示")} onClick={() => setError("")}><X size={15} /></button>
           </div>
         </div>
       )}

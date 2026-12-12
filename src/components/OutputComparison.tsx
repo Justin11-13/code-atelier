@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useState } from "react";
 import { getOutputDifference } from "../runners/output-difference";
 import styles from "../styles/OutputComparison.module.css";
@@ -8,6 +9,7 @@ export function OutputComparison({
   actual: string;
   expected: string;
 }) {
+  const { tr } = useLanguage();
   const [spaces, setSpaces] = useState(false);
   const difference = getOutputDifference(actual, expected);
   if (!difference) return null;
@@ -19,23 +21,23 @@ export function OutputComparison({
   return (
     <details className={styles.comparison} open>
       <summary>
-        首处差异 · 第 {line + 1} 行，第 {column + 1} 列
+        {tr("首处差异 · 第")} {line + 1} {tr("行，第")} {column + 1} {tr("列")}
       </summary>
       <div className={styles.body}>
         <div className={styles.tools}>
-          <span>高亮处开始不同</span>
+          <span>{tr("高亮处开始不同")}</span>
           <button aria-pressed={spaces} onClick={() => setSpaces(!spaces)}>
-            显示空白符
+            {tr("显示空白符")}
           </button>
         </div>
         <div className={styles.columns}>
           {[
-            { label: "实际输出", lines: actualLines },
-            { label: "预期输出", lines: expectedLines },
+            { label: tr("实际输出"), lines: actualLines },
+            { label: tr("预期输出"), lines: expectedLines },
           ].map(({ label, lines }) => (
             <section key={label} aria-label={label}>
-              <h4>{label}</h4>
-              <pre tabIndex={0} aria-label={`${label}差异片段`}>
+              <h4>{tr(label)}</h4>
+              <pre tabIndex={0} aria-label={tr("{0}差异片段", tr(label))}>
                 {Array.from(
                   {
                     length: Math.min(
@@ -56,17 +58,17 @@ export function OutputComparison({
                       <span aria-hidden="true">{index + 1}</span>
                       <code>
                         {lines[index] === undefined ? (
-                          <em>无此行</em>
+                          <em>{tr("无此行")}</em>
                         ) : index === line ? (
                           <>
                             {visible(chars.slice(0, column).join(""))}
                             <mark>
-                              {visible(chars[column] ?? "") || <em>行尾</em>}
+                              {visible(chars[column] ?? "") || <em>{tr("行尾")}</em>}
                             </mark>
                             {visible(chars.slice(column + 1).join(""))}
                           </>
                         ) : (
-                          visible(lines[index]) || <em>空行</em>
+                          visible(lines[index]) || <em>{tr("空行")}</em>
                         )}
                       </code>
                     </span>
@@ -77,7 +79,7 @@ export function OutputComparison({
           ))}
         </div>
         <p>
-          忽略整个输出末尾的空白；其他空格、大小写和换行需要与预期一致。这里只显示首处差异附近的内容。
+          {tr("忽略整个输出末尾的空白；其他空格、大小写和换行需要与预期一致。这里只显示首处差异附近的内容。")}
         </p>
       </div>
     </details>

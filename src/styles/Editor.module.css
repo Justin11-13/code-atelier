@@ -89,3 +89,5 @@
     line-height: 28px;
   }
 }
+
+.editorTitle { font-size: 14px; color: var(--strong); margin-right: 8px; }

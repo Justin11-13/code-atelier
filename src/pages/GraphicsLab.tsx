@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { lazy, Suspense, useImperativeHandle, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -37,6 +38,7 @@ const readDraft = (kind: string) => {
   }
 };
 export default function GraphicsLab({ theme }: { theme: string }) {
+  const { tr } = useLanguage();
   const [params, setParams] = useSearchParams();
   const mode = params.get("engine") === "webgl" ? "webgl" : "three";
   const { course, error } = useCourse("three");
@@ -45,30 +47,29 @@ export default function GraphicsLab({ theme }: { theme: string }) {
       <div className={styles.heading}>
         <div>
           <span className={styles.eyebrow}>GRAPHICS LAB</span>
-          <h1>实时图形实验室</h1>
+          <h1>{tr("实时图形实验室")}</h1>
           <p>
-            在 App 内编写 Three.js 与原生 WebGL
-            2。开启实时预览，边改代码边看画面。
+            {tr("在 App 内编写 Three.js 与原生 WebGL 2。开启实时预览，边改代码边看画面。")}
           </p>
         </div>
-        <Link to="/tracks/three">Three.js 学习路线 <ArrowUpRight size={15} /></Link>
+        <Link to="/tracks/three">{tr("Three.js 学习路线")} <ArrowUpRight size={15} /></Link>
       </div>
       <div className={styles.workbenchBar}>
-        <MotionGroup activeKey={mode} className={styles.engine} role="group" aria-label="图形引擎">
+        <MotionGroup activeKey={mode} className={styles.engine} role="group" aria-label={tr("图形引擎")}>
           <button
             aria-pressed={mode === "three"}
             onClick={() => setParams({ engine: "three" })}
           >
-            Three.js <small>场景与材质</small>
+            Three.js <small>{tr("场景与材质")}</small>
           </button>
           <button
             aria-pressed={mode === "webgl"}
             onClick={() => setParams({ engine: "webgl" })}
           >
-            WebGL 2 <small>GLSL 与管线</small>
+            WebGL 2 <small>{tr("GLSL 与管线")}</small>
           </button>
         </MotionGroup>
-        <p className={styles.shortcut}><kbd>Ctrl</kbd> + <kbd>Enter</kbd><span>运行场景 · Mac 使用 ⌘</span></p>
+        <p className={styles.shortcut}><kbd>Ctrl</kbd> + <kbd>Enter</kbd><span>{tr("运行场景 · Mac 使用 ⌘")}</span></p>
       </div>
       {course ? (
         <GraphicsWorkbench
@@ -78,7 +79,7 @@ export default function GraphicsLab({ theme }: { theme: string }) {
           base={course.lessons[0]}
         />
       ) : (
-        <p>{error ?? "正在准备实验室…"}</p>
+        <p>{error ?? tr("正在准备实验室…")}</p>
       )}
     </div>
   );
@@ -92,6 +93,7 @@ function GraphicsWorkbench({
   theme: string;
   base: import("../content/types").Lesson;
 }) {
+  const { tr } = useLanguage();
   const [code, setCode] = useState(
     () => readDraft(mode) ?? graphicsExamples[mode],
   );
@@ -156,8 +158,8 @@ function GraphicsWorkbench({
     <div className={`${styles.workspace} ${docked ? styles.docked : ""}`}>
       <section
         className={styles.code}
-        aria-label="图形代码区"
-        data-refresh-error={saveError ? "图形草稿尚未保存。请先下载图形源码备份，再重试刷新。" : undefined}
+        aria-label={tr("图形代码区")}
+        data-refresh-error={saveError ? tr("图形草稿尚未保存。请先下载图形源码备份，再重试刷新。") : undefined}
         onKeyDownCapture={(event) => {
           if (
             event.key === "Enter" &&
@@ -174,7 +176,7 @@ function GraphicsWorkbench({
           <span>{mode === "three" ? "Three.js" : "WebGL 2 / GLSL"}</span>
         </div>
         <div className={styles.editor}>
-          <Suspense fallback={<p>正在准备编辑器…</p>}>
+          <Suspense fallback={<p>{tr("正在准备编辑器…")}</p>}>
             <Editor
               value={code}
               onChange={(value) => {
@@ -183,7 +185,7 @@ function GraphicsWorkbench({
               }}
               language="javascript"
               theme={theme}
-              label="图形代码编辑器"
+              label={tr("图形代码编辑器")}
             />
           </Suspense>
         </div>
@@ -191,8 +193,8 @@ function GraphicsWorkbench({
           <div className={styles.actions}>
             <button
               className="iconButton"
-              aria-label="恢复图形示例"
-              title="恢复示例，可撤销"
+              aria-label={tr("恢复图形示例")}
+              title={tr("恢复示例，可撤销")}
               onClick={() => {
                 if (code !== graphicsExamples[mode]) {
                   setBackup(code);
@@ -204,8 +206,8 @@ function GraphicsWorkbench({
             </button>
             <button
               className="iconButton"
-              aria-label="下载图形源码"
-              title="下载源码"
+              data-download-graphics aria-label={tr("下载图形源码")}
+              title={tr("下载源码")}
               onClick={() =>
                 download(mode === "three" ? "scene.js" : "webgl.js", code)
               }
@@ -218,16 +220,16 @@ function GraphicsWorkbench({
               onClick={() => scene.current?.stop()}
             >
               <Square size={13} />
-              停止
+              {tr("停止")}
             </button>
             <button className="button small" onClick={() => scene.current?.run()}>
               <Play size={14} />
-              运行场景
+              {tr("运行场景")}
             </button>
           </div>
           {backup !== null && (
             <p className={styles.save}>
-              已恢复示例。
+              {tr("已恢复示例。")}
               <button
                 className="textButton"
                 onClick={() => {
@@ -235,12 +237,12 @@ function GraphicsWorkbench({
                   setBackup(null);
                 }}
               >
-                撤销恢复
+                {tr("撤销恢复")}
               </button>
             </p>
           )}
           <p className={styles.save} role="status">
-            {save}
+            {tr(save)}
           </p>
         </div>
       </section>
@@ -249,76 +251,69 @@ function GraphicsWorkbench({
           ref={scene}
           code={code}
           onState={setState}
-          label={mode === "three" ? "Three.js 场景" : "WebGL 2 场景"}
+          label={mode === "three" ? tr("Three.js 场景") : tr("WebGL 2 场景")}
         />
         <div className={styles.output}>
           <div className={styles.outputHeading}>
-            <strong><Terminal size={14} />运行输出</strong>
+            <strong><Terminal size={14} />{tr("运行输出")}</strong>
             <button
               className="button secondary small"
               onClick={() =>
                 assistant.current?.ask(
-                  "请根据当前实时图形代码和报错，解释渲染原理并提示我下一步如何调试。",
+                  tr("请根据当前实时图形代码和报错，解释渲染原理并提示我下一步如何调试。"),
                 )
               }
             >
-              <Sparkles size={14} />问 AI 看画面代码
+              <Sparkles size={14} />{tr("问 AI 看画面代码")}
             </button>
           </div>
-          <pre role="log" aria-label="图形运行输出">
-            {state.output || "运行后在这里查看 report() 输出。"}
+          <pre role="log" aria-label={tr("图形运行输出")}>
+            {state.output || tr("运行后在这里查看 report() 输出。")}
           </pre>
         </div>
       </div>
       <section className={styles.theory}>
         <details>
-          <summary>完整示例与逐段讲解 · {mode === "three" ? "Three.js" : "WebGL / GLSL"}</summary>
-          <p>以下行号对应初始完整示例，可与当前草稿对照。先理解初始化与每帧执行的区别，再修改参数观察画面。</p>
-          <CodeBlock code={graphicsExamples[mode]} language="javascript" label="实验室完整示例" />
+          <summary>{tr("完整示例与逐段讲解 ·")} {mode === "three" ? "Three.js" : "WebGL / GLSL"}</summary>
+          <p>{tr("以下行号对应初始完整示例，可与当前草稿对照。先理解初始化与每帧执行的区别，再修改参数观察画面。")}</p>
+          <CodeBlock code={graphicsExamples[mode]} language="javascript" label={tr("实验室完整示例")} />
           <CodeWalkthrough code={graphicsExamples[mode]} steps={graphicsWalkthrough[mode]} language="javascript" />
         </details>
         <div className={styles.theoryHeading}>
-          <div><BookOpen size={18} /><h2>理解画面背后的原理</h2></div>
-          <span>三个关键概念，连接代码与图形。</span>
+          <div><BookOpen size={18} /><h2>{tr("理解画面背后的原理")}</h2></div>
+          <span>{tr("三个关键概念，连接代码与图形。")}</span>
         </div>
         <div className={styles.theoryGrid}>
           <article>
             <span>01 / PIPELINE</span>
             <h3>
               {mode === "three"
-                ? "场景图 → 相机 → 渲染器"
-                : "顶点 → 光栅化 → 片元"}
+                ? tr("场景图 → 相机 → 渲染器")
+                : tr("顶点 → 光栅化 → 片元")}
             </h3>
             <p>
               {mode === "three"
-                ? "Scene 管理对象关系，Camera 决定可见区域，Geometry 与 Material 决定形状和光照响应。修改相机投影参数后需要更新投影矩阵。"
-                : "Vertex shader 将顶点投影到裁剪空间；光栅化产生片元，fragment shader 输出颜色。WebGL 2 使用 GLSL ES 3.00，编译和链接失败都需要查看日志。"}
+                ? tr("Scene 管理对象关系，Camera 决定可见区域，Geometry 与 Material 决定形状和光照响应。修改相机投影参数后需要更新投影矩阵。")
+                : tr("Vertex shader 将顶点投影到裁剪空间；光栅化产生片元，fragment shader 输出颜色。WebGL 2 使用 GLSL ES 3.00，编译和链接失败都需要查看日志。")}
             </p>
           </article>
           <article>
             <span>02 / LIFECYCLE</span>
-            <h3>每次更新，都有资源生命周期</h3>
+            <h3>{tr("每次更新，都有资源生命周期")}</h3>
             <p>
-              修改代码后等待 0.8 秒再创建新
-              Worker；首帧成功后才替换旧场景。错误保留旧场景，停止或离开时释放几何体、材质、上下文与
-              Worker。
+              {tr("修改代码后等待 0.8 秒再创建新 Worker；首帧成功后才替换旧场景。错误保留旧场景，停止或离开时释放几何体、材质、上下文与 Worker。")}
             </p>
           </article>
           <article>
             <span>03 / COORDINATES</span>
-            <h3>尺寸、坐标与逐帧更新</h3>
+            <h3>{tr("尺寸、坐标与逐帧更新")}</h3>
             <p>
-              width / height
-              是初始绘图尺寸；画布变化会更新缓冲区与透视相机。pointer 是 [-1, 1]
-              范围的指针坐标；onFrame(time) 中的 time
-              以秒计，避免每帧创建几何体。
+              {tr("width / height 是初始绘图尺寸；画布变化会更新缓冲区与透视相机。pointer 是 [-1, 1] 范围的指针坐标；onFrame(time) 中的 time 以秒计，避免每帧创建几何体。")}
             </p>
           </article>
         </div>
         <p className={styles.runtimeNote}>
-          工作台提供 THREE、canvas、width、height、pointer、onFrame 和
-          report。Worker 中没有 document，不能直接粘贴依赖 DOM 或 npm import
-          的完整网页；下载后按项目结构集成。
+          {tr("工作台提供 THREE、canvas、width、height、pointer、onFrame 和 report。Worker 中没有 document，不能直接粘贴依赖 DOM 或 npm import 的完整网页；下载后按项目结构集成。")}
           <a
             href={
               mode === "three"
@@ -328,7 +323,7 @@ function GraphicsWorkbench({
             target="_blank"
             rel="noreferrer"
           >
-            阅读官方资料 ↗
+            {tr("阅读官方资料 ↗")}
           </a>
         </p>
       </section>
@@ -338,7 +333,7 @@ function GraphicsWorkbench({
         track={getTrack("three")!}
         playground={context}
         onDockChange={setDocked}
-        contextLabel="图形实验室上下文"
+        contextLabel={tr("图形实验室上下文")}
       />
     </div>
   );

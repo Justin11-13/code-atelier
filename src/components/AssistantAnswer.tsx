@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { memo, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { parseAnswer } from "../assistant/markdown";
@@ -18,6 +19,7 @@ function Inline({ text }: { text: string }) {
     );
 }
 function AnswerCode({ code, language }: { code: string; language: string }) {
+  const { tr } = useLanguage();
   const [copied, setCopied] = useState(false),
     [error, setError] = useState(false);
   return (
@@ -25,7 +27,7 @@ function AnswerCode({ code, language }: { code: string; language: string }) {
       <div className={styles.codeHeader}>
         <span>{language}</span>
         <button
-          aria-label="复制助教代码"
+          aria-label={tr("复制助教代码")}
           data-motion-feedback={copied ? "success" : undefined}
           onClick={() => {
             void navigator.clipboard
@@ -38,13 +40,13 @@ function AnswerCode({ code, language }: { code: string; language: string }) {
           }}
         >
           {copied ? <Check size={13} /> : <Copy size={13} />}
-          {copied ? "已复制" : "复制代码"}
+          {copied ? tr("已复制") : tr("复制代码")}
         </button>
       </div>
-      <pre tabIndex={0} aria-label={`${language} 代码示例`}>
+      <pre tabIndex={0} aria-label={tr("{0} 代码示例", language)}>
         <SyntaxCode code={code} language={language} />
       </pre>
-      {error && <small role="status">复制失败，请选择代码后复制。</small>}
+      {error && <small role="status">{tr("复制失败，请选择代码后复制。")}</small>}
     </div>
   );
 }
@@ -53,6 +55,7 @@ export const AssistantAnswer = memo(function AssistantAnswer({
 }: {
   text: string;
 }) {
+  const { tr } = useLanguage();
   return (
     <div className={styles.answer}>
       {parseAnswer(text).map((block, index) => {
@@ -94,7 +97,7 @@ export const AssistantAnswer = memo(function AssistantAnswer({
               className={styles.tableScroll}
               key={index}
               role="region"
-              aria-label="助教对照表"
+              aria-label={tr("助教对照表")}
               tabIndex={0}
             >
               <table>

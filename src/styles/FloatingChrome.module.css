@@ -123,7 +123,7 @@
   bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   translate: -50% 0;
   max-width: calc(100% - 24px);
-  transition: width 240ms var(--ease-standard);
+
 }
 .dock {
   --dock-gap: 4px;
@@ -164,8 +164,41 @@
 .destination:is([aria-current], [aria-pressed="true"]) { color: var(--blue); }
 .destination:hover { color: var(--blue); background: color-mix(in srgb, var(--ice) 50%, transparent); }
 .destination span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.destination b { font-weight: inherit; }
+.fullLabel { display: none; }
 @media (min-width: 1050px) {
-  .destination { flex-direction: row; gap: 9px; font-size: 14px; min-height: 49px; padding: 8px; }
+  .shell { --app-bottom-space: calc(82px + env(safe-area-inset-bottom, 0px)); }
+  .dockPosition {
+    width: clamp(960px, 72vw, 1240px);
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .dock {
+    padding: 6px;
+    gap: 6px;
+    border-radius: 19px;
+    box-shadow: 0 5px 18px #050b1099;
+  }
+  .destination {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: row;
+    gap: 9px;
+    font-size: 14px;
+    min-height: 44px;
+    padding: 6px;
+    border-radius: 13px;
+  }
+  .selection {
+    background: #8de6c3;
+    border-radius: 13px;
+    box-shadow: none;
+  }
+  .destination[aria-current] { color: #102d27; background: transparent; font-weight: 650; }
+  .destination:not([aria-current]):hover { color: #e8fff7; background: #2a3841; }
+  .destination:focus-visible { outline: 2px solid #c4b6ff; outline-offset: 1px; }
+  .dockPosition[data-compact="true"] { width: 760px; }
+  .dockPosition:not([data-compact="true"]) .fullLabel { display: inline; }
+  .dockPosition:not([data-compact="true"]) .shortLabel { display: none; }
   .header { width: min(2180px, 94%); padding-inline: 22px; }
   .actions button { border-radius: 6px; }
 }
@@ -203,3 +236,6 @@
 @media (prefers-reduced-motion: reduce) {
   .header, .dockPosition, .control, .destination, .selection { transition: none; animation: none; }
 }
+
+.language { width: 105px; min-height: 34px; border-radius: 9px; padding: 5px 9px; background: #151c21; color: #d8ebe6; border: 1px solid #384751; cursor: pointer; font: inherit; font-size: 13px; }
+.language:hover { border-color: #8de6c3; }

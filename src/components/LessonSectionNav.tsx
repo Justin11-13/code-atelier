@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, Type } from "lucide-react";
 import styles from "../styles/Lesson.module.css";
@@ -17,6 +18,7 @@ export function LessonSectionNav({
   size: number;
   onSizeChange: (size: number) => void;
 }) {
+  const { tr } = useLanguage();
   const [current, setCurrent] = useState<string>(sections[0][0]);
   const readingMenu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -47,7 +49,7 @@ export function LessonSectionNav({
     };
   }, []);
   return (
-    <nav className={styles.sectionNav} aria-label="本课阅读导航">
+    <nav className={styles.sectionNav} aria-label={tr("本课阅读导航")}>
       <MotionGroup activeKey={current}>
         {sections.map(([id, label]) => (
           <a
@@ -67,7 +69,7 @@ export function LessonSectionNav({
               });
             }}
           >
-            {label}
+            {tr(label)}
           </a>
         ))}
       </MotionGroup>
@@ -83,14 +85,14 @@ export function LessonSectionNav({
           }
         }}
       >
-        <summary aria-label="阅读字号设置" title="调整阅读字号">
+        <summary aria-label={tr("阅读字号设置")} title={tr("调整阅读字号")}>
           <Type size={16} />
           <span>{size}</span>
         </summary>
-        <div role="group" aria-label="调整阅读字号">
-          <span>阅读字号</span>
+        <div role="group" aria-label={tr("调整阅读字号")}>
+          <span>{tr("阅读字号")}</span>
           <button
-            aria-label="减小阅读字号"
+            aria-label={tr("减小阅读字号")}
             disabled={size <= 14}
             onClick={() => onSizeChange(size - 1)}
           >
@@ -98,7 +100,7 @@ export function LessonSectionNav({
           </button>
           <output aria-live="polite">{size}</output>
           <button
-            aria-label="增大阅读字号"
+            aria-label={tr("增大阅读字号")}
             disabled={size >= 20}
             onClick={() => onSizeChange(size + 1)}
           >

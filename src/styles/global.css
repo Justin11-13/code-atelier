@@ -395,3 +395,6 @@ summary {
     border-radius: var(--card-radius);
   }
 }
+
+html[data-language="dual"] main :is(h1,h2,h3,h4,p,li,dt,dd,legend,strong,label,summary) { white-space: pre-line; overflow-wrap: anywhere; }
+html[data-language="dual"] main pre { white-space: pre-wrap; }
